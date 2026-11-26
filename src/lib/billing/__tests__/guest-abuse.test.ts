@@ -83,7 +83,7 @@ test("guest anti-abuse boundaries against PostgreSQL", { skip: !database }, asyn
   });
 
   await t.test("routes enforce source claims and omit traces for admission rejects", async routeTest => {
-    const keys = ["AUTH_SECRET", "AUTH_GOOGLE_ID", "AUTH_URL", "TRUSTED_CLIENT_IP_HEADER", "VISION_API_KEY", "VISION_MODEL", "SEEAPI_API_KEY", "SEEAPI_NSFW_THRESHOLD"] as const;
+    const keys = ["AUTH_SECRET", "AUTH_GOOGLE_ID", "AUTH_URL", "TRUSTED_CLIENT_IP_HEADER", "VISION_API_KEY", "VISION_MODEL", "SEEAPI_API_KEY", "SEEAPI_NSFW_THRESHOLD", "R2_ACCOUNT_ID", "R2_BUCKET_NAME", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] as const;
     const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
     const suffix = randomUUID().replaceAll("-", "");
     const address = `2001:db8:${suffix.slice(0, 4)}:${suffix.slice(4, 8)}::1`;
@@ -92,9 +92,11 @@ test("guest anti-abuse boundaries against PostgreSQL", { skip: !database }, asyn
       AUTH_GOOGLE_ID: "", AUTH_URL: "https://quota.example",
       TRUSTED_CLIENT_IP_HEADER: "x-test-client-ip", VISION_API_KEY: "fixture",
       VISION_MODEL: "fixture-model", SEEAPI_API_KEY: "fixture", SEEAPI_NSFW_THRESHOLD: "0.5",
+      R2_ACCOUNT_ID: "a".repeat(32), R2_BUCKET_NAME: "upload-test", R2_ACCESS_KEY_ID: "fixture", R2_SECRET_ACCESS_KEY: "fixture",
     });
     try {
       const { POST } = await import("../../../app/api/describe/route");
+      const { POST: presign } = await import("../../../app/api/describe/upload/route");
       const { GET } = await import("../../../app/api/usage/route");
       const headers = { origin: "https://quota.example", "x-test-client-ip": address, "content-type": "application/json" };
       const request = () => new NextRequest("https://quota.example/api/describe", { method: "POST", headers, body: "{}" });
@@ -134,14 +136,28 @@ test("guest anti-abuse boundaries against PostgreSQL", { skip: !database }, asyn
       assert.equal(admitted.status, 400);
       assert.equal((await pool.query("SELECT count(*)::int AS n FROM generation_requests WHERE id=$1", [admitted.headers.get("x-request-id")])).rows[0].n, 1);
       const image = await sharp({ create: { width: 4, height: 4, channels: 3, background: "#446688" } }).png().toBuffer();
-      const provider = routeTest.mock.method(globalThis, "fetch", async () => { throw new Error("Quota rejection must precede provider requests"); });
+      const ticketResponse = await presign(new NextRequest("https://quota.example/api/describe/upload", {
+        method: "POST", headers, body: JSON.stringify({ size: image.length, type: "image/png", batch: false }),
+      }));
+      assert.equal(ticketResponse.status, 200);
+      const ticket = await ticketResponse.json();
+      const objectUrl = new URL(ticket.url);
+      objectUrl.search = "";
+      const storageOperations: string[] = [];
+      routeTest.mock.method(globalThis, "fetch", async (request: Request) => {
+        assert.equal(request.url, objectUrl.href, "Quota rejection must precede provider requests");
+        storageOperations.push(request.method);
+        if (request.method === "DELETE") return new Response(null, { status: 204 });
+        assert.equal(request.method, "GET");
+        return new Response(new Uint8Array(image), { headers: { "Content-Type": "image/png", "Content-Length": String(image.length) } });
+      });
       const forged = await POST(new NextRequest("https://quota.example/api/describe", {
         method: "POST", headers,
-        body: JSON.stringify({ image: `data:image/png;base64,${image.toString("base64")}`, language: "English", batch: false, requestId: randomUUID(), guestSource: source(), userId: "google:forged" }),
+        body: JSON.stringify({ uploadToken: ticket.uploadToken, language: "English", batch: false, guestSource: source(), userId: "google:forged" }),
       }));
       assert.equal(forged.status, 429);
       assert.equal((await forged.json()).code, "QUOTA_EXCEEDED");
-      assert.equal(provider.mock.calls.length, 0);
+      assert.deepEqual(storageOperations, ["GET", "DELETE"]);
       for (let n = 0; n < 28; n++) await rateLimit(request());
       for (let n = 0; n < 3; n++) {
         const response = await POST(request());

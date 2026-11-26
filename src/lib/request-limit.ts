@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { getBillingPool } from "./billing/db";
 import { HttpError } from "./http";
 import { identitySecret, requestSource } from "./request-source";
-export async function rateLimit(request: Request, userId?: string, purpose: "generation" | "usage" = "generation") {
+export async function rateLimit(request: Request, userId?: string, purpose: "generation" | "usage" | "upload" = "generation") {
   const guestSource = userId ? undefined : requestSource(request);
   const key = createHmac("sha256", identitySecret()).update(`${purpose}:${userId ? `user:${userId}` : `guest:${guestSource}`}`).digest("hex");
   const { rows: [row] } = await getBillingPool().query(`INSERT INTO request_limits(bucket,window_start,hits)

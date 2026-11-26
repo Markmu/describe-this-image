@@ -6,7 +6,7 @@ import { Upload, Download, Trash2, LoaderCircle, ArrowUpRight } from "lucide-rea
 import { csvCell, validateImageFile, type ImageOutputs } from "@/lib/image-input";
 import { LanguageSelect } from "@/components/LanguageSelect";
 import { PageIntro } from "@/components/PageIntro";
-import { fileData, generateDescription, ImageRequestError } from "@/lib/image-client";
+import { generateDescription, ImageRequestError } from "@/lib/image-client";
 import { CREDITS_PER_IMAGE } from "@/lib/plans";
 
 type Item = { id: string; file: File; preview: string; status: "pending" | "processing" | "completed" | "error" | "blocked"; error?: string; outputs?: ImageOutputs; language?: string };
@@ -59,7 +59,7 @@ export default function BatchGeneratorPage() {
         if (cancel.signal.aborted) break;
         setItems(current => current.map(entry => entry.id === item.id ? { ...entry, status: "processing", error: undefined } : entry));
         try {
-          const result = await generateDescription(await fileData(item.file), language, true, cancel.signal);
+          const result = await generateDescription(item.file, language, true, cancel.signal);
           setItems(current => current.map(entry => entry.id === item.id ? { ...entry, status: "completed", outputs: result.outputs, language: result.language } : entry));
         } catch (err) {
           const message = err instanceof Error ? err.message : "Generation failed.";

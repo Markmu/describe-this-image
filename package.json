@@ -5,20 +5,25 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:vercel": "node --import tsx scripts/migrate.ts --check --vercel && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "node --import tsx --test src/lib/__tests__/*.test.ts",
     "test:billing": "node --env-file-if-exists=.env.local --import tsx --test src/lib/billing/__tests__/*.test.ts",
     "db:migrate": "node --env-file-if-exists=.env.local --import tsx scripts/migrate.ts",
+    "db:check": "node --env-file-if-exists=.env.local --import tsx scripts/migrate.ts --check",
     "usage:recover": "node --env-file-if-exists=.env.local --import tsx scripts/recover-usage.ts",
     "billing:listen": "node --env-file-if-exists=.env.local scripts/listen-creem.mjs",
     "operations:prune": "node --env-file-if-exists=.env.local --import tsx scripts/prune-operations.ts",
+    "cron:configure": "node --env-file-if-exists=.env.cronjob.local scripts/configure-cronjob.mjs",
     "test:admin": "node --env-file-if-exists=.env.local --import tsx --test src/lib/admin/__tests__/*.test.ts"
   },
   "dependencies": {
+    "@vercel/functions": "^3.11.3",
+    "aws4fetch": "^1.0.20",
     "clsx": "^2.1.1",
     "lucide-react": "^1.65.0",
-    "next": "16.4.3",
+    "next": "16.4.6",
     "next-auth": "5.0.0-beta.32",
     "pg": "^8.23.1",
     "react": "19.3.0",
@@ -34,10 +39,13 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.4.6",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5"
+  },
+  "engines": {
+    "node": "24.x"
   },
   "packageManager": "pnpm@11.11.0"
 }

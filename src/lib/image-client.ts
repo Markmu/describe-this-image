@@ -4,23 +4,12 @@ export class ImageRequestError extends Error {
   constructor(message: string, public code?: string, public requestId?: string) { super(requestId ? `${message} Reference: ${requestId}` : message); }
 }
 
-export async function fileData(file: File): Promise<string> {
-  const error = validateImageFile(file);
-  if (error) throw new Error(error);
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("The file could not be read. Please choose it again."));
-    reader.onabort = () => reject(new Error("File reading was canceled."));
-    reader.onload = () => resolve(String(reader.result));
-    reader.readAsDataURL(file);
-  });
-}
-
-export async function remoteImage(input: string): Promise<File> {
+export async function remoteImage(input: string, signal?: AbortSignal): Promise<File> {
   const url = publicImageUrl(input);
   let response: Response;
   try {
-    response = await fetch(url, { credentials: "omit", redirect: "error", mode: "cors", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(15000) });
+    const timeout = AbortSignal.timeout(15000);
+    response = await fetch(url, { credentials: "omit", redirect: "error", mode: "cors", referrerPolicy: "no-referrer", signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
   } catch { throw new Error("This website does not allow image imports. Download the image and upload it here."); }
   if (!response.ok || !response.body) throw new Error("This image could not be loaded. Upload the file instead.");
   const reader = response.body.getReader();
@@ -41,14 +30,31 @@ export async function remoteImage(input: string): Promise<File> {
   return file;
 }
 
-export async function generateDescription(image: string, language: string, batch = false, signal?: AbortSignal): Promise<{ outputs: ImageOutputs; language: string; remaining: number }> {
-  const response = await fetch("/api/describe", {
+async function postJson(path: string, body: Record<string, unknown>, signal: AbortSignal) {
+  const response = await fetch(path, {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ image, language, batch, requestId: crypto.randomUUID() }),
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(90000)]) : AbortSignal.timeout(90000),
+    body: JSON.stringify(body), signal,
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new ImageRequestError(data.error || "Generation failed. Please try again.", data.code, typeof data.requestId === "string" ? data.requestId : undefined);
+  return data;
+}
+
+export async function generateDescription(file: File, language: string, batch = false, signal?: AbortSignal): Promise<{ outputs: ImageOutputs; language: string; remaining: number }> {
+  const problem = validateImageFile(file);
+  if (problem) throw new ImageRequestError(problem);
+  const uploadTimeout = AbortSignal.timeout(90_000);
+  const uploadSignal = signal ? AbortSignal.any([signal, uploadTimeout]) : uploadTimeout;
+  const { url, headers, uploadToken } = await postJson("/api/describe/upload", { type: file.type, size: file.size, batch }, uploadSignal);
+  if (typeof url !== "string" || typeof uploadToken !== "string" || !headers) throw new ImageRequestError("The image upload is unavailable.");
+  try {
+    const response = await fetch(url, { method: "PUT", headers, body: file, credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", signal: uploadSignal });
+    if (!response.ok) throw new Error("Upload rejected");
+  } catch {
+    throw new ImageRequestError("Image upload failed. Please try again.", "IMAGE_UPLOAD_FAILED");
+  }
+  const generationTimeout = AbortSignal.timeout(125_000);
+  const data = await postJson("/api/describe", { uploadToken, language, batch }, signal ? AbortSignal.any([signal, generationTimeout]) : generationTimeout);
   if (!data.outputs || ["detailed", "short", "alt", "social"].some(key => typeof data.outputs[key] !== "string")) throw new Error("The response was incomplete. Please try again.");
   return data;
 }

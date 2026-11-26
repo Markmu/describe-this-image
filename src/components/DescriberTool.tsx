@@ -4,16 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Upload, Copy, Check, LoaderCircle, ArrowRight } from "lucide-react";
 import { SAMPLE_IMAGES, type SampleImage } from "@/data/samples";
-import { OUTPUT_MODES, type OutputMode, type ImageOutputs } from "@/lib/image-input";
+import { OUTPUT_MODES, validateImageFile, type OutputMode, type ImageOutputs } from "@/lib/image-input";
 import { LanguageSelect } from "@/components/LanguageSelect";
 import { ACCOUNT_WELCOME_CREDITS, CREDITS_PER_IMAGE } from "@/lib/plans";
-import { fileData, generateDescription, ImageRequestError, remoteImage } from "@/lib/image-client";
+import { generateDescription, ImageRequestError, remoteImage } from "@/lib/image-client";
 
 const labels: Record<OutputMode, string> = { detailed: "Detailed", short: "Caption", alt: "Alt text", social: "Social" };
 export function DescriberTool({ initialMode = "detailed", fixedMode = false }: { initialMode?: OutputMode; fixedMode?: boolean }) {
   const [mode, setMode] = useState(initialMode);
   const [language, setLanguage] = useState("English");
-  const [source, setSource] = useState({ image: SAMPLE_IMAGES[0].fullUrl, name: SAMPLE_IMAGES[0].title, sample: true });
+  const [source, setSource] = useState<{ image: string; name: string; file: File | null }>({ image: SAMPLE_IMAGES[0].fullUrl, name: SAMPLE_IMAGES[0].title, file: null });
   const [outputs, setOutputs] = useState<ImageOutputs | null>(SAMPLE_IMAGES[0].outputs);
   const [outputLanguage, setOutputLanguage] = useState("English");
   const [url, setUrl] = useState("");
@@ -25,6 +25,7 @@ export function DescriberTool({ initialMode = "detailed", fixedMode = false }: {
   const [usage, setUsage] = useState<{ remaining?: number; generationAvailable: boolean } | null>(null);
   const busyRef = useRef(false);
   const controller = useRef<AbortController | null>(null);
+  const previewUrl = useRef<string | null>(null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resultVersion = useRef(0);
 
@@ -32,37 +33,47 @@ export function DescriberTool({ initialMode = "detailed", fixedMode = false }: {
     const cancel = new AbortController();
     fetch("/api/usage", { signal: cancel.signal, cache: "no-store" })
       .then(res => res.json()).then(data => setUsage(data)).catch(() => { if (!cancel.signal.aborted) setUsage({generationAvailable:false}); });
-    return () => { cancel.abort(); controller.current?.abort(); if (copyTimer.current) clearTimeout(copyTimer.current); };
+    return () => {
+      cancel.abort();
+      controller.current?.abort();
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+      if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    };
   }, []);
 
   function selectSample(sample: SampleImage) {
     if (busyRef.current) return;
     resultVersion.current += 1;
-    setSource({ image: sample.fullUrl, name: sample.title, sample: true });
+    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    previewUrl.current = null;
+    setSource({ image: sample.fullUrl, name: sample.title, file: null });
     setBlocked(false);
     setOutputs(sample.outputs); setOutputLanguage("English"); setError(""); setCopied(false);
   }
-  async function loadFile(file: File) {
+  function selectFile(file: File, name: string) {
+    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    previewUrl.current = URL.createObjectURL(file);
+    resultVersion.current += 1;
+    setSource({ image: previewUrl.current, name, file });
+    setOutputs(null); setCopied(false); setBlocked(false);
+  }
+  function loadFile(file: File) {
     if (busyRef.current) return;
-    busyRef.current = true; setBusy(true); setError("");
-    try {
-      const image = await fileData(file);
-      resultVersion.current += 1;
-      setSource({ image, name: file.name, sample: false }); setOutputs(null); setCopied(false);
-      setBlocked(false);
-    } catch (err) { setError(err instanceof Error ? err.message : "The image could not be loaded."); }
-    finally { busyRef.current = false; setBusy(false); }
+    const problem = validateImageFile(file);
+    setError(problem ?? "");
+    if (!problem) selectFile(file, file.name);
   }
   async function loadUrl(event: React.FormEvent) {
     event.preventDefault();
     if (busyRef.current) return;
     busyRef.current = true; setBusy(true); setError("");
+    const cancel = new AbortController();
+    controller.current = cancel;
     try {
-      const file = await remoteImage(url);
-      const image = await fileData(file);
-      resultVersion.current += 1;
-      setSource({ image, name: "Linked image", sample: false }); setOutputs(null); setCopied(false); setUrl("");
-      setBlocked(false);
+      const file = await remoteImage(url, cancel.signal);
+      cancel.signal.throwIfAborted();
+      selectFile(file, "Linked image");
+      setUrl("");
     } catch (err) { setError(err instanceof Error ? err.message : "The image could not be loaded."); }
     finally { busyRef.current = false; setBusy(false); }
   }
@@ -71,11 +82,17 @@ export function DescriberTool({ initialMode = "detailed", fixedMode = false }: {
     busyRef.current = true; setBusy(true); setError(""); setCopied(false);
     controller.current = new AbortController();
     try {
-      const image = source.sample ? await fileData(new File([await (await fetch(source.image)).blob()], source.name, {type:"image/jpeg"})) : source.image;
-      const result = await generateDescription(image, language, false, controller.current.signal);
+      const signal = controller.current.signal;
+      let file = source.file;
+      if (!file) {
+        const response = await fetch(source.image, { signal });
+        if (!response.ok) throw new Error("The sample image could not be loaded.");
+        file = new File([await response.blob()], source.name, { type: "image/jpeg" });
+      }
+      const result = await generateDescription(file, language, false, signal);
       resultVersion.current += 1;
       setOutputs(result.outputs); setOutputLanguage(result.language);
-      setSource(current => ({ ...current, image, sample: false }));
+      setSource(current => ({ ...current, file }));
       setUsage({ remaining: result.remaining, generationAvailable: true });
     } catch (err) {
       if (err instanceof ImageRequestError && err.code === "CONTENT_BLOCKED") {
@@ -110,9 +127,9 @@ export function DescriberTool({ initialMode = "detailed", fixedMode = false }: {
         <figure className="desk-preview">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img key={source.image} src={source.image} alt={source.name} onError={()=>setError("The image preview could not be loaded. Choose another image.")}/>
-          <figcaption>{source.sample?"Sample · ":"Selected · "}{source.name}</figcaption>
+          <figcaption>{source.file?"Selected · ":"Sample · "}{source.name}</figcaption>
         </figure>
-        <div className="desk-samples"><p>Or start with a sample</p><div>{SAMPLE_IMAGES.map(sample=><button key={sample.id} onClick={()=>selectSample(sample)} disabled={busy} aria-label={"Preview "+sample.category} aria-pressed={source.sample&&source.image===sample.fullUrl}>
+        <div className="desk-samples"><p>Or start with a sample</p><div>{SAMPLE_IMAGES.map(sample=><button key={sample.id} onClick={()=>selectSample(sample)} disabled={busy} aria-label={"Preview "+sample.category} aria-pressed={!source.file&&source.image===sample.fullUrl}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={sample.thumbUrl} width="180" height="140" alt="" loading="lazy"/><span>{sample.id==="product"?"Product":sample.id==="infographic"?"Charts":sample.category}</span>
         </button>)}</div></div>
@@ -121,7 +138,7 @@ export function DescriberTool({ initialMode = "detailed", fixedMode = false }: {
         <div className="desk-language"><label htmlFor="output-language">Write in</label><LanguageSelect id="output-language" value={language} disabled={busy} onChange={value=>{setLanguage(value);setCopied(false);}} /></div>
         {!fixedMode&&<div className="desk-formats" aria-label="Description format">{OUTPUT_MODES.map(key=><button key={key} aria-pressed={mode===key} disabled={busy} onClick={()=>{resultVersion.current+=1;setMode(key);setCopied(false);}}>{labels[key]}</button>)}</div>}
         <div data-ui className="desk-sheet" aria-busy={busy}>
-          <p className="desk-sheet-label">{source.sample?"Sample reading":"Your description"} · {outputs?outputLanguage:language}</p>
+          <p className="desk-sheet-label">{source.file?"Your description":"Sample reading"} · {outputs?outputLanguage:language}</p>
           {outputs&&outputLanguage!==language&&<p className="desk-notice">This result is in {outputLanguage}. Generate again to write in {language}.</p>}
           <p key={source.name+mode} className="desk-result" aria-live="polite">{outputs?.[mode]||"An image is the beginning. Your words will appear here."}</p>
           <button onClick={copy} disabled={!outputs||busy} className="desk-copy" aria-label={copied?"Copied to clipboard":"Copy text"}>{copied?<Check size={17}/>:<Copy size={17}/>}<span role="status">{copied?"Copied to clipboard":"Copy text"}</span></button>

@@ -56,3 +56,26 @@ test("concurrent, discarded and altered cookies retain one source trial identity
     else process.env.AUTH_SECRET = previous;
   }
 });
+
+test("hosted guest identity requires Vercel's client IP header", () => {
+  const keys = ["VERCEL", "AUTH_SECRET", "TRUSTED_CLIENT_IP_HEADER"] as const;
+  const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  Object.assign(process.env, {
+    VERCEL: "1",
+    AUTH_SECRET: "network-identity-test-secret-private-fixture",
+    TRUSTED_CLIENT_IP_HEADER: "x-local-header",
+  });
+  try {
+    const source = (headers: HeadersInit) => requestSource(new Request("https://quota.example", { headers }));
+    const untrusted = { "x-local-header": "192.0.2.5", "x-forwarded-for": "192.0.2.10" };
+    const native = { "x-vercel-forwarded-for": "192.0.2.15" };
+    assert.throws(() => source(untrusted), { status: 503, code: "CLIENT_IDENTITY_UNAVAILABLE" });
+    assert.equal(source({ ...untrusted, ...native }), source(native));
+    assert.throws(() => source({ "x-vercel-forwarded-for": "192.0.2.15, 192.0.2.20" }), { status: 400, code: "INVALID_CLIENT_ADDRESS" });
+  } finally {
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  }
+});

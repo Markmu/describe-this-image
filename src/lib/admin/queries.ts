@@ -3,6 +3,7 @@ import { HttpError } from "../http";
 import { hasAuthConfiguration } from "../../auth.configuration";
 import { visionReady } from "../vision";
 import { moderationReady } from "../moderation";
+import { imageStorageReady } from "../image-upload";
 import { adminUserIds } from "./identity";
 import { parseAdminFilters, type AdminFilters } from "./filters";
 
@@ -169,12 +170,14 @@ export async function getAdminOperations() {
     pool.query("SELECT * FROM operation_tasks WHERE name='usage-recovery' ORDER BY started_at DESC LIMIT 1"),
   ]);
   const configured = {
-    database: Boolean(process.env.DATABASE_URL), google: hasAuthConfiguration(), gemini: visionReady(), seeapi: moderationReady(),
+    database: Boolean(process.env.DATABASE_URL), google: hasAuthConfiguration(), gemini: visionReady(), seeapi: moderationReady(), r2: imageStorageReady(),
     creem: Boolean(["test","live"].includes(process.env.CREEM_ENVIRONMENT ?? "") && process.env.CREEM_API_KEY && process.env.CREEM_WEBHOOK_SECRET && process.env.CREEM_PRODUCT_STARTER && process.env.CREEM_PRODUCT_PRO_MONTH && process.env.CREEM_PRODUCT_PRO_YEAR),
   };
+  const schedule = Number(process.env.USAGE_RECOVERY_INTERVAL_MINUTES) ||
+    (process.env.VERCEL === "1" && process.env.VERCEL_ENV === "production" ? 5 : null);
   return { settings: settings.rows[0], probes: probes.rows, task: task.rows[0] ?? null, configured,
     administrators: adminUserIds(), environment: process.env.CREEM_ENVIRONMENT || "test",
-    recoveryScheduleMinutes: Number(process.env.USAGE_RECOVERY_INTERVAL_MINUTES) || null,
-    recoveryStale: Boolean(task.rows[0] && Date.now()-new Date(task.rows[0].started_at).getTime() > (Number(process.env.USAGE_RECOVERY_INTERVAL_MINUTES)||5)*2*60000),
-    nextRecoveryAt: task.rows[0] && Number(process.env.USAGE_RECOVERY_INTERVAL_MINUTES)>0 ? new Date(new Date(task.rows[0].started_at).getTime()+Number(process.env.USAGE_RECOVERY_INTERVAL_MINUTES)*60000).toISOString() : null };
+    recoveryScheduleMinutes: schedule,
+    recoveryStale: Boolean(task.rows[0] && Date.now()-new Date(task.rows[0].started_at).getTime() > (schedule ?? 5)*2*60000),
+    nextRecoveryAt: task.rows[0] && schedule && schedule > 0 ? new Date(new Date(task.rows[0].started_at).getTime()+schedule*60000).toISOString() : null };
 }

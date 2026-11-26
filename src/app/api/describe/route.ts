@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { HttpError, readLimitedJson, requireSameOrigin } from "@/lib/http";
-import { LANGUAGES, MAX_IMAGE_BYTES } from "@/lib/image-input";
+import { LANGUAGES } from "@/lib/image-input";
+import { deleteUploadedImage, readUploadedImage, verifyImageUpload } from "@/lib/image-upload";
 import { normalizeImage } from "@/lib/vision";
 import { generateImageDescription, generationReady } from "@/lib/image-description";
 import { GUEST_COOKIE, guestIdentity } from "@/lib/guest";
@@ -9,10 +10,11 @@ import { rateLimit } from "@/lib/request-limit";
 import { BillingError } from "@/lib/billing/errors";
 import { generationTrace } from "@/lib/admin/tracking";
 
-export const maxDuration = 90;
+export const maxDuration = 120;
 
 export async function POST(request: NextRequest) {
   let guestToken: string | undefined;
+  let cleanup: Promise<void> | undefined;
   let response: NextResponse;
   const trace = generationTrace();
   let started = false;
@@ -27,13 +29,17 @@ export async function POST(request: NextRequest) {
     await trace.start();
     started = true;
     await trace.identify(userId, guest?.guestId);
-    const body = await readLimitedJson(request, Math.ceil(MAX_IMAGE_BYTES * 4 / 3) + 4096);
-    if (typeof body.language !== "string" || !LANGUAGES.includes(body.language) || typeof body.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(body.requestId) || typeof body.batch !== "boolean") throw new HttpError(400, "Choose a supported language and submit a valid request.");
-    if (body.batch && !userId) throw new HttpError(401, "Sign in with Google to use batch processing.");
-    await trace.input(body.requestId, body.language, body.batch);
+    const { language, batch, uploadToken } = await readLimitedJson(request, 2048);
+    if (typeof language !== "string" || !LANGUAGES.includes(language) || typeof batch !== "boolean") throw new HttpError(400, "Choose a supported language and submit a valid request.");
+    if (batch && !userId) throw new HttpError(401, "Sign in with Google to use batch processing.");
+    const owner = userId ? `user:${userId}` : `guest:${guest?.guestId}`;
+    const upload = verifyImageUpload(uploadToken, owner, batch);
+    await trace.input(upload.id, language, batch);
     await trace.event("validation");
-    const image = await normalizeImage(body.image);
-    const result = await generateImageDescription({ image, language: body.language, userId, guestId: guest?.guestId, guestSource, requestId: body.requestId, batch: body.batch, signal: request.signal, onStage: trace.event });
+    const bytes = await readUploadedImage(upload, request.signal);
+    cleanup = deleteUploadedImage(upload.id);
+    const image = await normalizeImage(bytes, upload.type);
+    const result = await generateImageDescription({ image, language, userId, guestId: guest?.guestId, guestSource, requestId: upload.id, batch, signal: request.signal, onStage: trace.event });
     await trace.finish();
     response = NextResponse.json(result);
   } catch (error) {
@@ -41,6 +47,7 @@ export async function POST(request: NextRequest) {
     if (started) await trace.finish(error);
     response = NextResponse.json({ error: known ? error.message : "Image description failed. Please try again.", code: known ? error.code : undefined, requestId: trace.id }, { status: known ? error.status : 503 });
   }
+  await cleanup;
   response.headers.set("Cache-Control", "no-store");
   response.headers.set("X-Request-Id", trace.id);
   if (guestToken) response.cookies.set(GUEST_COOKIE, guestToken, { httpOnly: true, secure: request.nextUrl.protocol === "https:", sameSite: "lax", path: "/", maxAge: 365 * 86400 });

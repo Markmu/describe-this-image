@@ -101,15 +101,22 @@ test("request cancellation signal reaches moderation", async () => {
   await generateImageDescription({ ...input, signal: controller.signal }, dependencies);
 });
 
-test("availability requires both Gemini and SeeAPI configuration", () => {
-  const keys = ["VISION_API_KEY", "VISION_MODEL", "SEEAPI_API_KEY", "SEEAPI_NSFW_THRESHOLD"] as const;
+test("availability requires Gemini, SeeAPI and R2 configuration", () => {
+  const keys = ["VISION_API_KEY", "VISION_MODEL", "SEEAPI_API_KEY", "SEEAPI_NSFW_THRESHOLD", "R2_ACCOUNT_ID", "R2_BUCKET_NAME", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] as const;
   const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   try {
     process.env.VISION_API_KEY = "fixture";
     process.env.VISION_MODEL = "test-model";
     process.env.SEEAPI_API_KEY = "fixture";
+    process.env.R2_ACCOUNT_ID = "a".repeat(32);
+    process.env.R2_BUCKET_NAME = "upload-test";
+    process.env.R2_ACCESS_KEY_ID = "fixture";
+    process.env.R2_SECRET_ACCESS_KEY = "fixture";
     delete process.env.SEEAPI_NSFW_THRESHOLD;
     assert.equal(generationReady(), true);
+    delete process.env.R2_SECRET_ACCESS_KEY;
+    assert.equal(generationReady(), false);
+    process.env.R2_SECRET_ACCESS_KEY = "fixture";
     delete process.env.SEEAPI_API_KEY;
     assert.equal(generationReady(), false);
     process.env.SEEAPI_API_KEY = "fixture";

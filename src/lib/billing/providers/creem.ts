@@ -31,7 +31,9 @@ export class CreemGateway {
   private baseUrl: string;
   constructor(environment = process.env.CREEM_ENVIRONMENT, private apiKey = process.env.CREEM_API_KEY ?? "",
     private webhookSecret = process.env.CREEM_WEBHOOK_SECRET ?? "") {
-    if ((environment !== "test" && environment !== "live") || !apiKey.trim() || !webhookSecret.trim()) {
+    const target = process.env.VERCEL === "1" ? process.env.VERCEL_ENV : undefined;
+    if ((environment !== "test" && environment !== "live") || !apiKey.trim() || !webhookSecret.trim() ||
+      (target === "preview" && environment !== "test") || (target === "production" && environment !== "live")) {
       throw new BillingError("BILLING_NOT_CONFIGURED","Payments are not configured. Please contact the site owner.");
     }
     this.environment = environment;

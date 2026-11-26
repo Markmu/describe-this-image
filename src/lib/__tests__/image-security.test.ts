@@ -45,12 +45,12 @@ test("body limits apply to chunked requests without content-length", async () =>
 });
 test("image normalization decodes raster and rejects disguised content", async () => {
   const png = await sharp({create:{width:4,height:4,channels:3,background:"#4169e1"}}).png().toBuffer();
-  const image = await normalizeImage("data:image/png;base64,"+png.toString("base64"));
+  const image = await normalizeImage(png, "image/png");
   const meta = await sharp(Buffer.from(image.data,"base64")).metadata();
   assert.equal(meta.width,4);assert.equal(meta.exif,undefined);
-  await assert.rejects(normalizeImage("data:image/jpeg;base64,"+png.toString("base64")),{status:400});
-  await assert.rejects(normalizeImage("data:image/png;base64,"+Buffer.from("<svg></svg>").toString("base64")),{status:400});
-  await assert.rejects(normalizeImage("https://example.com/a.png"),{status:400});
+  await assert.rejects(normalizeImage(png, "image/jpeg"),{status:400});
+  await assert.rejects(normalizeImage(Buffer.from("<svg></svg>"), "image/png"),{status:400});
+  await assert.rejects(normalizeImage(Buffer.alloc(0), "image/png"),{status:400});
 });
 test("vision contract sends image bytes and language, validates complete outputs", async () => {
   const previous = {key:process.env.VISION_API_KEY,model:process.env.VISION_MODEL};

@@ -4,20 +4,36 @@ import { recoverReservation } from "./actions";
 import { HttpError } from "../http";
 
 export async function recoverStaleUsage() {
+  const { recovery } = await runMaintenance(await beginRecoveryTask(), false);
+  return recovery;
+}
+
+export async function beginRecoveryTask() {
   const id = randomUUID();
+  await getBillingPool().query("INSERT INTO operation_tasks(id,name,status) VALUES($1,'usage-recovery','running')", [id]);
+  return id;
+}
+
+export async function runOperationalMaintenance(taskId?: string) {
+  return runMaintenance(taskId ?? await beginRecoveryTask(), true);
+}
+
+async function runMaintenance(id: string, prune: boolean) {
   const pool = getBillingPool();
-  await pool.query("INSERT INTO operation_tasks(id,name,status) VALUES($1,'usage-recovery','running')", [id]);
   let processed = 0;
+  let failureCode = "RECOVERY_FAILED";
   try {
     const { rows } = await pool.query("SELECT id FROM usage_reservations WHERE status='reserved' AND created_at < now()-interval '5 minutes' ORDER BY created_at LIMIT 500");
     for (const row of rows) {
       try { await transaction(db => recoverReservation(db, row.id)); processed++; }
       catch (error) { if (!(error instanceof HttpError && error.code === "RECOVERY_NOT_ELIGIBLE")) throw error; }
     }
+    if (prune) failureCode = "OPERATION_PRUNE_FAILED";
+    const pruned = prune ? await pruneOperationalMetadata() : undefined;
     await pool.query("UPDATE operation_tasks SET status='succeeded',processed=$2,finished_at=now() WHERE id=$1", [id, processed]);
-    return { id, processed };
+    return { recovery: { id, processed }, pruned };
   } catch (error) {
-    await pool.query("UPDATE operation_tasks SET status='failed',processed=$2,error_code='RECOVERY_FAILED',finished_at=now() WHERE id=$1", [id, processed]);
+    await pool.query("UPDATE operation_tasks SET status='failed',processed=$2,error_code=$3,finished_at=now() WHERE id=$1", [id, processed, failureCode]);
     throw error;
   }
 }

@@ -1,6 +1,7 @@
 import { completeUsage, refundUsage, reserveUsage } from "./billing/usage";
 import { assertImageAllowed, moderationReady } from "./moderation";
 import { describeImage, visionReady } from "./vision";
+import { imageStorageReady } from "./image-upload";
 import type { GenerationStage } from "./admin/tracking";
 
 const services = { reserveUsage, completeUsage, refundUsage, assertImageAllowed, describeImage };
@@ -12,7 +13,7 @@ type DescriptionRequest = Parameters<typeof reserveUsage>[0] & {
 };
 
 export function generationReady() {
-  return visionReady() && moderationReady();
+  return visionReady() && moderationReady() && imageStorageReady();
 }
 
 export async function generateImageDescription(input: DescriptionRequest, dependencies = services) {

@@ -8,7 +8,7 @@ export type OperationsData={settings:{pause_generation:boolean;pause_checkout:bo
 export function AdminOperations({data,onAction}:{data:OperationsData;onAction:(draft:ActionDraft)=>void}) {
   const [pauseGeneration,setGeneration]=useState(data.settings.pause_generation);
   const [pauseCheckout,setCheckout]=useState(data.settings.pause_checkout);
-  const names:Record<string,string>={database:"PostgreSQL 数据库",google:"Google 登录",gemini:"Gemini 图片描述",seeapi:"SeeAPI 内容审核",creem:"Creem 支付"};
+  const names:Record<string,string>={database:"PostgreSQL 数据库",google:"Google 登录",gemini:"Gemini 图片描述",seeapi:"SeeAPI 内容审核",r2:"Cloudflare R2 图片存储",creem:"Creem 支付"};
   const stale=data.recoveryStale;
   const dirty=pauseGeneration!==data.settings.pause_generation||pauseCheckout!==data.settings.pause_checkout;
   return <div className="admin-settings">

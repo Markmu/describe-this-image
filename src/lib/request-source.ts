@@ -30,8 +30,8 @@ function networkAddress(address: string) {
 }
 
 export function requestSource(request: Request) {
-  // The deployment must overwrite this header and block direct access to the origin.
-  const header = process.env.TRUSTED_CLIENT_IP_HEADER?.trim();
+  // Vercel supplies this header at ingress. Other hosts must supply their own trusted header.
+  const header = process.env.VERCEL === "1" ? "x-vercel-forwarded-for" : process.env.TRUSTED_CLIENT_IP_HEADER?.trim();
   if (!header || !/^[!#$%&'*+.^_`|~0-9a-z-]+$/i.test(header)) {
     throw new HttpError(503, "Guest access is unavailable. Sign in with Google to continue.", "CLIENT_IDENTITY_UNAVAILABLE");
   }
