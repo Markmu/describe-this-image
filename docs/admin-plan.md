@@ -169,4 +169,4 @@
 - 生成链路：`src/app/api/describe/route.ts`、`src/lib/image-description.ts`、`src/lib/moderation.ts`、`src/lib/vision.ts`。
 - 账户查询：`src/lib/account/queries.ts`。
 - 异常恢复：`scripts/recover-usage.ts`。
-- 服务配置与隐私：`docs/SETUP.md`、`src/app/privacy/page.tsx`。
+- 服务配置与隐私见 `docs/SETUP.md` 和 `src/app/(public)/privacy/page.tsx`。

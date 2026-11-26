@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Libre_Franklin, Source_Serif_4 } from "next/font/google";
-import "./globals.css";
-import "./reading-pages.css";
+import "@/app/globals.css";
+import "@/app/reading-pages.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { AuthProvider } from "@/components/AuthProvider";
@@ -17,7 +17,7 @@ const geistMono = Source_Serif_4({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
+export const siteMetadata: Metadata = {
   metadataBase: new URL("https://describethisimage.com"),
   title: {
     default: "Describe This Image – Free AI Image Describer, No Sign-Up",
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   description: `Draft image descriptions, alt text and captions. Try one image without login, or sign in for ${ACCOUNT_WELCOME_CREDITS} welcome credits per account.`,
 };
 
-export default function RootLayout({
+export function SiteDocument({
   children,
 }: Readonly<{
   children: React.ReactNode;

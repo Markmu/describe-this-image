@@ -41,6 +41,12 @@ Generate a private AUTH_SECRET (at least 32 characters), set AUTH_GOOGLE_ID and 
 
 Set AUTH_URL and NEXT_PUBLIC_APP_URL to the intended origin. Enable AUTH_TRUST_HOST only behind ingress that validates and overwrites forwarded host headers. Rotate the former published development secret in every deployment; local configuration has been rotated without printing its value. Google accounts must have verified email. The server uses Google's subject identifier for ownership.
 
+## Google Analytics 4
+
+Copy the `G-` measurement ID from the site's [GA4 web data stream](https://support.google.com/analytics/answer/9539598). Set `NEXT_PUBLIC_GA_MEASUREMENT_ID` in Vercel Production and build a new deployment. Leave the variable empty to keep analytics disabled, or use a separate test stream in Preview and local development.
+
+In the web stream's Enhanced Measurement settings, enable **Page changes based on browser history events** to count navigation between public pages. Enable email data redaction in the stream. Visit the home page, follow its Pricing link, and check for both `page_view` events in [Realtime](https://support.google.com/analytics/answer/9271392). The tag runs on public pages. Account, billing and admin pages use a separate root layout without the tag. Navigation between these layouts loads a new document. The tag configuration sends the referring origin without the referring path or query and disables Google signals and ads personalization.
+
 ## Image descriptions
 Set a private Gemini VISION_API_KEY and an explicit VISION_MODEL supporting image input and JSON structured responses. Select the model from your enabled Google project. The implementation sends a metadata-stripped PNG of at most 1536 pixels per side. Inputs support JPEG, PNG, WebP and GIF up to 10 MB / 40 megapixels. GIF generation uses the first frame. Review Google's processing and retention terms before publishing the privacy notice.
 
