@@ -1,4 +1,5 @@
 import { hasAuthConfiguration } from "../src/auth.configuration";
+import { billingEnabled } from "../src/lib/billing/configuration";
 import { generationReady } from "../src/lib/image-description";
 
 export type DeploymentTarget = "production" | "preview";
@@ -37,8 +38,9 @@ export function verifyVercelEnvironment(): DeploymentTarget {
   const expectedMode = target === "production" ? "live" : "test";
   const names = ["CREEM_API_KEY", "CREEM_WEBHOOK_SECRET", "CREEM_PRODUCT_STARTER", "CREEM_PRODUCT_PRO_MONTH", "CREEM_PRODUCT_PRO_YEAR"];
   const sandboxKey = Boolean(process.env.CREEM_API_KEY?.trim().startsWith("creem_test_"));
+  const requiresCreem = target === "preview" || billingEnabled();
   if (process.env.CREEM_ENVIRONMENT !== expectedMode ||
-    names.some(name => !process.env[name]?.trim()) || sandboxKey !== (expectedMode === "test")) {
+    (requiresCreem && (names.some(name => !process.env[name]?.trim()) || sandboxKey !== (expectedMode === "test")))) {
     throw new Error("Set Creem live credentials in Production and Creem sandbox credentials in Preview.");
   }
   if (target === "production" && (process.env.CRON_SECRET?.trim().length ?? 0) < 32) {

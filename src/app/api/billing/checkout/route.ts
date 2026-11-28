@@ -1,10 +1,12 @@
 import { auth } from "@/auth";
 import { createOrder } from "@/lib/billing/orders";
 import { BillingError, billingErrorResponse } from "@/lib/billing/errors";
+import { requireBillingEnabled } from "@/lib/billing/configuration";
 import { appOrigin } from "@/lib/billing/callback";
 import { readLimitedJson, HttpError } from "@/lib/http";
 export async function POST(request: Request) {
   try {
+    requireBillingEnabled();
     if (request.headers.get("origin") !== appOrigin() || request.headers.get("sec-fetch-site") === "cross-site") {
       throw new BillingError("INVALID_ORIGIN","Please submit checkout from this website.",403);
     }

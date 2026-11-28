@@ -77,6 +77,8 @@ Set CREEM_ENVIRONMENT to test or live and use matching API key, signing secret a
 - CREEM_PRODUCT_PRO_MONTH: USD 990 cents ($9.90), every month, 2,000 credits per month (200 images).
 - CREEM_PRODUCT_PRO_YEAR: USD 7990 cents ($79.90), every year, twelve monthly windows of 3,000 credits (300 images per month, 3,600 per year).
 
+For a Production launch before Creem activation, set `BILLING_ENABLED=false` and keep `CREEM_ENVIRONMENT=live`. Paid plans have no checkout actions, and checkout, portal and webhook requests return HTTP 503. To enable payments, configure the live Creem credentials and remove `BILLING_ENABLED` or set it to `true`, then build a new deployment. Preview builds require the sandbox configuration.
+
 Add-on is retired: new checkout requests reject its offer ID. Keep historical orders and their provider records for fulfillment and refunds; already-purchased credits remain valid. The server reconciles Starter payments using each stored order amount, including the previous $9.99 price. Configure the current Starter product at 699 cents and bind its product ID through CREEM_PRODUCT_STARTER before enabling checkout.
 
 New Starter orders snapshot 500 credits. Existing Starter orders retain their stored 300-credit entitlement, including pending payments and refunds. Migration 004 keeps the historical 300-credit backfill. Update the Creem product description to 500 credits / 50 image descriptions while retaining the $6.99 one-time price.

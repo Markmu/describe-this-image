@@ -2,9 +2,11 @@ import { auth } from "@/auth";
 import { getBillingPool } from "@/lib/billing/db";
 import { getPaymentGateway } from "@/lib/billing";
 import { BillingError, billingErrorResponse } from "@/lib/billing/errors";
+import { requireBillingEnabled } from "@/lib/billing/configuration";
 import { requireSameOrigin, HttpError } from "@/lib/http";
 export async function POST(request: Request) {
   try {
+    requireBillingEnabled();
     requireSameOrigin(request);
     const session = await auth();
     if (!session?.user?.id) throw new BillingError("LOGIN_REQUIRED","Sign in to manage billing.",401);

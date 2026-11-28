@@ -8,12 +8,14 @@ import { accountDate, accountMoney } from "@/lib/account/format";
 import { AccountDataError, AccountHeader, AccountLoading, AccessDetails } from "@/components/account/AccountShell";
 import { BillingPortalButton, RefreshAccount } from "@/components/account/AccountActions";
 import { AccountHistory } from "@/components/account/AccountHistory";
+import { billingEnabled } from "@/lib/billing/configuration";
 
 export const metadata = { title: "Manage billing" };
 
 async function BillingContent() {
   await connection();
   const userId = await requireAccountPage("/account/billing");
+  const canManagePayments = billingEnabled();
   const [billing, payments] = await Promise.allSettled([getBillingSummary(userId), getAccountPayments(userId)]);
   const summary = billing.status === "fulfilled" ? billing.value : null;
   const history = payments.status === "fulfilled" ? payments.value : null;
@@ -21,7 +23,8 @@ async function BillingContent() {
     <div className="account-overview account-billing-overview">
       <section className="account-panel" aria-label="Subscription">{summary ? <AccessDetails billing={summary} /> : <><h2>Subscription</h2><AccountDataError title="Subscription details" /></>}</section>
       <section className="account-panel account-payment-details" aria-labelledby="payment-details-title"><h2 id="payment-details-title">Payment details</h2>
-        {summary && !summary.canOpenPortal ? <><p className="account-plan-name">No billing account yet</p><p className="account-help">A billing account is linked after checkout. Explore plans to make your first purchase.</p><Link className="account-button account-button-primary" href="/pricing">View plans<ArrowUpRight size={16} aria-hidden="true" /></Link></>
+        {!canManagePayments ? <p>Payments are currently unavailable.</p>
+          : summary && !summary.canOpenPortal ? <><p className="account-plan-name">No billing account yet</p><p className="account-help">A billing account is linked after checkout. Explore plans to make your first purchase.</p><Link className="account-button account-button-primary" href="/pricing">View plans<ArrowUpRight size={16} aria-hidden="true" /></Link></>
           : <><p>Manage payment methods, billing address, receipts, and subscription changes in Creem.</p><BillingPortalButton /><p className="account-help">You can also use the portal link in your Creem receipt.</p></>}
       </section>
     </div>

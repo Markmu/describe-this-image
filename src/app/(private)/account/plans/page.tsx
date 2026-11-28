@@ -10,12 +10,14 @@ import { AccountDataError, AccountHeader, AccountLoading, AccessDetails } from "
 import { RefreshAccount } from "@/components/account/AccountActions";
 import { AccountHistory } from "@/components/account/AccountHistory";
 import { PricingCheckoutButton } from "@/components/PricingCheckoutButton";
+import { billingEnabled } from "@/lib/billing/configuration";
 
 export const metadata = { title: "Plans and credits" };
 
 async function PlansContent() {
   await connection();
   const userId = await requireAccountPage("/account/plans");
+  const canPurchase = billingEnabled();
   const [credits, billing, activity] = await Promise.allSettled([getCreditSummary(userId), getBillingSummary(userId), getCreditActivity(userId)]);
   const summary = credits.status === "fulfilled" ? credits.value : null;
   const history = activity.status === "fulfilled" ? activity.value : null;
@@ -26,7 +28,7 @@ async function PlansContent() {
           <p className="account-balance-caption">Enough for {accountNumber(summary.descriptions)} image description{summary.descriptions === 1 ? "" : "s"}.</p>
           <p className="account-help">{CREDITS_PER_IMAGE} credits per image, with all four text formats.</p>
           <Link className="account-text-link" href="#credit-breakdown">View credit breakdown<ArrowUpRight size={15} aria-hidden="true" /></Link>
-          {summary.remaining < CREDITS_PER_IMAGE && <Link className="account-text-link" href="#more-credits">Add credits<ArrowUpRight size={15} aria-hidden="true" /></Link>}
+          {canPurchase && summary.remaining < CREDITS_PER_IMAGE && <Link className="account-text-link" href="#more-credits">Add credits<ArrowUpRight size={15} aria-hidden="true" /></Link>}
         </> : <AccountDataError title="Credit balance" />}
       </section>
       <section className="account-panel" aria-label="Current access">{billing.status === "fulfilled" ? <AccessDetails billing={billing.value} compact /> : <><h2>Current access</h2><AccountDataError title="Subscription details" /></>}</section>
@@ -46,9 +48,9 @@ async function PlansContent() {
     </section>
     <AccountHistory key={JSON.stringify(history)} kind="credits" initial={history} />
     </div>
-    <section id="more-credits" className="account-purchase" aria-labelledby="more-title"><div><h2 id="more-title">Need more credits?</h2><p>Starter Pack · {STARTER_PRICE} once for {accountNumber(STARTER_CREDITS)} credits.<br />{STARTER_IMAGES} image descriptions, with no expiry.</p><p className="account-help">For batch processing and CSV export, choose Pro.</p></div>
+    {canPurchase && <section id="more-credits" className="account-purchase" aria-labelledby="more-title"><div><h2 id="more-title">Need more credits?</h2><p>Starter Pack · {STARTER_PRICE} once for {accountNumber(STARTER_CREDITS)} credits.<br />{STARTER_IMAGES} image descriptions, with no expiry.</p><p className="account-help">For batch processing and CSV export, choose Pro.</p></div>
       <div className="account-purchase-actions"><PricingCheckoutButton offerId="starter" label="Buy Starter Pack" returnTo="/account/plans" className="account-button account-button-primary" /><Link className="account-text-link" href="/pricing">Explore Pro plans<ArrowUpRight size={15} aria-hidden="true" /></Link></div>
-    </section>
+    </section>}
   </div>;
 }
 
