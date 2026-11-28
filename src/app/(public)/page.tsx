@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { DescriberTool } from "@/components/DescriberTool";
@@ -6,23 +5,20 @@ import { ReadingMasthead } from "@/components/ReadingMasthead";
 import { ReadingMotion } from "@/components/ReadingMotion";
 import { JsonLd } from "@/components/JsonLd";
 import { ACCOUNT_WELCOME_CREDITS, STARTER_PRICE, STARTER_CREDITS, STARTER_IMAGES, PRO_YEAR_PRICE, PRO_YEAR_MONTHLY_IMAGES, PRO_MONTH_PRICE, PRO_MONTH_IMAGES, CREDITS_PER_IMAGE } from "@/lib/plans";
-export const metadata:Metadata={
-  title:"Describe This Image — Images into Words",
-  description:"Turn photos into descriptions, captions and alt text. Try one image without an account. Four formats, eight languages.",
-  alternates:{canonical:"https://describethisimage.com/"},
-};
+import { publicPageMetadata, publicPageUrl, SITE_NAME } from "@/lib/public-pages";
+
+export const metadata = publicPageMetadata("/");
 const questions=[
   ["What can I upload?","JPEG, PNG, WebP or GIF images up to 10 MB and 40 megapixels. GIF descriptions use the first frame. You can also load a public HTTPS image link when its host allows browser access."],
   ["Can I try it for free?",`Yes. Describe one image without an account. Sign in with Google for ${ACCOUNT_WELCOME_CREDITS} welcome credits per account, enough for two images. Each image description uses ${CREDITS_PER_IMAGE} credits and returns four formats. Welcome credits do not expire or refill daily. Sample previews do not use credits.`],
-  ["What happens to my image?","Previews stay in your browser until you generate. Generation sends your image to our service and Google Gemini. The application does not save image files or descriptions to its database. See our privacy details for provider processing information."],
+  ["What happens to my image?","Previews stay in your browser until you generate. Generation uploads the image to temporary private storage. SeeAPI checks it for content safety, and Google Gemini describes images that pass the check. The service saves generated text as description history. See the privacy notice for retention periods."],
   ["Which languages?","English, Spanish, French, German, Chinese, Japanese, Portuguese and Italian. Choose the language before generating. Sample text is in English."],
   ["Can I describe a batch?",`Pro includes batch processing and CSV export. Queue up to 50 images; each completed generation uses ${CREDITS_PER_IMAGE} credits. Review the generated descriptions before importing them into your website.`],
 ];
 export default function HomePage(){
 return <main id="main-content" className="editorial-home">
   <ReadingMotion/>
-  <JsonLd data={{"@context":"https://schema.org","@type":"WebApplication",name:"Describe This Image",url:"https://describethisimage.com",applicationCategory:"MultimediaApplication",operatingSystem:"All",offers:{"@type":"Offer",price:"0",priceCurrency:"USD"}}}/>
-  <JsonLd data={{"@context":"https://schema.org","@type":"FAQPage",mainEntity:questions.map(([name,text])=>({"@type":"Question",name,acceptedAnswer:{"@type":"Answer",text}}))}}/>
+  <JsonLd data={{"@context":"https://schema.org","@type":"WebSite",name:SITE_NAME,url:publicPageUrl("/")}}/>
   <ReadingMasthead/>
   <section className="reading-workspace" aria-labelledby="workspace-title">
     <div className="editorial-heading"><h2 id="workspace-title" data-enter>Your image.<br/>Your words.</h2><p data-enter data-delay="90">A longer description. A line of alt text. A caption that fits.<br/>{" "}Upload an image and choose what you need.</p></div>

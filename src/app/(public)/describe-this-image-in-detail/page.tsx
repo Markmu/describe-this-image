@@ -1,15 +1,10 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { DescriberTool } from "@/components/DescriberTool";
 import { ArrowLeft, Sparkles, CheckCircle2 } from "lucide-react";
 
-export const metadata: Metadata = {
-  title: "Describe This Image in Detail – Deep Scene & Object Breakdown",
-  description: "Draft descriptions of scenes, artwork, and portraits when image description is available. Review visible details and check inferred claims before use.",
-  alternates: {
-    canonical: "https://describethisimage.com/describe-this-image-in-detail/",
-  },
-};
+import { publicPageMetadata } from "@/lib/public-pages";
+
+export const metadata = publicPageMetadata("/describe-this-image-in-detail");
 
 export default function DescribeInDetailPage() {
   const deepExamples = [

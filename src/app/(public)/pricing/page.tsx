@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { PageIntro } from "@/components/PageIntro";
@@ -11,11 +11,9 @@ import {
 } from "@/lib/plans";
 import { PricingCheckoutButton } from "@/components/PricingCheckoutButton";
 
-export const metadata: Metadata = {
-  title: "Pricing Plans – Describe This Image Pro & Credit Packs",
-  description: "Compare Free, Starter, Pro Monthly and Pro Annual image description plans. Starter is " + STARTER_PRICE + ", monthly Pro is " + PRO_MONTH_PRICE + " and annual Pro is " + PRO_YEAR_PRICE + ".",
-  alternates: { canonical: "https://describethisimage.com/pricing/" },
-};
+import { publicPageMetadata } from "@/lib/public-pages";
+
+export const metadata = publicPageMetadata("/pricing");
 
 const plans = [
   {
@@ -71,7 +69,7 @@ const plans = [
 
 export default function PricingPage() {
   return <main id="main-content" className="reading-page pricing-page">
-    <PageIntro title={<>Your images.<br />The right plan.</>}>
+    <PageIntro title="Image description pricing">
       <p>Image descriptions, alt text and captions. Choose a one-time pack or make room for image work every month.</p>
     </PageIntro>
 
@@ -94,8 +92,9 @@ export default function PricingPage() {
     <section className="page-section plan-image-examples" aria-labelledby="reading-examples-title">
       <div><h2 id="reading-examples-title">One image.<br />Four readings.</h2><p>Portraits, places, products and charts. Every plan includes detailed image descriptions, short captions, alt text and social copy in eight languages.</p><Link href="/#describer" className="design-text-link">Explore the sample readings<ArrowUpRight size={17} aria-hidden="true" /></Link></div>
       <div className="plan-image-strip">{SAMPLE_IMAGES.map(image => <figure key={image.id}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={image.thumbUrl} alt={image.outputs.alt} width={300} height={400} loading="lazy" />
+        <Image src={image.fullUrl} alt={image.outputs.alt}
+          width={image.width} height={image.height}
+          sizes="(max-width: 760px) calc(50vw - 26px), (max-width: 1920px) 18vw, 345px" />
       </figure>)}</div>
     </section>
 

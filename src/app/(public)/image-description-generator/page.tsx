@@ -84,7 +84,7 @@ export default function BatchGeneratorPage() {
   }
   const completed = items.filter(item => item.status === "completed").length;
   return <main id="main-content" className="reading-page batch-page">
-    <PageIntro title={<>A batch of images.<br />A set of words.</>} compact>
+    <PageIntro title="Batch image description generator" compact>
       <p>Queue up to 50 images, choose your language and export four description formats. Pro required. {CREDITS_PER_IMAGE} credits per image description.</p>
       <Link href="/pricing" className="design-text-link">Explore Pro plans<ArrowUpRight size={18} aria-hidden="true" /></Link>
     </PageIntro>
@@ -117,7 +117,7 @@ export default function BatchGeneratorPage() {
         <ul className="batch-items">{items.map(item => <li key={item.id} className="batch-item">
           <div className="batch-item-source">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={item.preview} alt={item.file.name} width={68} height={82} />
+            <img src={item.preview} alt="" width={68} height={82} />
             <div><p className="batch-item-name">{item.file.name}</p><p className="page-note">{(item.file.size / 1024 / 1024).toFixed(1)} MB</p><p className="batch-item-status" data-status={item.status} role="status">{item.status}{item.language ? " · " + item.language : ""}</p></div>
           </div>
           <div className="batch-item-output">{item.error && <p>{item.error}</p>}{item.outputs ? <><p><strong>Alt text: </strong>{item.outputs.alt}</p><p><strong>Caption: </strong>{item.outputs.short}</p></> : <p className="page-note">{item.status === "blocked" ? "No description generated." : "Description pending"}</p>}</div>

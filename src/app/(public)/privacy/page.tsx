@@ -1,5 +1,7 @@
 import Link from "next/link";
-export const metadata = { title: "Privacy and image handling" };
+import { publicPageMetadata } from "@/lib/public-pages";
+
+export const metadata = publicPageMetadata("/privacy");
 export default function PrivacyPage() {
   return <main id="main-content" className="mx-auto w-full max-w-3xl px-5 py-16 space-y-8">
     <div><p className="text-sm text-blue-700 mb-3">IMAGE HANDLING</p><h1 className="text-4xl font-semibold tracking-tight">Your images and account data</h1></div>

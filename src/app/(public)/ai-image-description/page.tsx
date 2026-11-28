@@ -1,15 +1,10 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { ACCOUNT_WELCOME_CREDITS } from "@/lib/plans";
 import { ArrowLeft, Brain, FileText, ShoppingBag, Globe, Share2, Sparkles } from "lucide-react";
 
-export const metadata: Metadata = {
-  title: "AI Image Descriptions – Formats & Uses",
-  description: "Learn how modern AI models analyze images and generate structured descriptions. Compare alt text, e-commerce listings, accessibility, and social workflows.",
-  alternates: {
-    canonical: "https://describethisimage.com/ai-image-description/",
-  },
-};
+import { publicPageMetadata } from "@/lib/public-pages";
+
+export const metadata = publicPageMetadata("/ai-image-description");
 
 export default function AiImageDescriptionPage() {
   return (
@@ -30,7 +25,7 @@ export default function AiImageDescriptionPage() {
             <span>Image Description Guide</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight leading-tight">
-            AI Image Description & Scene Understanding
+            AI Image Description Formats and Uses
           </h1>
           <p className="mt-4 text-sm sm:text-base text-gray-600 leading-relaxed">
             AI can draft text about an image when an image service is available. Use the draft as a starting point, then check its details against the source.

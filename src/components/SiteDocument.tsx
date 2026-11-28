@@ -6,6 +6,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { AuthProvider } from "@/components/AuthProvider";
 import { ACCOUNT_WELCOME_CREDITS } from "@/lib/plans";
+import { SITE_NAME, SITE_ORIGIN } from "@/lib/public-pages";
 
 const geistSans = Libre_Franklin({
   variable: "--font-geist-sans",
@@ -18,10 +19,10 @@ const geistMono = Source_Serif_4({
 });
 
 export const siteMetadata: Metadata = {
-  metadataBase: new URL("https://describethisimage.com"),
+  metadataBase: new URL(SITE_ORIGIN),
   title: {
-    default: "Describe This Image – Free AI Image Describer, No Sign-Up",
-    template: "%s | Describe This Image",
+    default: `${SITE_NAME} – Free AI Image Describer, No Sign-Up`,
+    template: `%s | ${SITE_NAME}`,
   },
   description: `Draft image descriptions, alt text and captions. Try one image without login, or sign in for ${ACCOUNT_WELCOME_CREDITS} welcome credits per account.`,
 };

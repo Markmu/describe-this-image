@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Upload, Copy, Check, LoaderCircle, ArrowRight } from "lucide-react";
 import { SAMPLE_IMAGES, type SampleImage } from "@/data/samples";
@@ -115,6 +116,10 @@ export function DescriberTool({ initialMode = "detailed", fixedMode = false }: {
       copyTimer.current = setTimeout(() => setCopied(false), 2000);
     } catch { setError("Clipboard access failed. Select and copy the description text."); }
   }
+
+  const previewSample = SAMPLE_IMAGES.find(sample => sample.fullUrl === source.image);
+  const showPreviewError = () => setError("The image preview could not be loaded. Choose another image.");
+
   return <section id="describer" aria-label="Image description workspace" className="reading-desk">
     <div className="desk-status"><p>{typeof usage?.remaining==="number" ? usage.remaining+" credits · "+Math.floor(usage.remaining/CREDITS_PER_IMAGE)+" image descriptions available" : "One image to begin. No login needed."}</p><span>{ACCOUNT_WELCOME_CREDITS} welcome credits for 2 images with Google · no daily refill</span></div>
     <div className="desk-grid">
@@ -125,13 +130,21 @@ export function DescriberTool({ initialMode = "detailed", fixedMode = false }: {
         </label>
         <form onSubmit={loadUrl} className="desk-url"><label htmlFor="image-url" className="sr-only">Public HTTPS image URL</label><input id="image-url" type="url" placeholder="Or paste an image link" value={url} onChange={event=>setUrl(event.target.value)} disabled={busy}/><button disabled={busy||!url.trim()}>Load <ArrowRight size={16} aria-hidden="true"/></button></form>
         <figure className="desk-preview">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img key={source.image} src={source.image} alt={source.name} onError={()=>setError("The image preview could not be loaded. Choose another image.")}/>
+          {previewSample ? (
+            <Image key={source.image} src={source.image} alt={previewSample.outputs.alt}
+              width={previewSample.width} height={previewSample.height}
+              sizes="(max-width: 760px) calc(100vw - 80px), (max-width: 1920px) 38vw, 730px"
+              onError={showPreviewError} />
+          ) : (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img key={source.image} src={source.image} alt="Selected image preview" onError={showPreviewError} />
+          )}
           <figcaption>{source.file?"Selected · ":"Sample · "}{source.name}</figcaption>
         </figure>
         <div className="desk-samples"><p>Or start with a sample</p><div>{SAMPLE_IMAGES.map(sample=><button key={sample.id} onClick={()=>selectSample(sample)} disabled={busy} aria-label={"Preview "+sample.category} aria-pressed={!source.file&&source.image===sample.fullUrl}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={sample.thumbUrl} width="180" height="140" alt="" loading="lazy"/><span>{sample.id==="product"?"Product":sample.id==="infographic"?"Charts":sample.category}</span>
+          <Image src={sample.fullUrl} width={sample.width} height={sample.height} alt=""
+            sizes="(max-width: 760px) calc(25vw - 27px), (max-width: 1920px) 9vw, 175px" />
+          <span>{sample.id==="product"?"Product":sample.id==="infographic"?"Charts":sample.category}</span>
         </button>)}</div></div>
       </div>
       <div className="desk-output">

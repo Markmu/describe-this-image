@@ -1,15 +1,13 @@
-import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { PageIntro } from "@/components/PageIntro";
 import { SAMPLE_IMAGES } from "@/data/samples";
 import { ACCOUNT_WELCOME_CREDITS } from "@/lib/plans";
 
-export const metadata: Metadata = {
-  title: "How to Describe a Picture – Step-by-Step Guide",
-  description: "Learn to upload an image, choose a description format, review generated text, and write alt text that fits its page context.",
-  alternates: { canonical: "https://describethisimage.com/how-to-use/" },
-};
+import { publicPageMetadata } from "@/lib/public-pages";
+
+export const metadata = publicPageMetadata("/how-to-use");
 
 const chapters = [
   ["subject", "The subject"],
@@ -29,14 +27,15 @@ const formats = [
 export default function HowToUsePage() {
   const example = SAMPLE_IMAGES.find(image => image.id === "landscape")!;
   return <main id="main-content" className="reading-page guide-page">
-    <PageIntro title={<>Describe<br />what you see.</>}>
+    <PageIntro title={<>How to describe<br />a picture</>}>
       <p>A practical guide to image descriptions. Start with what is visible, then find the words that fit.</p>
       <Link href="/#describer" className="design-button">Try the image describer<ArrowUpRight size={18} aria-hidden="true" /></Link>
     </PageIntro>
 
     <figure className="guide-example">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={example.fullUrl} alt={example.outputs.alt} width={1200} height={800} />
+      <Image src={example.fullUrl} alt={example.outputs.alt}
+        width={example.width} height={example.height}
+        sizes="(max-width: 760px) calc(100vw - 40px), (max-width: 1920px) 53vw, 1020px" />
       <figcaption><blockquote>{example.outputs.short}</blockquote><p>A sample caption. Subject, setting and visible light give the image its shape.</p></figcaption>
     </figure>
 
@@ -49,8 +48,9 @@ export default function HowToUsePage() {
         <section id="format"><h2>Choose words that fit.</h2><p>A scene, a gallery and a product page ask different things of a description. Choose the format for the place your words will be read, then review the draft beside the image.</p><dl className="guide-formats">{formats.map(([name, description, sampleId, mode]) => {
           const sample = SAMPLE_IMAGES.find(image => image.id === sampleId)!;
           return <div key={name}><dt>{name}</dt><dd><figure>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={sample.thumbUrl} alt={sample.outputs.alt} width={240} height={240} loading="lazy" />
+            <Image src={sample.fullUrl} alt={sample.outputs.alt}
+              width={sample.width} height={sample.height}
+              sizes="(max-width: 760px) calc(100vw - 84px), (max-width: 1920px) 14vw, 270px" />
             <figcaption><p>{description}</p><blockquote>{sample.outputs[mode]}</blockquote></figcaption>
           </figure></dd></div>;
         })}</dl></section>
