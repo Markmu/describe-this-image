@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { PageIntro } from "@/components/PageIntro";
+import { PublicBreadcrumbs } from "@/components/PublicBreadcrumbs";
 import { SAMPLE_IMAGES } from "@/data/samples";
 import { ACCOUNT_WELCOME_CREDITS } from "@/lib/plans";
 
@@ -27,6 +28,7 @@ const formats = [
 export default function HowToUsePage() {
   const example = SAMPLE_IMAGES.find(image => image.id === "landscape")!;
   return <main id="main-content" className="reading-page guide-page">
+    <PublicBreadcrumbs trail={["/", "/how-to-use"]} />
     <PageIntro title={<>How to describe<br />a picture</>}>
       <p>A practical guide to image descriptions. Start with what is visible, then find the words that fit.</p>
       <Link href="/#describer" className="design-button">Try the image describer<ArrowUpRight size={18} aria-hidden="true" /></Link>
@@ -35,6 +37,7 @@ export default function HowToUsePage() {
     <figure className="guide-example">
       <Image src={example.fullUrl} alt={example.outputs.alt}
         width={example.width} height={example.height}
+        loading="eager" fetchPriority="high"
         sizes="(max-width: 760px) calc(100vw - 40px), (max-width: 1920px) 53vw, 1020px" />
       <figcaption><blockquote>{example.outputs.short}</blockquote><p>A sample caption. Subject, setting and visible light give the image its shape.</p></figcaption>
     </figure>
@@ -53,7 +56,7 @@ export default function HowToUsePage() {
               sizes="(max-width: 760px) calc(100vw - 84px), (max-width: 1920px) 14vw, 270px" />
             <figcaption><p>{description}</p><blockquote>{sample.outputs[mode]}</blockquote></figcaption>
           </figure></dd></div>;
-        })}</dl></section>
+        })}</dl><p><Link href="/ai-image-description" className="underline underline-offset-4">Compare the four image description formats and their uses.</Link></p></section>
         <section id="alt-text"><h2>Write alt text in context.</h2><p>Describe what the image contributes to the page. A product image, a linked icon and a decorative image serve different purposes. An empty alt attribute may be appropriate for a decorative image that adds no information.</p><p>There is no universal 125-character requirement. Keep the description concise and include the information readers need. Charts may need a longer explanation alongside the image. Generated alt text does not establish accessibility compliance.</p></section>
         <section id="upload-help"><h2>Bring your image.</h2><p>Upload a JPEG, PNG, WebP or GIF up to 10 MB and 40 megapixels. Choose a format and one of eight languages: English, Spanish, French, German, Chinese, Japanese, Portuguese or Italian.</p><p>If an image link fails, its website may block access from your browser. Download the image and upload the file. The server does not fetch remote image links.</p><p>Images are resized and metadata is removed before generation. Upload images you have permission to share, and avoid sensitive personal information. <Link href="/privacy">Read about image privacy.</Link></p><p>Generation requires an available image service. Sample descriptions illustrate the formats; they are not results from your upload.</p></section>
       </article>

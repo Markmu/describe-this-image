@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ACCOUNT_WELCOME_CREDITS } from "@/lib/plans";
-import { ArrowLeft, Brain, FileText, ShoppingBag, Globe, Share2, Sparkles } from "lucide-react";
+import { Brain, FileText, ShoppingBag, Globe, Share2, Sparkles } from "lucide-react";
+import { PublicBreadcrumbs } from "@/components/PublicBreadcrumbs";
 
 import { publicPageMetadata } from "@/lib/public-pages";
 
@@ -10,13 +11,7 @@ export default function AiImageDescriptionPage() {
   return (
     <main id="main-content" className="bg-gray-50 min-h-screen py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto space-y-10">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-blue-600 transition-colors"
-        >
-          <ArrowLeft aria-hidden="true" className="w-3.5 h-3.5" />
-          Back to Main Tool
-        </Link>
+        <PublicBreadcrumbs trail={["/", "/how-to-use", "/ai-image-description"]} />
 
         {/* Hero */}
         <div className="bg-white rounded-2xl p-8 border border-gray-200 shadow-xs">

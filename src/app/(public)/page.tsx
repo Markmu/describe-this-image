@@ -29,7 +29,7 @@ return <main id="main-content" className="editorial-home">
     <div className="method-copy">
       <p className="reading-statement" data-enter>Good words start with a closer look.</p>
       <div data-enter><h3>Choose your image</h3><p>A landscape, a product, a portrait. Start with a clear image and let the visible details lead.</p></div>
-      <div data-enter><h3>Find the right format</h3><p>Use detailed mode for a scene, a caption for a gallery, or alt text that makes sense on your page. Choose from eight languages.</p></div>
+      <div data-enter><h3>Find the right format</h3><p>Use detailed mode for a scene, a caption for a gallery, or alt text that makes sense on your page. Choose from eight languages. <Link href="/describe-this-image-in-detail#detailed-example" className="underline underline-offset-4">See a detailed description example.</Link></p></div>
       <div data-enter><h3>Make it yours</h3><p>Read the draft alongside your image. Check names, small text and inferred details. Copy the result and shape it for your audience.</p></div>
     </div>
   </section>

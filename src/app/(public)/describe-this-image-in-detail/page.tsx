@@ -1,10 +1,14 @@
-import Link from "next/link";
+import Image from "next/image";
 import { DescriberTool } from "@/components/DescriberTool";
-import { ArrowLeft, Sparkles, CheckCircle2 } from "lucide-react";
+import { PublicBreadcrumbs } from "@/components/PublicBreadcrumbs";
+import { SAMPLE_IMAGES } from "@/data/samples";
+import { Sparkles, CheckCircle2 } from "lucide-react";
 
 import { publicPageMetadata } from "@/lib/public-pages";
 
 export const metadata = publicPageMetadata("/describe-this-image-in-detail");
+
+const example = SAMPLE_IMAGES.find(image => image.id === "infographic")!;
 
 export default function DescribeInDetailPage() {
   const deepExamples = [
@@ -29,13 +33,7 @@ export default function DescribeInDetailPage() {
   return (
     <main id="main-content" className="bg-gray-50 min-h-screen py-6 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-6">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-blue-600 transition-colors"
-        >
-          <ArrowLeft aria-hidden="true" className="w-3.5 h-3.5" />
-          Back to Standard Tool
-        </Link>
+        <PublicBreadcrumbs trail={["/", "/describe-this-image-in-detail"]} />
 
         {/* Header */}
         <div className="text-center max-w-3xl mx-auto space-y-3">
@@ -47,12 +45,43 @@ export default function DescribeInDetailPage() {
             Describe This Image in Detail
           </h1>
           <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-            Draft a longer description of the subject, setting, colors, and lighting when image description is available. Review the result against your image.
+            Compare a caption with a detailed description of the same image, then use the tool to draft and check a description of your own.
           </p>
         </div>
 
         {/* Dedicated Tool with Detailed Mode Locked */}
-        <DescriberTool initialMode="detailed" fixedMode={true} />
+        <DescriberTool initialMode="detailed" fixedMode initialSampleId={example.id} />
+
+        <section id="detailed-example" aria-labelledby="detailed-example-title" className="scroll-mt-24 space-y-4 rounded-2xl bg-blue-900 p-6 text-white sm:p-8">
+          <h2 id="detailed-example-title" className="text-xl font-bold">One image, two descriptions</h2>
+          <div className="grid gap-6 md:grid-cols-2">
+            <figure>
+              <Image src={example.fullUrl} alt={example.outputs.alt}
+                width={example.width} height={example.height}
+                sizes="(max-width: 767px) calc(100vw - 80px), (max-width: 1280px) 42vw, 532px"
+                className="h-auto w-full rounded-xl" />
+              <figcaption className="mt-2 text-sm text-blue-100">{example.title}</figcaption>
+            </figure>
+            <div className="space-y-4 text-sm leading-relaxed">
+              <div>
+                <h3 className="font-semibold">Short caption</h3>
+                <p>{example.outputs.short}</p>
+              </div>
+              <div>
+                <h3 className="font-semibold">Detailed description</h3>
+                <p>{example.outputs.detailed}</p>
+              </div>
+              <div>
+                <h3 className="font-semibold">What to check against the image</h3>
+                <ol className="list-decimal space-y-1 pl-5">
+                  <li>Check the subject and setting. The interface appears on a computer screen.</li>
+                  <li>Verify the added details. The cyan bars, line graphs, and plant are visible.</li>
+                  <li>Leave out metric names and values. Use the source dashboard to verify labels and numbers.</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </section>
 
         {/* Key Features of Detailed Mode */}
         <div className="bg-white rounded-2xl p-6 sm:p-8 border border-gray-200 shadow-xs space-y-6">
@@ -82,25 +111,6 @@ export default function DescribeInDetailPage() {
           </div>
         </div>
 
-        {/* Prompt Comparison Block */}
-        <div className="bg-blue-900 text-white rounded-2xl p-6 sm:p-8 space-y-4">
-          <h2 className="text-xl font-bold">Illustrative Caption and Detailed Description</h2>
-          <p className="text-sm text-blue-100">These examples illustrate writing styles. They are not generated results from your image.</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            <div className="p-4 rounded-xl bg-white/10 border border-white/10">
-              <span className="font-bold text-blue-200 uppercase tracking-wider block mb-2">Short Caption Example</span>
-              <p className="text-gray-300">
-                &ldquo;A coffee cup sitting on an outdoor wooden table next to a notebook.&rdquo;
-              </p>
-            </div>
-            <div className="p-4 rounded-xl bg-white/10 border border-white/10">
-              <span className="font-bold text-emerald-300 uppercase tracking-wider block mb-2">Detailed Description Example</span>
-              <p className="text-gray-200 leading-relaxed">
-                &ldquo;An overhead photograph of a coffee cup on a wooden table. A notebook and pen sit beside the cup. Light from one side casts shadows across the table, and the wood grain is visible around the objects.&rdquo;
-              </p>
-            </div>
-          </div>
-        </div>
       </div>
     </main>
   );

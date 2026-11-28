@@ -11,11 +11,22 @@ import { ACCOUNT_WELCOME_CREDITS, CREDITS_PER_IMAGE } from "@/lib/plans";
 import { generateDescription, ImageRequestError, remoteImage } from "@/lib/image-client";
 
 const labels: Record<OutputMode, string> = { detailed: "Detailed", short: "Caption", alt: "Alt text", social: "Social" };
-export function DescriberTool({ initialMode = "detailed", fixedMode = false }: { initialMode?: OutputMode; fixedMode?: boolean }) {
+export function DescriberTool({
+  initialMode = "detailed",
+  fixedMode = false,
+  initialSampleId,
+}: {
+  initialMode?: OutputMode;
+  fixedMode?: boolean;
+  initialSampleId?: string;
+}) {
+  const initialSample = SAMPLE_IMAGES.find(sample => sample.id === initialSampleId) ?? SAMPLE_IMAGES[0];
   const [mode, setMode] = useState(initialMode);
   const [language, setLanguage] = useState("English");
-  const [source, setSource] = useState<{ image: string; name: string; file: File | null }>({ image: SAMPLE_IMAGES[0].fullUrl, name: SAMPLE_IMAGES[0].title, file: null });
-  const [outputs, setOutputs] = useState<ImageOutputs | null>(SAMPLE_IMAGES[0].outputs);
+  const [source, setSource] = useState<{ image: string; name: string; file: File | null }>({
+    image: initialSample.fullUrl, name: initialSample.title, file: null,
+  });
+  const [outputs, setOutputs] = useState<ImageOutputs | null>(initialSample.outputs);
   const [outputLanguage, setOutputLanguage] = useState("English");
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
