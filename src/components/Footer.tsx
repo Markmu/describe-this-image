@@ -1,5 +1,6 @@
 'use client';
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
@@ -7,5 +8,22 @@ export function Footer(){const pathname=usePathname();const compact=pathname.sta
   <div className="footer-top"><p>There’s more to<br/>every image.</p><Link href="/#describer" className="design-button">Find the words <ArrowUpRight size={20}/></Link></div>
   <div className="footer-name" aria-hidden="true">Describe this image.</div>
   <div className="footer-bottom"><p>© 2026 DescribeThisImage</p><nav aria-label="Footer navigation"><Link href="/image-description-generator">Batch tool</Link><Link href="/ai-image-description">Image guide</Link><Link href="/describe-this-image-in-detail">Detailed mode</Link><Link href="/pricing">Pricing</Link><Link href="/privacy">Privacy</Link></nav><p>Look. Describe. Make it yours.</p></div>
-  <p className="photo-credit">Sample photography from <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a>. Descriptions are drafts; review before use.</p>
+  <div className="footer-credits">
+    <p className="photo-credit">Sample photography from <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a>. Descriptions are drafts; review before use.</p>
+    {pathname === "/" && (
+      <a
+        href="https://aifinderplus.com/item/describe-this-image"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <Image
+          src="https://aifinderplus.com/badge.svg"
+          alt="Feature On aifinderplus.com"
+          width={162}
+          height={54}
+          unoptimized
+        />
+      </a>
+    )}
+  </div>
 </footer>;}

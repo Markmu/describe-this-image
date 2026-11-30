@@ -98,7 +98,7 @@
 .account-loading-line{height:20px;width:60%;margin-top:20px;border-radius:4px;background:var(--paper-deep);}
 .account-loading-line:last-child{width:35%;}
 .reading-footer-compact{padding:24px var(--reading-margin);}
-.reading-footer-compact :is(.footer-top,.footer-name,.photo-credit){display:none;}
+.reading-footer-compact :is(.footer-top,.footer-name,.footer-credits){display:none;}
 .reading-footer-compact .footer-bottom{margin:0;padding:0;}
 @media(max-width:1100px){.account-ledger-columns{grid-template-columns:1fr;}.account-ledger-columns>.account-panel+.account-panel{border-left:0;border-top:1px solid var(--paper-deep);}}
 @media(max-width:900px){
