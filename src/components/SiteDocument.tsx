@@ -29,14 +29,17 @@ export const siteMetadata: Metadata = {
 
 export function SiteDocument({
   children,
+  head,
 }: Readonly<{
   children: React.ReactNode;
+  head?: React.ReactNode;
 }>) {
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      {head}
       <body className="min-h-full flex flex-col font-sans">
         <AuthProvider>
           <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-xl focus:bg-white focus:p-4 focus:text-blue-700">Skip to content</a>
