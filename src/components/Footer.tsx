@@ -11,19 +11,34 @@ export function Footer(){const pathname=usePathname();const compact=pathname.sta
   <div className="footer-credits">
     <p className="photo-credit">Sample photography from <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a>. Descriptions are drafts; review before use.</p>
     {pathname === "/" && (
-      <a
-        href="https://aifinderplus.com/item/describe-this-image"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <Image
-          src="https://aifinderplus.com/badge.svg"
-          alt="Feature On aifinderplus.com"
-          width={162}
-          height={54}
-          unoptimized
-        />
-      </a>
+      <div className="flex flex-wrap items-center gap-3">
+        <a
+          href="https://aifinderplus.com/item/describe-this-image"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Image
+            src="https://aifinderplus.com/badge.svg"
+            alt="Feature On aifinderplus.com"
+            width={162}
+            height={54}
+            unoptimized
+          />
+        </a>
+        <a
+          href="https://aidirs.org/item/describe-this-image"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Image
+            src="https://aidirs.org/badges/badge-listed-dark.svg"
+            alt="Listed on AIDirs"
+            width={120}
+            height={40}
+            unoptimized
+          />
+        </a>
+      </div>
     )}
   </div>
 </footer>;}
