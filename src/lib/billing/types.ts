@@ -1,4 +1,4 @@
-import { STARTER_CREDITS, STARTER_PRICE, STARTER_PRICE_CENTS, PRO_MONTH_PRICE, PRO_MONTH_PRICE_CENTS, PRO_YEAR_PRICE, PRO_YEAR_PRICE_CENTS, PRO_MONTH_CREDITS, PRO_YEAR_MONTHLY_CREDITS } from "../plans";
+import { STARTER_CREDITS, STARTER_PRICE, STARTER_PRICE_CENTS, PRO_MONTH_PRICE, PRO_MONTH_PRICE_CENTS, PRO_YEAR_PRICE, PRO_YEAR_PRICE_CENTS, PRO_MONTH_CREDITS, PRO_YEAR_MONTHLY_CREDITS, PRO_YEAR_MONTHLY_IMAGES } from "../plans";
 
 export interface PlanOffer {
   id: "starter" | "pro-month" | "pro-year" | "addon-1000";
@@ -22,7 +22,7 @@ export const PLAN_OFFERS: Record<ActiveOfferId, PlanOffer> = {
     amountCents: STARTER_PRICE_CENTS,
     billingType: "onetime",
     credits: STARTER_CREDITS,
-    creditsLabel: `${STARTER_CREDITS} non-expiring credits`,
+    creditsLabel: `${STARTER_CREDITS.toLocaleString("en-US")} non-expiring credits`,
     description: "One-time purchase, credits never expire.",
   },
   "pro-month": {
@@ -33,7 +33,7 @@ export const PLAN_OFFERS: Record<ActiveOfferId, PlanOffer> = {
     billingType: "recurring",
     billingPeriod: "monthly",
     credits: PRO_MONTH_CREDITS,
-    creditsLabel: "2,000 credits / month",
+    creditsLabel: `${PRO_MONTH_CREDITS.toLocaleString("en-US")} credits / month`,
     description: "Monthly subscription with batch processing & CSV export.",
   },
   "pro-year": {
@@ -44,8 +44,8 @@ export const PLAN_OFFERS: Record<ActiveOfferId, PlanOffer> = {
     billingType: "recurring",
     billingPeriod: "yearly",
     credits: PRO_YEAR_MONTHLY_CREDITS,
-    creditsLabel: "3,000 credits / month (36,000/yr)",
-    description: "Annual subscription with 300 image descriptions per month.",
+    creditsLabel: `${PRO_YEAR_MONTHLY_CREDITS.toLocaleString("en-US")} credits / month (${(12 * PRO_YEAR_MONTHLY_CREDITS).toLocaleString("en-US")}/yr)`,
+    description: `Annual subscription with ${PRO_YEAR_MONTHLY_IMAGES} image descriptions per month.`,
   },
 };
 

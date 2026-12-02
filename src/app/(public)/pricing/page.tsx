@@ -60,7 +60,7 @@ const plans = [
     allowance: PRO_YEAR_MONTHLY_IMAGES + " images", allowancePeriod: "to describe each month",
     credits: PRO_YEAR_MONTHLY_CREDITS.toLocaleString("en-US") + " credits / month",
     features: [
-      "50% more monthly credits than Pro Monthly",
+      `${PRO_YEAR_MONTHLY_IMAGES - PRO_MONTH_IMAGES} more images per month than Pro Monthly`,
       "Batch descriptions, alt text and CSV export",
       "12 monthly credit windows; no rollover",
     ],

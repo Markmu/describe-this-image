@@ -73,21 +73,19 @@ Contract and workflow tests use fixtures without paid API calls. This checkout h
 
 ## Creem
 Set CREEM_ENVIRONMENT to test or live and use matching API key, signing secret and product IDs:
-- CREEM_PRODUCT_STARTER: USD 699 cents ($6.99), one time, 500 non-expiring credits (50 images).
-- CREEM_PRODUCT_PRO_MONTH: USD 990 cents ($9.90), every month, 2,000 credits per month (200 images).
-- CREEM_PRODUCT_PRO_YEAR: USD 7990 cents ($79.90), every year, twelve monthly windows of 3,000 credits (300 images per month, 3,600 per year).
+- CREEM_PRODUCT_STARTER: USD 699 cents ($6.99), one time, 1,500 non-expiring credits (150 images).
+- CREEM_PRODUCT_PRO_MONTH: USD 990 cents ($9.90), every month, 4,000 credits per month (400 images).
+- CREEM_PRODUCT_PRO_YEAR: USD 7990 cents ($79.90), every year, twelve monthly windows of 4,500 credits (450 images per month, 5,400 per year).
 
 For a Production launch before Creem activation, set `BILLING_ENABLED=false` and keep `CREEM_ENVIRONMENT=live`. Paid plans have no checkout actions, and checkout, portal and webhook requests return HTTP 503. To enable payments, configure the live Creem credentials and remove `BILLING_ENABLED` or set it to `true`, then build a new deployment. Preview builds require the sandbox configuration.
 
 Add-on is retired: new checkout requests reject its offer ID. Keep historical orders and their provider records for fulfillment and refunds; already-purchased credits remain valid. The server reconciles Starter payments using each stored order amount, including the previous $9.99 price. Configure the current Starter product at 699 cents and bind its product ID through CREEM_PRODUCT_STARTER before enabling checkout.
 
-New Starter orders snapshot 500 credits. Existing Starter orders retain their stored 300-credit entitlement, including pending payments and refunds. Migration 004 keeps the historical 300-credit backfill. Update the Creem product description to 500 credits / 50 image descriptions while retaining the $6.99 one-time price.
-
-Migration 004 snapshots each existing order's credit entitlement in `billing_orders.credit_amount`. Previous $49.90 annual orders retain twelve windows of 2,000 credits. New $79.90 annual orders snapshot 3,000 credits per monthly window. Renewals and delayed webhooks use the stored order price and credit amount. Do not reprice or rebind historical provider orders. A pending checkout with old terms is not resumed as a new-price checkout.
+New orders snapshot the current offer's credit allowance in `billing_orders.credit_amount`. Existing orders, delayed payments and renewals use the stored order price and allowance. Migration 004 keeps the historical backfill. Keep Creem product descriptions in sync with the allowances for new orders. Do not reprice or rebind historical provider orders. A pending checkout with old terms is not resumed as a checkout for the current offer.
 
 For this schema upgrade, stop old application workers before running `pnpm db:migrate`, then start the new version. Old checkout writers do not populate the required order-credit snapshot. Keep the old Creem annual product for existing subscriptions and configure a separate $79.90 annual product for new checkouts.
 
-Configure active products without trials, seat multipliers or discounts. The checkout validates product price, currency, billing type and interval. Unadvertised product configuration fails closed. Subscription credits expire at the next monthly boundary; annual credits do not become usable as a single 36,000-credit balance. Cancellation retains Pro access through the paid period. Refunds, including partial refunds, or disputes revoke the remaining credits for that transaction; consumed credits are not restored. Review partial refunds through support.
+Configure active products without trials, seat multipliers or discounts. The checkout validates product price, currency, billing type and interval. Unadvertised product configuration fails closed. Subscription credits expire at the next monthly boundary; the annual plan releases credits in monthly windows. Cancellation retains Pro access through the paid period. Refunds, including partial refunds, or disputes revoke the remaining credits for that transaction; consumed credits are not restored. Review partial refunds through support.
 
 Register the POST webhook https://YOUR_DOMAIN/api/webhooks/creem for checkout.completed, subscription.paid, subscription.active, subscription.canceled, subscription.scheduled_cancel, subscription.past_due, subscription.unpaid, subscription.expired, subscription.update, subscription.paused, refund.created and dispute.created. Do not use checkout redirects to grant credits.
 

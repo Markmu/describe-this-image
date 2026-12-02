@@ -80,12 +80,13 @@ test("checkout creation retrieves an omitted request ID and rejects a foreign or
     await assert.rejects(gateway.createCheckout(input), { code: "CHECKOUT_MISMATCH" });
   } finally { globalThis.fetch = original; }
 });
-test("only active offers can create checkouts; Starter costs $6.99 for 500 credits",async()=>{
+test("only active offers can create checkouts at the published prices and allowances",async()=>{
   assert.deepEqual(Object.keys(PLAN_OFFERS).sort(),["pro-month","pro-year","starter"]);
   assert.equal(PLAN_OFFERS.starter.amountCents,699);
-  assert.equal(PLAN_OFFERS.starter.credits,500);
-  assert.equal(PLAN_OFFERS['pro-month'].credits,2000);
-  assert.equal(PLAN_OFFERS['pro-year'].credits,3000);
+  assert.equal(PLAN_OFFERS.starter.credits,1500);
+  assert.equal(PLAN_OFFERS['pro-month'].amountCents,990);
+  assert.equal(PLAN_OFFERS['pro-month'].credits,4000);
+  assert.equal(PLAN_OFFERS['pro-year'].credits,4500);
   assert.equal(PLAN_OFFERS['pro-year'].amountCents,7990);
   assert.equal(getOrderOffer("addon-1000")?.credits,1000);
   assert.equal(getOrderOffer("constructor"),undefined);
@@ -207,7 +208,7 @@ test("persistent billing and usage integration",{skip:!database},async t=>{
       const e=f.event();
       await Promise.all([f.send(e),f.send(e),f.send(e)]);
       await f.send(f.event());
-      assert.equal((await getUsageStatus({userId:f.userId})).paidRemaining,500);
+      assert.equal((await getUsageStatus({userId:f.userId})).paidRemaining,1500);
       assert.equal((await getOwnedOrder(f.orderId,f.userId)).status,"confirmed");
       const {rows:[evidence]}=await pool.query("SELECT amount_paid,currency,refunded_amount,paid_at FROM billing_payments WHERE transaction_id=$1",[f.payment.id]);
       assert.equal(evidence.amount_paid,699);assert.equal(evidence.currency,"USD");assert.equal(evidence.refunded_amount,0);assert.ok(evidence.paid_at instanceof Date);
@@ -244,16 +245,18 @@ test("persistent billing and usage integration",{skip:!database},async t=>{
       assert.equal((await getOwnedOrder(f.orderId,f.userId)).amount_cents,999);
     } finally {f.restore();}
   });
-  await t.test("previous $6.99 Starter orders retain 300 credits through delayed payment and refund",async()=>{
-    const f=await fixture("starter",699,300);
-    try {
-      await f.send(f.event());
-      assert.equal((await getOwnedOrder(f.orderId,f.userId)).credit_amount,300);
-      assert.equal((await getUsageStatus({userId:f.userId})).paidRemaining,300);
-      f.payment.status="refunded";f.payment.refunded_amount=699;
-      await f.send(f.event("refund.created",{transaction:f.payment.id,status:"succeeded"}));
-      assert.equal((await getUsageStatus({userId:f.userId})).paidRemaining,0);
-    } finally {f.restore();}
+  await t.test("previous $6.99 Starter orders use their stored credits for delayed payments and refunds",async()=>{
+    for (const credits of [300,500]) {
+      const f=await fixture("starter",699,credits);
+      try {
+        await f.send(f.event());
+        assert.equal((await getOwnedOrder(f.orderId,f.userId)).credit_amount,credits);
+        assert.equal((await getUsageStatus({userId:f.userId})).paidRemaining,credits);
+        f.payment.status="refunded";f.payment.refunded_amount=699;
+        await f.send(f.event("refund.created",{transaction:f.payment.id,status:"succeeded"}));
+        assert.equal((await getUsageStatus({userId:f.userId})).paidRemaining,0);
+      } finally {f.restore();}
+    }
   });
   await t.test("historical add-on payments reconcile and refund after the offer is retired",async()=>{
     const f=await fixture("addon-1000");
@@ -272,9 +275,9 @@ test("persistent billing and usage integration",{skip:!database},async t=>{
       assert.equal((await getUsageStatus({userId:f.userId})).isPro,false);
       await f.send(f.event("subscription.paid",f.subscription));
       const usage=await getUsageStatus({userId:f.userId});
-      assert.equal(usage.paidRemaining,3000);assert.equal(usage.canBatch,true);
+      assert.equal(usage.paidRemaining,4500);assert.equal(usage.canBatch,true);
       const {rows:[grants]}=await pool.query("SELECT count(*)::int AS n,sum(amount)::int AS total FROM credit_grants WHERE payment_id=$1",[f.payment.id]);
-      assert.deepEqual(grants,{n:12,total:36000});
+      assert.deepEqual(grants,{n:12,total:54000});
       const reservation=await reserveUsage({userId:f.userId,requestId:randomUUID(),batch:true});
       await refundUsage(reservation.reservationId);
       f.subscription.status="canceled";
@@ -286,14 +289,16 @@ test("persistent billing and usage integration",{skip:!database},async t=>{
       assert.equal((await getUsageStatus({userId:f.userId})).isPro,false);
     } finally {f.restore();}
   });
-  await t.test("legacy annual orders keep their stored 2,000-credit monthly entitlement",async()=>{
-    const f=await fixture('pro-year',4990);
-    try {
-      await f.send(f.event('subscription.paid',f.subscription));
-      assert.equal((await getUsageStatus({userId:f.userId})).paidRemaining,2000);
-      const {rows:[grants]}=await pool.query('SELECT count(*)::int AS n,sum(amount)::int AS total FROM credit_grants WHERE payment_id=$1',[f.payment.id]);
-      assert.deepEqual(grants,{n:12,total:24000});
-    } finally {f.restore();}
+  await t.test("legacy annual orders use their stored monthly entitlement",async()=>{
+    for (const [price,credits] of [[4990,2000],[7990,3000]]) {
+      const f=await fixture('pro-year',price,credits);
+      try {
+        await f.send(f.event('subscription.paid',f.subscription));
+        assert.equal((await getUsageStatus({userId:f.userId})).paidRemaining,credits);
+        const {rows:[grants]}=await pool.query('SELECT count(*)::int AS n,sum(amount)::int AS total FROM credit_grants WHERE payment_id=$1',[f.payment.id]);
+        assert.deepEqual(grants,{n:12,total:12*credits});
+      } finally {f.restore();}
+    }
   });
   await t.test("monthly entitlements deduct ten credits per image and refund the exact charge",async()=>{
     const f=await fixture('pro-month');
@@ -303,11 +308,11 @@ test("persistent billing and usage integration",{skip:!database},async t=>{
       const second=await reserveUsage({userId:f.userId,requestId:randomUUID(),batch:true});
       await completeUsage(first.reservationId);await completeUsage(second.reservationId);
       const third=await reserveUsage({userId:f.userId,requestId:randomUUID(),batch:true,units:3});
-      assert.equal(third.remaining,1970);
+      assert.equal(third.remaining,3970);
       const {rows:[allocation]}=await pool.query('SELECT sum(amount)::int AS amount FROM usage_allocations WHERE reservation_id=$1',[third.reservationId]);
       assert.equal(allocation.amount,30);
       await refundUsage(third.reservationId);await refundUsage(third.reservationId);
-      assert.equal((await getUsageStatus({userId:f.userId})).remaining,2000);
+      assert.equal((await getUsageStatus({userId:f.userId})).remaining,4000);
       await pool.query('UPDATE credit_grants SET remaining=9 WHERE payment_id=$1',[f.payment.id]);
       await assert.rejects(reserveUsage({userId:f.userId,requestId:randomUUID(),batch:false}),{code:'QUOTA_EXCEEDED'});
     } finally {f.restore();}

@@ -9,7 +9,7 @@ export const publicPages = {
   "/": {
     title: "Free AI Image Describer",
     description: "Turn images into detailed descriptions, captions, alt text and social copy in eight languages. Try one image without an account.",
-    lastModified: "2026-11-29",
+    lastModified: "2026-12-03",
   },
   "/image-description-generator": {
     title: "Batch Image Description Generator",
@@ -34,7 +34,7 @@ export const publicPages = {
   "/pricing": {
     title: "Image Description Pricing and Plans",
     description: `Compare image description plans and credits. Try one image for free, buy a ${STARTER_PRICE} Starter Pack, or choose Pro at ${PRO_MONTH_PRICE} monthly or ${PRO_YEAR_PRICE} yearly.`,
-    lastModified: "2026-11-28",
+    lastModified: "2026-12-03",
   },
   "/privacy": {
     title: "Privacy and Image Handling",
