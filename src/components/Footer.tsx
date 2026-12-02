@@ -21,6 +21,11 @@ const directoryListings: { name: string; href: string; badge?: string }[] = [
     name: "realisticai.io",
     href: "https://realisticai.io",
   },
+  {
+    name: "Featured on aihuntlist.com",
+    href: "https://aihuntlist.com/tool/describe-this-image",
+    badge: "https://aihuntlist.com/badge-dark.svg",
+  },
 ];
 
 function advanceDirectoryTrack(track: HTMLUListElement) {
