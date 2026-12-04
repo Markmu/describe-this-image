@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { DescriberTool } from "@/components/DescriberTool";
-import { ReadingMasthead } from "@/components/ReadingMasthead";
+import { HomeReadingWorkspace } from "@/components/HomeReadingWorkspace";
 import { ReadingMotion } from "@/components/ReadingMotion";
 import { JsonLd } from "@/components/JsonLd";
 import { ACCOUNT_WELCOME_CREDITS, STARTER_PRICE, STARTER_CREDITS, STARTER_IMAGES, PRO_YEAR_PRICE, PRO_YEAR_MONTHLY_CREDITS, PRO_YEAR_MONTHLY_IMAGES, PRO_MONTH_PRICE, PRO_MONTH_CREDITS, PRO_MONTH_IMAGES, CREDITS_PER_IMAGE } from "@/lib/plans";
@@ -19,11 +18,9 @@ export default function HomePage(){
 return <main id="main-content" className="editorial-home">
   <ReadingMotion/>
   <JsonLd data={{"@context":"https://schema.org","@type":"WebSite",name:SITE_NAME,url:publicPageUrl("/")}}/>
-  <ReadingMasthead/>
-  <section className="reading-workspace" aria-labelledby="workspace-title">
+  <HomeReadingWorkspace>
     <div className="editorial-heading"><h2 id="workspace-title" data-enter>Your image.<br/>Your words.</h2><p data-enter data-delay="90">A longer description. A line of alt text. A caption that fits.<br/>{" "}Upload an image and choose what you need.</p></div>
-    <DescriberTool/>
-  </section>
+  </HomeReadingWorkspace>
   <section className="reading-method" aria-labelledby="method-title">
     <div className="method-side" data-enter><h2 id="method-title">Give the image<br/>a little context.</h2><Link href="/how-to-use">A guide to better descriptions <ArrowUpRight size={20}/></Link></div>
     <div className="method-copy">

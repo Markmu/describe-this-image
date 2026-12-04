@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Upload, Copy, Check, LoaderCircle, ArrowRight } from "lucide-react";
@@ -11,14 +11,18 @@ import { ACCOUNT_WELCOME_CREDITS, CREDITS_PER_IMAGE } from "@/lib/plans";
 import { generateDescription, ImageRequestError, remoteImage } from "@/lib/image-client";
 
 const labels: Record<OutputMode, string> = { detailed: "Detailed", short: "Caption", alt: "Alt text", social: "Social" };
+export type DescriberToolHandle = { selectSample: (sample: SampleImage) => void };
+
 export function DescriberTool({
   initialMode = "detailed",
   fixedMode = false,
   initialSampleId,
+  ref,
 }: {
   initialMode?: OutputMode;
   fixedMode?: boolean;
   initialSampleId?: string;
+  ref?: Ref<DescriberToolHandle>;
 }) {
   const initialSample = SAMPLE_IMAGES.find(sample => sample.id === initialSampleId) ?? SAMPLE_IMAGES[0];
   const [mode, setMode] = useState(initialMode);
@@ -40,6 +44,9 @@ export function DescriberTool({
   const previewUrl = useRef<string | null>(null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resultVersion = useRef(0);
+  const pendingSample = useRef<SampleImage | null>(null);
+
+  useImperativeHandle(ref, () => ({ selectSample }));
 
   useEffect(() => {
     const cancel = new AbortController();
@@ -54,13 +61,23 @@ export function DescriberTool({
   }, []);
 
   function selectSample(sample: SampleImage) {
-    if (busyRef.current) return;
+    if (busyRef.current) {
+      pendingSample.current = sample;
+      return;
+    }
     resultVersion.current += 1;
     if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
     previewUrl.current = null;
     setSource({ image: sample.fullUrl, name: sample.title, file: null });
     setBlocked(false);
     setOutputs(sample.outputs); setOutputLanguage("English"); setError(""); setCopied(false);
+  }
+  function finishRequest() {
+    busyRef.current = false;
+    setBusy(false);
+    const sample = pendingSample.current;
+    pendingSample.current = null;
+    if (sample) selectSample(sample);
   }
   function selectFile(file: File, name: string) {
     if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
@@ -87,7 +104,7 @@ export function DescriberTool({
       selectFile(file, "Linked image");
       setUrl("");
     } catch (err) { setError(err instanceof Error ? err.message : "The image could not be loaded."); }
-    finally { busyRef.current = false; setBusy(false); }
+    finally { finishRequest(); }
   }
   async function generate() {
     if (busyRef.current || blocked) return;
@@ -114,7 +131,7 @@ export function DescriberTool({
       }
       setError(err instanceof Error ? err.message : "Generation failed. Please try again.");
     }
-    finally { busyRef.current = false; setBusy(false); }
+    finally { finishRequest(); }
   }
   async function copy() {
     if (!outputs) return;
@@ -140,7 +157,7 @@ export function DescriberTool({
           <input aria-label="Upload image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={busy} onChange={event=>{const file=event.target.files?.[0];event.target.value="";if(file)void loadFile(file);}}/>
         </label>
         <form onSubmit={loadUrl} className="desk-url"><label htmlFor="image-url" className="sr-only">Public HTTPS image URL</label><input id="image-url" type="url" placeholder="Or paste an image link" value={url} onChange={event=>setUrl(event.target.value)} disabled={busy}/><button disabled={busy||!url.trim()}>Load <ArrowRight size={16} aria-hidden="true"/></button></form>
-        <figure className="desk-preview">
+        <figure id="describer-preview" className="desk-preview" tabIndex={-1}>
           {previewSample ? (
             <Image key={source.image} src={source.image} alt={previewSample.outputs.alt}
               width={previewSample.width} height={previewSample.height}
