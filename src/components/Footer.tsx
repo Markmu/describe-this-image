@@ -39,6 +39,11 @@ const directoryListings: { name: string; href: string; badge?: string }[] = [
     name: "What Is Ai Tools",
     href: "https://whatisaitools.com/",
   },
+  {
+    name: "Listed on AIGOTOOLS",
+    href: "https://aigotools.com/en",
+    badge: "https://aigotools.com/brand/listed-badge.svg",
+  },
 ];
 
 function advanceDirectoryTrack(track: HTMLUListElement) {
