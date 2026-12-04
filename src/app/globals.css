@@ -322,6 +322,43 @@ button:disabled{cursor:not-allowed;}
   color: var(--paper);
 }
 .footer-directory-link img {object-fit: contain;}
+.footer-directory-justworks {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding-inline: 6px;
+  border: 1px solid #272c4a;
+  border-radius: 6px;
+  background: #0b0f26;
+}
+.footer-directory-justworks-icon {
+  display: grid;
+  flex: 0 0 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #2ce8ce, #5d7bff 55%, #7b5cff);
+}
+.footer-directory-justworks-copy {
+  display: grid;
+  color: #9aa0c8;
+  font-size: 9px;
+  line-height: 1.2;
+}
+.footer-directory-justworks-copy > a {
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+}
+.footer-directory-justworks-copy span a {color: #c9ceea;}
+.footer-directory-justworks-copy a:hover {text-decoration: underline;}
+.footer-directory-justworks-pixel {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 0;
+}
 .footer-directory-text {
   border: 1px solid #ffffff40;
   padding-inline: 8px;
