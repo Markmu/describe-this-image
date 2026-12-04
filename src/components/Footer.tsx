@@ -35,6 +35,10 @@ const directoryListings: { name: string; href: string; badge?: string }[] = [
     name: "AI Image Describer",
     href: "https://describepicture.cc/",
   },
+  {
+    name: "What Is Ai Tools",
+    href: "https://whatisaitools.com/",
+  },
 ];
 
 function advanceDirectoryTrack(track: HTMLUListElement) {
