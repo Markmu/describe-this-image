@@ -107,19 +107,6 @@ function FooterDirectories() {
             </a>
           </li>
         ))}
-        <li className="footer-directory-justworks">
-          <span className="footer-directory-justworks-icon">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M4 12.5 L9.5 18 L20 6" stroke="white" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
-          <span className="footer-directory-justworks-copy">
-            <span>Listed on</span>
-            <a href="https://aijustworks.com/tool/describe-this-image" target="_blank" rel="noopener noreferrer">AI Just Works</a>
-            <span>Powered by <a href="https://imqrscan.com" title="IMQRScan QR Code Generator">IMQRScan</a></span>
-          </span>
-          <Image className="footer-directory-justworks-pixel" src="https://aijustworks.com/badge-img.php?px=1&id=557" alt="" width={1} height={1} unoptimized />
-        </li>
       </ul>
     </nav>
   );
