@@ -108,6 +108,21 @@ const directoryListings: { name: string; href: string; badge?: string }[] = [
     name: "Listed on PostLaunchKit",
     href: "https://postlaunchkit.com/directory/",
   },
+  {
+    name: "Listed on IndieTools",
+    href: "https://www.indietools.app/products/describe-this-image",
+    badge: "https://www.indietools.app/badges/listed-on-indietools-light.png",
+  },
+  {
+    name: "ShowMySites Badge",
+    href: "https://www.showmysites.com",
+    badge: "https://www.showmysites.com/static/backlink/name_logo.webp",
+  },
+  {
+    name: "ListYourProject Badge",
+    href: "https://www.listyourproject.com",
+    badge: "https://www.listyourproject.com/static/backlink/listyourproject_name_logo.webp",
+  },
 ];
 
 function advanceDirectoryTrack(track: HTMLUListElement) {
