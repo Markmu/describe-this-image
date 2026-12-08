@@ -44,6 +44,70 @@ const directoryListings: { name: string; href: string; badge?: string }[] = [
     href: "https://aigotools.com/en",
     badge: "https://aigotools.com/brand/listed-badge.svg",
   },
+  {
+    name: "Featured on aat.ee",
+    href: "https://www.aat.ee/?ref=badge",
+    badge: "https://www.aat.ee/images/badges/featured-badge-light.svg",
+  },
+  {
+    name: "Featured on Launchbison",
+    href: "https://launchbison.com",
+    badge: "https://launchbison.com/badge-light.png",
+  },
+  {
+    name: "Featured on LaunchZone",
+    href: "https://launchzone.co/tools/describe-this-image",
+    badge: "https://launchzone.co/badges/classic-light.svg",
+  },
+  {
+    name: "Describe This Image on Nick Launches",
+    href: "https://nicklaunches.com/products/describe-this-image/",
+    badge: "https://nicklaunches.com/badges/featured.png",
+  },
+  {
+    name: "Listed on Uno Directory",
+    href: "https://uno.directory",
+    badge: "https://uno.directory/uno-directory.svg",
+  },
+  {
+    name: "Huzzler Embed Badge",
+    href: "https://huzzler.so/products/JkQjcREOmf/describethisimage-com?utm_source=huzzler_product_website&utm_medium=badge&utm_campaign=free_listing",
+    badge: "https://huzzler.so/assets/images/embeddable-badges/featured-light.png",
+  },
+  {
+    name: "OpenHunts Club Member",
+    href: "https://openhunts.com",
+    badge: "https://cdn.openhunts.com/badges/club.webp",
+  },
+  {
+    name: "Featured on Desifounder",
+    href: "https://desifounder.com/spotlight/project/3ez?ref=badge",
+    badge: "https://desifounder.com/badge/3ez.svg?theme=light",
+  },
+  {
+    name: "Describe This Image on SaaSGrow",
+    href: "https://saasgrow.app?ref=describethisimage.com",
+    badge: "https://saasgrow.app/api/badge?type=featured&style=light",
+  },
+  {
+    name: "Featured on LaunchIt",
+    href: "https://launchit.fast",
+    badge: "https://launchit.fast/img/launching.svg",
+  },
+  {
+    name: "Featured on SaaSCity",
+    href: "https://saascity.io",
+    badge: "https://saascity.io/badges/featured-light.svg",
+  },
+  {
+    name: "Launch List Badge",
+    href: "https://launch-list.org/product/describe-this-image",
+    badge: "https://launch-list.org/badges/svg/launch_list_badge_launching_soon.svg",
+  },
+  {
+    name: "Listed on PostLaunchKit",
+    href: "https://postlaunchkit.com/directory/",
+  },
 ];
 
 function advanceDirectoryTrack(track: HTMLUListElement) {
