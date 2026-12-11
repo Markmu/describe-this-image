@@ -8,7 +8,7 @@ export const SITE_ORIGIN = "https://describethisimage.com";
 export const publicPages = {
   "/": {
     title: "Free AI Image Describer",
-    description: "Turn images into detailed descriptions, captions, alt text and social copy in eight languages. Try one image without an account.",
+    description: "Generate detailed descriptions, captions, alt text and social copy in eight languages with our AI image describer. Try one image free without an account.",
     lastModified: "2026-12-11",
   },
   "/image-description-generator": {
@@ -29,7 +29,7 @@ export const publicPages = {
   "/how-to-use": {
     title: "How to Describe a Picture",
     description: "Learn how to describe a picture, from its subject and setting to light and detail. Use examples to choose a format and write alt text for the page.",
-    lastModified: "2026-11-29",
+    lastModified: "2026-12-11",
   },
   "/pricing": {
     title: "Image Description Pricing and Plans",

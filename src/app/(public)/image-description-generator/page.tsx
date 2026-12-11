@@ -50,7 +50,7 @@ export default function BatchGeneratorPage() {
         </section>
 
         <section aria-labelledby="batch-workflow-title">
-          <h2 id="batch-workflow-title">How to describe images in bulk</h2>
+          <h2 id="batch-workflow-title">How to run a batch in the image description generator</h2>
 
           <div className="description-topic">
             <h3>Prepare the upload</h3>

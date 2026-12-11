@@ -37,7 +37,7 @@ export const SAMPLE_IMAGES: SampleImage[] = [
     height: 1068,
     outputs: {
       "detailed": "A river curves through a wooded valley beneath tall rock cliffs. Trees line the water, with rocks visible in the foreground. Warm light colors the sky and distant cliffs, contrasting with the darker valley below.",
-      "short": "A river winds between trees and tall cliffs beneath a warm evening sky.",
+      "short": "A river winds between trees and tall cliffs beneath a pink sky.",
       "alt": "River and trees framed by mountain cliffs under a pink sky.",
       "social": "The river leads the way through a valley of trees and towering cliffs. #LandscapePhotography #Nature"
 }

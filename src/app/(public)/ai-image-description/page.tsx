@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { DescriptionExample } from "@/components/DescriptionExample";
+import { DescriberTool } from "@/components/DescriberTool";
 import { PageIntro } from "@/components/PageIntro";
 import { PublicBreadcrumbs } from "@/components/PublicBreadcrumbs";
 import { SAMPLE_IMAGES } from "@/data/samples";
@@ -16,6 +17,9 @@ export default function AiImageDescriptionPage() {
       <PublicBreadcrumbs trail={["/", "/how-to-use", "/ai-image-description"]} />
       <PageIntro title="AI image description formats" compact>
         <p>Compare alt text, captions, detailed descriptions and social copy from the same photo. Choose the format that serves the reader and edit the draft for where it will appear.</p>
+        <a href="#try-image-describer" className="design-button">
+          Try the image describer <ArrowUpRight size={18} aria-hidden="true" />
+        </a>
       </PageIntro>
 
       <div className="description-content">
@@ -80,15 +84,15 @@ export default function AiImageDescriptionPage() {
           <p>A chart needs a similar decision. If the article already includes the data and takeaway, a short description can name the chart and its role in the article. If readers need the numbers to use it, supply the figures from the underlying table alongside the visual description. Check the labels after any crop or resize, since text may be legible in the source and lost at the published size.</p>
           <p>Read the final draft with the surrounding content in view. A caption can explain the editorial point while the alt text describes the visible detail that supports it.</p>
         </section>
-
-        <section aria-labelledby="compare-own-title">
-          <h2 id="compare-own-title">Compare formats on your own image</h2>
-          <p>Choose a photo you plan to publish and open the image describer. After generation, switch between the four outputs and compare which details each one includes. Edit the version that fits its destination and check it against the source before copying it into a page or post.</p>
-          <Link href="/#describer" className="design-button">
-            Open the image describer <ArrowUpRight size={18} aria-hidden="true" />
-          </Link>
-        </section>
       </div>
+
+      <section id="try-image-describer" className="page-section" aria-labelledby="compare-own-title">
+        <div className="page-section-heading">
+          <h2 id="compare-own-title">Compare formats on your own image</h2>
+          <p>Upload a photo, paste a public HTTPS image link or explore the watch sample. Generate once to get all four formats. Switch between Detailed, Caption, Alt text and Social to compare them. Copy the draft that fits your page, then check it against the original and edit it before publishing.</p>
+        </div>
+        <DescriberTool initialSampleId={sample.id} />
+      </section>
     </main>
   );
 }
