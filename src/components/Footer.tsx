@@ -8,11 +8,6 @@ import { useEffect, useRef } from "react";
 
 const directoryListings: { name: string; href: string; badge?: { src: string; width: number; height: number } }[] = [
   {
-    name: "AIFinderPlus",
-    href: "https://aifinderplus.com/item/describe-this-image",
-    badge: { src: "https://aifinderplus.com/badge.svg", width: 240, height: 80 },
-  },
-  {
     name: "AIDirs",
     href: "https://aidirs.org/item/describe-this-image",
     badge: { src: "https://aidirs.org/badges/badge-listed-dark.svg", width: 120, height: 40 },
