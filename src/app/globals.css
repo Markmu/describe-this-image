@@ -321,7 +321,7 @@ button:disabled{cursor:not-allowed;}
   border-radius: 6px;
   color: var(--paper);
 }
-.footer-directory-link img {object-fit: contain;}
+.footer-directory-link img {width:100%;height:100%;object-fit:contain;}
 .footer-directory-text {
   border: 1px solid #ffffff40;
   padding-inline: 8px;

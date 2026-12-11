@@ -1,144 +1,94 @@
 import Link from "next/link";
-import { ACCOUNT_WELCOME_CREDITS } from "@/lib/plans";
-import { Brain, FileText, ShoppingBag, Globe, Share2, Sparkles } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { DescriptionExample } from "@/components/DescriptionExample";
+import { PageIntro } from "@/components/PageIntro";
 import { PublicBreadcrumbs } from "@/components/PublicBreadcrumbs";
-
+import { SAMPLE_IMAGES } from "@/data/samples";
 import { publicPageMetadata } from "@/lib/public-pages";
 
 export const metadata = publicPageMetadata("/ai-image-description");
 
+const sample = SAMPLE_IMAGES.find(image => image.id === "product")!;
+
 export default function AiImageDescriptionPage() {
   return (
-    <main id="main-content" className="bg-gray-50 min-h-screen py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto space-y-10">
-        <PublicBreadcrumbs trail={["/", "/how-to-use", "/ai-image-description"]} />
+    <main id="main-content" className="reading-page formats-page">
+      <PublicBreadcrumbs trail={["/", "/how-to-use", "/ai-image-description"]} />
+      <PageIntro title="AI image description formats" compact>
+        <p>Compare alt text, captions, detailed descriptions and social copy from the same photo. Choose the format that serves the reader and edit the draft for where it will appear.</p>
+      </PageIntro>
 
-        {/* Hero */}
-        <div className="bg-white rounded-2xl p-8 border border-gray-200 shadow-xs">
-          <div className="inline-flex items-center gap-1.5 text-purple-600 text-xs font-bold uppercase tracking-wider mb-2">
-            <Brain aria-hidden="true" className="w-4 h-4" />
-            <span>Image Description Guide</span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight leading-tight">
-            AI Image Description Formats and Uses
-          </h1>
-          <p className="mt-4 text-sm sm:text-base text-gray-600 leading-relaxed">
-            AI can draft text about an image when an image service is available. Use the draft as a starting point, then check its details against the source.
-          </p>
-        </div>
+      <div className="description-content">
+        <section aria-labelledby="format-example-title">
+          <h2 id="format-example-title">One photo, four ways to describe it</h2>
+          <p>The sample shows a front and a back view of two watches. Each description draws on that same evidence. The choice of format determines which details come forward and which ones can stay in the photo.</p>
+          <DescriptionExample sample={sample} />
+        </section>
 
-        {/* 4 Core Use Cases */}
-        <div className="space-y-4">
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
-            Four Core Applications of AI Image Description
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
-                <Globe aria-hidden="true" className="w-5 h-5" />
-              </div>
-              <h3 className="font-bold text-gray-900 text-base mb-2">1. Web Accessibility & SEO Alt Text</h3>
-              <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-                Alt text communicates an image’s purpose to readers who cannot see it. Review the draft in the context of its page. Generated text does not establish accessibility compliance.
-              </p>
-            </div>
+        <section aria-labelledby="choose-format-title">
+          <h2 id="choose-format-title">Choose a format by its purpose</h2>
 
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
-                <ShoppingBag aria-hidden="true" className="w-5 h-5" />
-              </div>
-              <h3 className="font-bold text-gray-900 text-base mb-2">2. E-Commerce Product Listings</h3>
-              <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-                Use a draft to describe visible product colors, shapes, and details. Verify materials, measurements, and specifications against product records.
-              </p>
-            </div>
-
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs">
-              <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-4">
-                <Share2 aria-hidden="true" className="w-5 h-5" />
-              </div>
-              <h3 className="font-bold text-gray-900 text-base mb-2">3. Social Media & Content Publishing</h3>
-              <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-                Use your photo as a starting point for a caption. Add context, check the wording, and choose hashtags that fit the post.
-              </p>
-            </div>
-
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-4">
-                <FileText aria-hidden="true" className="w-5 h-5" />
-              </div>
-              <h3 className="font-bold text-gray-900 text-base mb-2">4. Organizing Image Collections</h3>
-              <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-                Descriptions can help you label and search an image collection. Check names and categories before importing text into your catalog.
-              </p>
+          <div className="description-topic">
+            <h3>Alt text for a web page</h3>
+            <div>
+              <p>Use alt text to carry the information the reader would miss if the image could not be seen. On a product page, a watch photo might show the front and back views. In an article about photo styling, the diagonal placement and pale background might matter more. The same picture can need different alt text on those pages.</p>
+              <p>Put the subject and the relevant detail near the beginning. If the image is a link, describe its destination or action when that information is missing from the visible link text. When an image serves a decorative role and the surrounding text already carries its meaning, an empty alt attribute can be appropriate. Make that decision in the context of the published page.</p>
             </div>
           </div>
-        </div>
 
-        {/* Style Comparison */}
-        <div className="bg-white p-6 sm:p-8 rounded-2xl border border-gray-200 shadow-xs space-y-4">
-          <h2 className="text-xl font-bold text-gray-900 tracking-tight">
-            Compare Description Formats
-          </h2>
-          <div className="overflow-x-auto" role="region" aria-label="Description formats" tabIndex={0}>
-            <table className="w-full min-w-[560px] text-left text-xs sm:text-sm border-collapse">
-              <caption className="sr-only">Suggested lengths and uses for four description formats</caption>
-              <thead>
-                <tr className="border-b border-gray-200 text-gray-400 uppercase text-[11px] tracking-wider">
-                  <th scope="col" className="py-3 px-4 font-semibold">Mode</th>
-                  <th scope="col" className="py-3 px-4 font-semibold">Suggested Length</th>
-                  <th scope="col" className="py-3 px-4 font-semibold">Audience</th>
-                  <th scope="col" className="py-3 px-4 font-semibold">Key Advantage</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 text-gray-700">
-                <tr>
-                  <td className="py-3 px-4 font-bold text-blue-600">Detailed Description</td>
-                  <td className="py-3 px-4">3–5 Sentences</td>
-                  <td className="py-3 px-4">Researchers, Designers</td>
-                  <td className="py-3 px-4">Subject, setting, and visible details</td>
-                </tr>
-                <tr>
-                  <td className="py-3 px-4 font-bold text-emerald-600">Short Caption</td>
-                  <td className="py-3 px-4">1 Sentence</td>
-                  <td className="py-3 px-4">Galleries, Catalogs</td>
-                  <td className="py-3 px-4">A brief overview of the main subject</td>
-                </tr>
-                <tr>
-                  <td className="py-3 px-4 font-bold text-indigo-600">Alt Text</td>
-                  <td className="py-3 px-4">10–25 Words</td>
-                  <td className="py-3 px-4">Website visitors</td>
-                  <td className="py-3 px-4">Description suited to the page context</td>
-                </tr>
-                <tr>
-                  <td className="py-3 px-4 font-bold text-purple-600">Social Caption</td>
-                  <td className="py-3 px-4">2–4 Sentences</td>
-                  <td className="py-3 px-4">Social Audiences</td>
-                  <td className="py-3 px-4">Conversational tone, emojis, and hashtags</td>
-                </tr>
-              </tbody>
-            </table>
+          <div className="description-topic">
+            <h3>A caption for readers scanning a page</h3>
+            <div>
+              <p>A caption is visible text under or near an image. It can identify a view in a gallery, explain where an illustration fits in an article, or distinguish photos in a product comparison. Readers should be able to match the caption to the image without searching the surrounding copy for clues.</p>
+              <p>The sample caption names the two watches and their arrangement. For a catalog with front, side and back images of the same item, rewrite each caption to name the view. If the article supplies a date, place or photographer credit, add the verified detail from that source where it helps the reader understand the photo.</p>
+            </div>
           </div>
-        </div>
 
-        {/* Call to Action */}
-        <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl p-8 text-white text-center space-y-4">
-          <h2 className="text-2xl font-bold">Try an Image Description</h2>
-          <p className="text-blue-100 text-xs sm:text-sm max-w-xl mx-auto">
-            Try one guest description, or sign in for {ACCOUNT_WELCOME_CREDITS} welcome credits per account. No daily refill. Generation depends on image service availability.
-          </p>
-          <div>
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 bg-white text-blue-700 hover:bg-blue-50 px-6 py-2.5 rounded-xl font-bold text-sm shadow-md transition-colors"
-            >
-              <Sparkles aria-hidden="true" className="w-4 h-4" />
-              Open Image Describer
-            </Link>
+          <div className="description-topic">
+            <h3>A detailed description for a closer reading</h3>
+            <div>
+              <p>Use this format when the relationship between details carries meaning. The watch example separates the dark face from the visible back and identifies how the straps lie on the surface. That detail helps a reader reconstruct the arrangement without needing the draft to guess the brand or construction.</p>
+              <p>Start with the subject and setting. Move through the image in an order that makes sense, such as foreground to background or left to right. Group details about one object together. For charts or interfaces, describe the overall layout and add values from the source if readers need exact numbers. The <Link href="/describe-this-image-in-detail">describe this image in detail</Link> guide has a side-by-side example for a dashboard photo.</p>
+            </div>
           </div>
-        </div>
+
+          <div className="description-topic">
+            <h3>Social copy for a post</h3>
+            <div>
+              <p>Social copy can add a point of view, a prompt or context from the campaign. In the sample, the wording draws attention to the two views and the soft gray background. A watch retailer could add a line about a confirmed collection name. A photographer could describe the setup if they know how the shot was made.</p>
+              <p>Check the voice, claims and tags against your publishing guidelines. Use the platform’s image description field for the visual information a reader needs, even when the body of the post has a caption. That gives the caption room to carry the message of the post while the image description communicates the picture.</p>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="edit-draft-title">
+          <h2 id="edit-draft-title">Edit an AI image description for publication</h2>
+          <ol className="list-decimal space-y-4 pl-6">
+            <li><strong>Read it against the image.</strong> Open the original next to the draft. Compare the subject, count, colors and positions. Zoom in on labels and signs when the draft quotes text. Check names, dates and values against a source that supplies them.</li>
+            <li><strong>Read it in place.</strong> Put the draft next to the headline, product name or body copy that readers will have. Trim information the adjacent text already supplies. Add a visible detail if removing it would make the image harder to understand.</li>
+            <li><strong>Check one reader task.</strong> On a product page, make each image view distinct. In a guide, describe the feature the reader needs to find. In a gallery, distinguish two photos of the same subject with an observable difference.</li>
+            <li><strong>Save the reviewed text in the right field.</strong> An alt text field, a gallery caption and a social post have different jobs. When you use a <Link href="/image-description-generator">batch AI image description generator</Link>, map the CSV columns to those fields and check the result on a sample page.</li>
+          </ol>
+          <p className="mt-5">Keep a consistent order across related images when it helps comparison. For a catalog, naming the product view before color or placement gives readers a stable pattern. For a mixed reference collection, let the subject and the intended use determine what information comes first.</p>
+        </section>
+
+        <section aria-labelledby="format-context-title">
+          <h2 id="format-context-title">Adapt the same draft to three placements</h2>
+          <p>On a product listing, suppose the heading supplies the brand and model. Use the alt text to identify the view that the image adds. “Front and back views of watches with pale straps” helps readers distinguish it from a close-up of the clasp. Keep verified material and size specifications in the listing’s product details.</p>
+          <p>In a photo essay, a caption can guide the reader’s eye to a compositional choice. “One watch shows its face while the second shows its back” points to the pairing. Follow it with a note about the arrangement or lighting when that information contributes to the story. Credit the photographer using the credit supplied with the image.</p>
+          <p>In a collection used for internal reference, a detailed description can capture features someone might search for, such as the pale straps, dark face and diagonal arrangement. Keep filenames and any internal tags in separate fields. Use the description to explain the relationship between the objects and the tags to group images with shared features.</p>
+          <p>A chart needs a similar decision. If the article already includes the data and takeaway, a short description can name the chart and its role in the article. If readers need the numbers to use it, supply the figures from the underlying table alongside the visual description. Check the labels after any crop or resize, since text may be legible in the source and lost at the published size.</p>
+          <p>Read the final draft with the surrounding content in view. A caption can explain the editorial point while the alt text describes the visible detail that supports it.</p>
+        </section>
+
+        <section aria-labelledby="compare-own-title">
+          <h2 id="compare-own-title">Compare formats on your own image</h2>
+          <p>Choose a photo you plan to publish and open the image describer. After generation, switch between the four outputs and compare which details each one includes. Edit the version that fits its destination and check it against the source before copying it into a page or post.</p>
+          <Link href="/#describer" className="design-button">
+            Open the image describer <ArrowUpRight size={18} aria-hidden="true" />
+          </Link>
+        </section>
       </div>
     </main>
   );
 }
-

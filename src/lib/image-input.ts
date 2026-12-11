@@ -29,3 +29,11 @@ export function csvCell(value: string): string {
   const safe = /^[\s\u0000-\u001f]*[=+@-]/.test(value) || /^[\t\r\n]/.test(value) ? "'" + value : value;
   return '"' + safe.replace(/"/g, '""') + '"';
 }
+
+export function descriptionCsv(rows: { fileName: string; language: string; outputs: ImageOutputs }[]): string {
+  const header = ["File name", "Language", "Alt text", "Caption", "Detailed description", "Social caption"];
+  const data = rows.map(({ fileName, language, outputs }) => [
+    fileName, language, outputs.alt, outputs.short, outputs.detailed, outputs.social,
+  ]);
+  return "\uFEFF" + [header, ...data].map(row => row.map(csvCell).join(",")).join("\r\n");
+}

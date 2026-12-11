@@ -6,16 +6,16 @@ import { usePathname } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef } from "react";
 
-const directoryListings: { name: string; href: string; badge?: string }[] = [
+const directoryListings: { name: string; href: string; badge?: { src: string; width: number; height: number } }[] = [
   {
     name: "AIFinderPlus",
     href: "https://aifinderplus.com/item/describe-this-image",
-    badge: "https://aifinderplus.com/badge.svg",
+    badge: { src: "https://aifinderplus.com/badge.svg", width: 240, height: 80 },
   },
   {
     name: "AIDirs",
     href: "https://aidirs.org/item/describe-this-image",
-    badge: "https://aidirs.org/badges/badge-listed-dark.svg",
+    badge: { src: "https://aidirs.org/badges/badge-listed-dark.svg", width: 120, height: 40 },
   },
   {
     name: "realisticai.io",
@@ -24,12 +24,12 @@ const directoryListings: { name: string; href: string; badge?: string }[] = [
   {
     name: "Featured on aihuntlist.com",
     href: "https://aihuntlist.com/tool/describe-this-image",
-    badge: "https://aihuntlist.com/badge-dark.svg",
+    badge: { src: "https://aihuntlist.com/badge-dark.svg", width: 200, height: 54 },
   },
   {
     name: "Featured on AITrustList",
     href: "https://aitrustlist.com",
-    badge: "https://aitrustlist.com/badge-dark.svg",
+    badge: { src: "https://aitrustlist.com/badge-dark.svg", width: 200, height: 54 },
   },
   {
     name: "AI Image Describer",
@@ -42,67 +42,67 @@ const directoryListings: { name: string; href: string; badge?: string }[] = [
   {
     name: "Listed on AIGOTOOLS",
     href: "https://aigotools.com/en",
-    badge: "https://aigotools.com/brand/listed-badge.svg",
+    badge: { src: "https://aigotools.com/brand/listed-badge.svg", width: 206, height: 48 },
   },
   {
     name: "Featured on aat.ee",
     href: "https://www.aat.ee/?ref=badge",
-    badge: "https://www.aat.ee/images/badges/featured-badge-light.svg",
+    badge: { src: "https://www.aat.ee/images/badges/featured-badge-light.svg", width: 150, height: 44 },
   },
   {
     name: "Featured on Launchbison",
     href: "https://launchbison.com",
-    badge: "https://launchbison.com/badge-light.png",
+    badge: { src: "https://launchbison.com/badge-light.png", width: 276, height: 88 },
   },
   {
     name: "Featured on LaunchZone",
     href: "https://launchzone.co/tools/describe-this-image",
-    badge: "https://launchzone.co/badges/classic-light.svg",
+    badge: { src: "https://launchzone.co/badges/classic-light.svg", width: 150, height: 48 },
   },
   {
     name: "Describe This Image on Nick Launches",
     href: "https://nicklaunches.com/products/describe-this-image/",
-    badge: "https://nicklaunches.com/badges/featured.png",
+    badge: { src: "https://nicklaunches.com/badges/featured.png", width: 480, height: 112 },
   },
   {
     name: "Listed on Uno Directory",
     href: "https://uno.directory",
-    badge: "https://uno.directory/uno-directory.svg",
+    badge: { src: "https://uno.directory/uno-directory.svg", width: 146, height: 44 },
   },
   {
     name: "Huzzler Embed Badge",
     href: "https://huzzler.so/products/JkQjcREOmf/describethisimage-com?utm_source=huzzler_product_website&utm_medium=badge&utm_campaign=free_listing",
-    badge: "https://huzzler.so/assets/images/embeddable-badges/featured-light.png",
+    badge: { src: "https://huzzler.so/assets/images/embeddable-badges/featured-light.png", width: 560, height: 194 },
   },
   {
     name: "OpenHunts Club Member",
     href: "https://openhunts.com",
-    badge: "https://cdn.openhunts.com/badges/club.webp",
+    badge: { src: "https://cdn.openhunts.com/badges/club.webp", width: 486, height: 105 },
   },
   {
     name: "Featured on Desifounder",
     href: "https://desifounder.com/spotlight/project/3ez?ref=badge",
-    badge: "https://desifounder.com/badge/3ez.svg?theme=light",
+    badge: { src: "https://desifounder.com/badge/3ez.svg?theme=light", width: 250, height: 54 },
   },
   {
     name: "Describe This Image on SaaSGrow",
     href: "https://saasgrow.app?ref=describethisimage.com",
-    badge: "https://saasgrow.app/api/badge?type=featured&style=light",
+    badge: { src: "https://saasgrow.app/api/badge?type=featured&style=light", width: 240, height: 54 },
   },
   {
     name: "Featured on LaunchIt",
     href: "https://launchit.fast",
-    badge: "https://launchit.fast/img/launching.svg",
+    badge: { src: "https://launchit.fast/img/launching.svg", width: 200, height: 54 },
   },
   {
     name: "Featured on SaaSCity",
     href: "https://saascity.io",
-    badge: "https://saascity.io/badges/featured-light.svg",
+    badge: { src: "https://saascity.io/badges/featured-light.svg", width: 210, height: 80 },
   },
   {
     name: "Launch List Badge",
     href: "https://launch-list.org/product/describe-this-image",
-    badge: "https://launch-list.org/badges/svg/launch_list_badge_launching_soon.svg",
+    badge: { src: "https://launch-list.org/badges/svg/launch_list_badge_launching_soon.svg", width: 260, height: 85 },
   },
   {
     name: "Listed on PostLaunchKit",
@@ -111,22 +111,22 @@ const directoryListings: { name: string; href: string; badge?: string }[] = [
   {
     name: "Listed on IndieTools",
     href: "https://www.indietools.app/products/describe-this-image",
-    badge: "https://www.indietools.app/badges/listed-on-indietools-light.png",
+    badge: { src: "https://www.indietools.app/badges/listed-on-indietools-light.png", width: 470, height: 150 },
   },
   {
     name: "ShowMySites Badge",
     href: "https://www.showmysites.com",
-    badge: "https://www.showmysites.com/static/backlink/name_logo.webp",
+    badge: { src: "https://www.showmysites.com/static/backlink/name_logo.webp", width: 200, height: 40 },
   },
   {
     name: "ListYourProject Badge",
     href: "https://www.listyourproject.com",
-    badge: "https://www.listyourproject.com/static/backlink/listyourproject_name_logo.webp",
+    badge: { src: "https://www.listyourproject.com/static/backlink/listyourproject_name_logo.webp", width: 200, height: 40 },
   },
   {
     name: "Describe This Image, Featured on StartupAccelerator",
     href: "https://startupaccelerator.dev/project/describe-this-image?ref=badge&p=Z5RHRSE736",
-    badge: "https://startupaccelerator.dev/badge/557.svg",
+    badge: { src: "https://startupaccelerator.dev/badge/557.svg", width: 250, height: 54 },
   },
 ];
 
@@ -187,7 +187,7 @@ function FooterDirectories() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              {badge ? <Image src={badge} alt={name} fill unoptimized /> : name}
+              {badge ? <Image src={badge.src} alt={name} width={badge.width} height={badge.height} unoptimized /> : name}
             </a>
           </li>
         ))}
@@ -213,9 +213,9 @@ export function Footer() {
       <div className="footer-bottom">
         <p>© 2026 DescribeThisImage</p>
         <nav aria-label="Footer navigation">
-          <Link href="/image-description-generator">Batch tool</Link>
-          <Link href="/ai-image-description">Image guide</Link>
-          <Link href="/describe-this-image-in-detail">Detailed mode</Link>
+          <Link href="/image-description-generator">Batch AI image description generator</Link>
+          <Link href="/ai-image-description">AI image description formats</Link>
+          <Link href="/describe-this-image-in-detail">Describe this image in detail</Link>
           <Link href="/pricing">Pricing</Link>
           <Link href="/privacy">Privacy</Link>
         </nav>

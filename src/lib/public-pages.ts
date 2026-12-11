@@ -9,22 +9,22 @@ export const publicPages = {
   "/": {
     title: "Free AI Image Describer",
     description: "Turn images into detailed descriptions, captions, alt text and social copy in eight languages. Try one image without an account.",
-    lastModified: "2026-12-03",
+    lastModified: "2026-12-11",
   },
   "/image-description-generator": {
-    title: "Batch Image Description Generator",
-    description: "Describe up to 50 images per batch with Pro. Generate detailed descriptions, captions, alt text and social copy, then export the completed results to CSV.",
-    lastModified: "2026-11-28",
+    title: "Batch AI Image Description Generator",
+    description: "Use the AI image description generator to describe up to 50 images per batch with Pro. Export alt text, captions, detailed descriptions and social copy to CSV.",
+    lastModified: "2026-12-11",
   },
   "/describe-this-image-in-detail": {
-    title: "Detailed AI Image Description Tool",
-    description: "See a short caption and detailed description of the same image. Learn how to verify visual details and draft a description of your own image.",
-    lastModified: "2026-11-29",
+    title: "Describe an Image in Detail",
+    description: "Describe an image in detail with an AI tool. Compare a short caption with a longer example and learn how to verify details against the original.",
+    lastModified: "2026-12-11",
   },
   "/ai-image-description": {
     title: "AI Image Description Formats and Uses",
     description: "Compare four AI image description formats and see when to use alt text, detailed descriptions and captions for websites, product listings and social media.",
-    lastModified: "2026-11-29",
+    lastModified: "2026-12-11",
   },
   "/how-to-use": {
     title: "How to Describe a Picture",

@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useRef,useState } from "react";
 import { ArrowUpRight, Aperture } from "lucide-react";
 import { UserAuthButton } from "./UserAuthButton";
-const links=[["/","Describer"],["/image-description-generator","Batch"],["/how-to-use","Guide"],["/pricing","Pricing"]];
+const links=[["/","AI image describer"],["/image-description-generator","Batch descriptions"],["/how-to-use","Picture description guide"],["/pricing","Pricing"]];
 export function Navbar(){
   const pathname=usePathname();const [openPath,setOpenPath]=useState<string|null>(null);const open=openPath===pathname;const trigger=useRef<HTMLButtonElement>(null);
   if(pathname==="/admin"||pathname.startsWith("/admin/"))return null;

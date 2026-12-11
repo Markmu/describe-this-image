@@ -1,129 +1,135 @@
-'use client';
-
-import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Upload, Download, Trash2, LoaderCircle, ArrowUpRight } from "lucide-react";
-import { csvCell, validateImageFile, type ImageOutputs } from "@/lib/image-input";
-import { LanguageSelect } from "@/components/LanguageSelect";
+import { ArrowUpRight, Download } from "lucide-react";
+import { DescriptionExample } from "@/components/DescriptionExample";
+import { JsonLd } from "@/components/JsonLd";
 import { PageIntro } from "@/components/PageIntro";
-import { generateDescription, ImageRequestError } from "@/lib/image-client";
-import { CREDITS_PER_IMAGE } from "@/lib/plans";
+import { SAMPLE_IMAGES } from "@/data/samples";
+import { descriptionCsv } from "@/lib/image-input";
+import { CREDITS_PER_IMAGE, PRO_MONTH_PRICE_CENTS, PRO_YEAR_PRICE_CENTS } from "@/lib/plans";
+import { publicPageMetadata, publicPages, publicPageUrl } from "@/lib/public-pages";
+import { BatchWorkspace } from "./BatchWorkspace";
 
-type Item = { id: string; file: File; preview: string; status: "pending" | "processing" | "completed" | "error" | "blocked"; error?: string; outputs?: ImageOutputs; language?: string };
+const path = "/image-description-generator";
+const sample = SAMPLE_IMAGES.find(image => image.id === "product")!;
+const sampleCsv = descriptionCsv([{ fileName: "product.jpg", language: "English", outputs: sample.outputs }]);
+
+export const metadata = publicPageMetadata(path);
+
+const questions = [
+  ["How many images can I upload?", "You can queue up to 50 images. Each file can be up to 10 MB and 40 megapixels. The supported formats are JPG, PNG, WebP and GIF. The tool describes the first frame of a GIF."],
+  ["Do I need a Pro plan?", "Yes. Batch generation and CSV export are Pro features. For one image, use the homepage tool. It offers one guest description without signing in."],
+  ["How are credits charged?", `Each image that completes uses ${CREDITS_PER_IMAGE} credits and returns four formats. Adding or removing a file in the queue uses zero credits. If the safety check blocks an image, it uses zero credits and the queue moves on.`],
+  ["What goes into the CSV?", "The export contains one row for each completed image. Its columns are File name, Language, Alt text, Caption, Detailed description and Social caption. Pending, failed and blocked items are excluded."],
+  ["Can a batch include multiple output languages?", "Choose one output language for the images you submit in a run. For a separate language version of the same files, start another run and save the exports under different names."],
+];
+
 export default function BatchGeneratorPage() {
-  const [items, setItems] = useState<Item[]>([]);
-  const [language, setLanguage] = useState("English");
-  const [busy, setBusy] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const [error, setError] = useState("");
-  const [access, setAccess] = useState<{ canBatch: boolean; generationAvailable: boolean } | null>(null);
-  const busyRef = useRef(false);
-  const urls = useRef(new Set<string>());
-  const controller = useRef<AbortController | null>(null);
-  useEffect(() => {
-    const cancel = new AbortController();
-    const ownedUrls = urls.current;
-    fetch("/api/usage", { cache: "no-store", signal: cancel.signal }).then(res => res.json()).then(setAccess).catch(() => {});
-    return () => { cancel.abort(); controller.current?.abort(); ownedUrls.forEach(url => URL.revokeObjectURL(url)); };
-  }, []);
+  return (
+    <main id="main-content" className="reading-page batch-page">
+      <PageIntro title="Batch AI image description generator" compact>
+        <p>Use the AI image description generator with Pro to describe up to 50 images per batch. Choose a language and export all four formats to CSV. {CREDITS_PER_IMAGE} credits per completed image.</p>
+        <Link href="/pricing" className="design-text-link">
+          Explore Pro plans <ArrowUpRight size={18} aria-hidden="true" />
+        </Link>
+      </PageIntro>
 
-  function addFiles(files: FileList | File[]) {
-    if (busyRef.current) return;
-    setError("");
-    const accepted: Item[] = [];
-    const errors: string[] = [];
-    for (const file of Array.from(files)) {
-      if (items.length + accepted.length >= 50) { errors.push("A batch can contain up to 50 images."); break; }
-      const problem = validateImageFile(file);
-      if (problem) { errors.push(file.name + ": " + problem); continue; }
-      const preview = URL.createObjectURL(file);
-      urls.current.add(preview);
-      accepted.push({ id: crypto.randomUUID(), file, preview, status: "pending" });
-    }
-    setItems(current => [...current, ...accepted]);
-    setError(errors.join(" "));
-  }
-  function remove(id?: string) {
-    if (busyRef.current) return;
-    setItems(current => current.filter(item => {
-      if (id && item.id !== id) return true;
-      URL.revokeObjectURL(item.preview); urls.current.delete(item.preview); return false;
-    }));
-  }
-  async function processQueue() {
-    if (busyRef.current) return;
-    busyRef.current = true; setBusy(true); setError("");
-    const cancel = new AbortController(); controller.current = cancel;
-    try {
-      for (const item of items.filter(entry => entry.status === "pending" || entry.status === "error")) {
-        if (cancel.signal.aborted) break;
-        setItems(current => current.map(entry => entry.id === item.id ? { ...entry, status: "processing", error: undefined } : entry));
-        try {
-          const result = await generateDescription(item.file, language, true, cancel.signal);
-          setItems(current => current.map(entry => entry.id === item.id ? { ...entry, status: "completed", outputs: result.outputs, language: result.language } : entry));
-        } catch (err) {
-          const message = err instanceof Error ? err.message : "Generation failed.";
-          const blocked = err instanceof ImageRequestError && err.code === "CONTENT_BLOCKED";
-          setItems(current => current.map(entry => entry.id === item.id ? { ...entry, status: blocked ? "blocked" : "error", error: message } : entry));
-          if (blocked) continue;
-          setError(message + " Processing stopped; other queued images have not been submitted.");
-          break;
-        }
-      }
-    } finally { busyRef.current = false; setBusy(false); }
-  }
-  function exportCsv() {
-    const completed = items.filter(item => item.status === "completed" && item.outputs);
-    if (!completed.length) return;
-    const header = ["File name", "Language", "Alt text", "Caption", "Detailed description", "Social caption"];
-    const rows = completed.map(item => [item.file.name, item.language || "", item.outputs!.alt, item.outputs!.short, item.outputs!.detailed, item.outputs!.social]);
-    const csv = "\uFEFF" + [header, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const anchor = document.createElement("a"); anchor.href = url; anchor.download = "image-descriptions.csv"; anchor.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-  const completed = items.filter(item => item.status === "completed").length;
-  return <main id="main-content" className="reading-page batch-page">
-    <PageIntro title="Batch image description generator" compact>
-      <p>Queue up to 50 images, choose your language and export four description formats. Pro required. {CREDITS_PER_IMAGE} credits per image description.</p>
-      <Link href="/pricing" className="design-text-link">Explore Pro plans<ArrowUpRight size={18} aria-hidden="true" /></Link>
-    </PageIntro>
-    {access && (!access.canBatch || !access.generationAvailable) && <div role="status" className="page-notice">{!access.generationAvailable ? "Generation is unavailable. You can prepare a queue; processing requires an available image service." : <>Sign in with an active Pro plan to process your queue. <Link href="/pricing">View plans</Link></>}</div>}
+      <BatchWorkspace />
 
-    <div className="batch-layout" data-ui>
-      <section className="batch-source" aria-label="Add images">
-        <label aria-disabled={busy} onDragOver={event => {event.preventDefault(); if (!busy) setDragging(true);}}
-          onDragLeave={() => setDragging(false)}
-          onDrop={event => { event.preventDefault(); setDragging(false); addFiles(event.dataTransfer.files); }}
-          className={"batch-upload" + (dragging ? " is-dragging" : "")}>
-          <Upload size={28} strokeWidth={1.5} aria-hidden="true" />
-          <strong>Bring your images.</strong><span>Drop files here or browse your device.</span>
-          <input aria-label="Upload batch images" aria-describedby="batch-file-limits" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple disabled={busy}
-            onChange={event => { if (event.target.files) addFiles(event.target.files); event.target.value = ""; }} />
-        </label>
-        <div><h2>A few things to know.</h2><p id="batch-file-limits" className="page-note">Up to 50 images. JPG, PNG, WebP or GIF. 10 MB per image. GIF uses its first frame.</p></div>
-        <p className="page-note">Generation includes an image safety check. Blocked images cost no credits. <Link href="/privacy">Image privacy</Link></p>
-      </section>
+      <div className="description-content">
+        <section aria-labelledby="batch-example-title">
+          <h2 id="batch-example-title">From one image to a CSV row</h2>
+          <p>This watch photo illustrates what four outputs from one image look like. Open the sample CSV to see where each output lands, with the original filename and the selected language in the first two columns.</p>
+          <a
+            href={`data:text/csv;charset=utf-8,${encodeURIComponent(sampleCsv)}`}
+            download="image-descriptions-sample.csv"
+            className="design-text-link mt-5"
+          >
+            Download the sample CSV <Download size={18} aria-hidden="true" />
+          </a>
+          <DescriptionExample sample={sample} />
+        </section>
 
-      <section className="batch-queue" aria-labelledby="queue-title">
-        <div className="batch-queue-heading"><div><h2 id="queue-title">Image queue</h2><p aria-live="polite">{completed} of {items.length} images completed</p></div><button type="button" onClick={() => remove()} disabled={busy || !items.length} className="batch-clear">Clear queue</button></div>
-        <div className="batch-tools">
-          <div className="batch-language"><label htmlFor="batch-language">Output language</label><LanguageSelect id="batch-language" value={language} disabled={busy} onChange={setLanguage} align="start" /></div>
-          <button type="button" onClick={processQueue} disabled={busy || !items.some(item => item.status === "pending" || item.status === "error") || !access?.canBatch || !access?.generationAvailable} className="design-button">{busy && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />}{busy ? "Processing queue…" : "Generate descriptions"}</button>
-          <button type="button" onClick={exportCsv} disabled={!completed || busy} className="quiet-button"><Download size={16} aria-hidden="true" />Export CSV ({completed})</button>
-        </div>
-        {error && <p role="alert" className="batch-error">{error}</p>}
-        {!items.length && <div className="batch-empty"><h3>Your images, in order.</h3><p>Add your images to build a queue. Each result will include alt text, a caption, a detailed description and social copy.</p></div>}
-        <ul className="batch-items">{items.map(item => <li key={item.id} className="batch-item">
-          <div className="batch-item-source">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={item.preview} alt="" width={68} height={82} />
-            <div><p className="batch-item-name">{item.file.name}</p><p className="page-note">{(item.file.size / 1024 / 1024).toFixed(1)} MB</p><p className="batch-item-status" data-status={item.status} role="status">{item.status}{item.language ? " · " + item.language : ""}</p></div>
+        <section aria-labelledby="batch-workflow-title">
+          <h2 id="batch-workflow-title">How to describe images in bulk</h2>
+
+          <div className="description-topic">
+            <h3>Prepare the upload</h3>
+            <div>
+              <p>Give related files distinct names before adding them. A catalog might use the product ID followed by the view, such as <code>watch-042-front.jpg</code> and <code>watch-042-back.jpg</code>. Those names become the keys you can use to match each description to the correct image after export.</p>
+              <p>Drop the files into the upload area or browse your device. Compare the queue with your source list and remove duplicates or photos you do not need. Crop the image to the area you want described if the source includes unrelated items. For a GIF, use a still image from the moment you want described when the opening frame does not show the relevant subject.</p>
+            </div>
           </div>
-          <div className="batch-item-output">{item.error && <p>{item.error}</p>}{item.outputs ? <><p><strong>Alt text: </strong>{item.outputs.alt}</p><p><strong>Caption: </strong>{item.outputs.short}</p></> : <p className="page-note">{item.status === "blocked" ? "No description generated." : "Description pending"}</p>}</div>
-          <button type="button" onClick={() => remove(item.id)} disabled={busy} aria-label={"Remove " + item.file.name} className="batch-item-remove"><Trash2 size={17} aria-hidden="true" /></button>
-        </li>)}</ul>
-      </section>
-    </div>
-  </main>;
+
+          <div className="description-topic">
+            <h3>Choose a language and check credits</h3>
+            <div>
+              <p>Select the language used on the destination page or in the catalog. Keep the original filenames stable if you are preparing versions for several markets. The Language column helps distinguish the exported descriptions when the two files have matching names.</p>
+              <p>Multiply the number of images you plan to complete by {CREDITS_PER_IMAGE}. A run with 12 completed images uses {12 * CREDITS_PER_IMAGE} credits. A full run of 50 completed images uses {50 * CREDITS_PER_IMAGE}. That charge covers all four outputs for each image.</p>
+              <p>Pro access and available credits are separate checks. Confirm that your subscription is active and that the balance covers the queue. If a request fails and processing stops, review the message and the statuses of the remaining images before resuming. Completed images stay in the queue for export.</p>
+              <p>If a status reads <strong>blocked</strong>, remove the image or leave it out of the batch. If a status reads <strong>error</strong>, read the message and address the cause before selecting <strong>Generate descriptions</strong> again. The tool retries errored images and processes pending ones. Keep the remaining credit balance in mind when you add replacement images or start the next set.</p>
+            </div>
+          </div>
+
+          <div className="description-topic">
+            <h3>Match each output to its destination</h3>
+            <div>
+              <p>Use the alt text column for the image field in a content management system and the caption column for visible text under the photo. A product page can give the photo a short alt description and use the longer output as a draft for its media notes. A gallery can use a caption that tells visitors what the image shows at a glance.</p>
+              <p>The detailed description records visible details such as the arrangement, lighting and colors. Compare it with the file and use your product records for facts such as dimensions or materials. The social caption gives you a draft for a post. Add the context of your campaign and check names, claims and tags against your publishing guidelines.</p>
+              <p>Review the <Link href="/ai-image-description">AI image description formats</Link> to decide which column suits each destination. Exporting a column gives you a draft that can be edited for the page where it appears.</p>
+            </div>
+          </div>
+
+          <div className="description-topic">
+            <h3>Export and review the CSV</h3>
+            <div>
+              <p>When the queue has finished, select <strong>Export CSV</strong>. The number on the button reflects the images with results. Open the file with a spreadsheet or CSV importer and match entries using the File name column. Keep the file encoding set to UTF-8 so words in the chosen language display as written.</p>
+              <p>When importing into a content management system, map the columns to the fields it expects. Test the mapping with a few rows and open the resulting pages. Check that the right caption appears under each image and that alt text has landed in the accessibility field. Keep the original export as a reference while refining the working copy.</p>
+              <p>Compare the CSV row count with the completed count in the interface. If an image is missing from the export, check its status in the queue. Download the results you intend to keep before clearing the queue or leaving the page.</p>
+            </div>
+          </div>
+          <div className="description-topic">
+            <h3>Apply the export to a catalog</h3>
+            <div>
+              <p>Suppose your catalog has 24 products with a front photo and a back photo for each one. The 48 files fit into one batch and would use {48 * CREDITS_PER_IMAGE} credits if every image completes. Include the view in each filename so the two records for a product can be matched in a spreadsheet by product ID and view.</p>
+              <p>Review the pairs before importing. Look for repeated drafts that describe the watch face in both views, or assign the same color to the face and the strap. Correct the wording from the matching photo and use the catalog’s product attributes when the description needs a specific color name.</p>
+              <p>Import a test pair with the alt text and caption mapped to separate fields. Check both views of the product in the gallery. Keep the detailed and social columns in the spreadsheet when your storefront has no corresponding fields, so the drafts remain available for editorial and campaign use.</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="description-faq" aria-labelledby="batch-faq-title">
+          <h2 id="batch-faq-title">Batch generator FAQ</h2>
+          {questions.map(([question, answer]) => (
+            <details key={question}>
+              <summary>{question}</summary>
+              <p>{answer}</p>
+            </details>
+          ))}
+        </section>
+      </div>
+
+      <JsonLd data={{
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        name: publicPages[path].title,
+        url: publicPageUrl(path),
+        description: publicPages[path].description,
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Any",
+        browserRequirements: "Requires a browser with JavaScript enabled",
+        isAccessibleForFree: false,
+        offers: [
+          { "@type": "Offer", name: "Pro Monthly", price: PRO_MONTH_PRICE_CENTS / 100, priceCurrency: "USD", url: publicPageUrl("/pricing") },
+          { "@type": "Offer", name: "Pro Annual", price: PRO_YEAR_PRICE_CENTS / 100, priceCurrency: "USD", url: publicPageUrl("/pricing") },
+        ],
+      }} />
+      <JsonLd data={{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: questions.map(([name, text]) => ({
+          "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text },
+        })),
+      }} />
+    </main>
+  );
 }
