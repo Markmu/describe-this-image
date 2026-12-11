@@ -123,6 +123,11 @@ const directoryListings: { name: string; href: string; badge?: string }[] = [
     href: "https://www.listyourproject.com",
     badge: "https://www.listyourproject.com/static/backlink/listyourproject_name_logo.webp",
   },
+  {
+    name: "Describe This Image, Featured on StartupAccelerator",
+    href: "https://startupaccelerator.dev/project/describe-this-image?ref=badge&p=Z5RHRSE736",
+    badge: "https://startupaccelerator.dev/badge/557.svg",
+  },
 ];
 
 function advanceDirectoryTrack(track: HTMLUListElement) {
