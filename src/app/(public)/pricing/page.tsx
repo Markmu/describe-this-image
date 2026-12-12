@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { SupportEmail } from "@/components/SupportEmail";
 import { ArrowUpRight } from "lucide-react";
 import { PageIntro } from "@/components/PageIntro";
 import { SAMPLE_IMAGES } from "@/data/samples";
@@ -108,7 +109,7 @@ export default function PricingPage() {
     <section className="page-section pricing-billing" aria-labelledby="billing-title">
       <div className="page-section-heading"><h2 id="billing-title">A few details.<br />Before you choose.</h2><p>Credits give you room to describe your images. Choose your pace, with billing and credit windows explained below.</p></div>
       <div className="billing-notes">
-        <div><h3>Payments and subscriptions.</h3><p>Payments are handled by Creem. Starter is a one-time purchase. Pro Monthly is billed {PRO_MONTH_PRICE} each month; Pro Annual is billed {PRO_YEAR_PRICE} each year. Manage your subscription through your account.</p></div>
+        <div><h3>Payments and subscriptions.</h3><p>Payments are handled by Creem. Starter is a one-time purchase. Pro Monthly is billed {PRO_MONTH_PRICE} each month; Pro Annual is billed {PRO_YEAR_PRICE} each year. Manage your subscription through your account. For billing questions, email <SupportEmail />.</p></div>
         <div><h3>Your monthly allowance.</h3><p>Pro Annual includes {PRO_YEAR_MONTHLY_IMAGES} image descriptions each month for 12 months. Subscription credits expire at the next monthly window. Starter credits have no expiry.</p></div>
         <div><h3>Your first descriptions.</h3><p>Describe three images without an account. Sign in with Google for {ACCOUNT_WELCOME_CREDITS} welcome credits, enough to describe five more images. Welcome credits never expire. Your daily free image is used first and resets at 00:00 UTC. Unused daily credits expire. Daily availability is subject to site capacity.</p></div>
         <div><h3>Your images and words.</h3><p>Image descriptions require an available image service. Review every draft before publishing. <Link href="/privacy">Read how images are handled.</Link></p></div>

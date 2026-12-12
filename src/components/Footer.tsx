@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { SupportEmail } from "@/components/SupportEmail";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -222,7 +223,7 @@ export function Footer() {
           <Link href="/refund-policy">Refund policy</Link>
           <Link href="/privacy">Privacy</Link>
         </nav>
-        <p>Look. Describe. Make it yours.</p>
+        <p>Support<br /><SupportEmail /></p>
       </div>
       <div className="footer-credits">
         <p className="photo-credit">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SupportEmail } from "@/components/SupportEmail";
 import { publicPageMetadata } from "@/lib/public-pages";
 
 export const metadata = publicPageMetadata("/privacy");
@@ -19,6 +20,10 @@ export default function PrivacyPage() {
       <p className="text-zinc-600 leading-relaxed">Payment, credit and administrator audit records remain for reconciliation and account operations. Operational records exclude image data, generated descriptions and raw provider responses. Saved result text is stored in a separate history table, with account history access restricted to its owner.</p>
     </section>
     <section className="space-y-3"><h2 className="text-xl font-semibold">Website analytics</h2><p className="text-zinc-600 leading-relaxed">When enabled, Google Analytics measures visits to public pages and may use cookies to distinguish visits. It receives data such as page URLs, browser and device information, the referring site, tool usage, generation outcomes and checkout starts. Analytics events exclude image content, filenames, questions and generated text. Read <a className="underline" href="https://policies.google.com/technologies/partner-sites">how Google uses data from sites that use its services</a>.</p></section>
+    <section className="space-y-3">
+      <h2 className="text-xl font-semibold">Privacy questions</h2>
+      <p className="text-zinc-600 leading-relaxed">For questions about your data or requests to delete it, email <SupportEmail />. Leave out passwords and private images.</p>
+    </section>
     <Link href="/" className="inline-block rounded-xl bg-blue-600 text-white px-5 py-3 font-semibold">Return to image describer</Link>
   </main>;
 }

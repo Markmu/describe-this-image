@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SupportEmail } from "@/components/SupportEmail";
 import { publicPageMetadata } from "@/lib/public-pages";
 
 export const metadata = publicPageMetadata("/refund-policy");
@@ -10,7 +11,7 @@ export default function RefundPolicyPage() {
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Request a refund</h2>
         <p className="text-zinc-600 leading-relaxed">
-          Find the receipt Creem emailed you. Contact the merchant listed at the bottom of the receipt. Include your order reference, purchase date and a description of the issue, such as a duplicate charge or missing credits. Leave out card numbers, passwords and private images.
+          For help with a charge or a refund request, email <SupportEmail />. Find your order reference on your Creem receipt. Include your order reference, purchase date and a description of the issue, such as a duplicate charge or missing credits. Leave out card numbers, passwords and private images.
         </p>
         <p className="text-zinc-600 leading-relaxed">
           If the issue remains unresolved, use the Creem customer portal or <a className="underline" href="https://www.creem.io/contact">contact Creem</a>. Creem handles refunds as merchant of record. Eligibility depends on the purchase terms and applicable law.

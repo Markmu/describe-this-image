@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SupportEmail } from "@/components/SupportEmail";
 import { publicPageMetadata } from "@/lib/public-pages";
 
 export const metadata = publicPageMetadata("/terms");
@@ -40,7 +41,7 @@ export default function TermsPage() {
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Data and support</h2>
         <p className="text-zinc-600 leading-relaxed">
-          The <Link className="underline" href="/privacy">privacy policy</Link> explains image processing, saved results and history limits. For purchase support, use the merchant contact details on your Creem receipt.
+          The <Link className="underline" href="/privacy">privacy policy</Link> explains image processing, saved results and history limits. For account or purchase support, email <SupportEmail />.
         </p>
       </section>
       <Link className="underline" href="/pricing">View plans and pricing</Link>
