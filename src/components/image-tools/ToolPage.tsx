@@ -15,10 +15,11 @@ type Props = {
   sampleId?: string;
   output?: "short" | "alt";
   faq: [string, string][];
+  guide?: ReactNode;
   children: ReactNode;
 };
 
-export function ToolPage({ path, title, intro, heading, note, sampleId, output, faq, children }: Props) {
+export function ToolPage({ path, title, intro, heading, note, sampleId, output, faq, guide, children }: Props) {
   const sample = SAMPLE_IMAGES.find(image => image.id === sampleId);
   return (
     <main id="main-content" className="reading-page">
@@ -53,6 +54,7 @@ export function ToolPage({ path, title, intro, heading, note, sampleId, output, 
             </dl>
           </div>
         </section>
+        {guide}
         <section className="description-faq" aria-labelledby="questions-title">
           <h2 id="questions-title">Frequently asked questions</h2>
           {faq.map(([question, answer]) => (

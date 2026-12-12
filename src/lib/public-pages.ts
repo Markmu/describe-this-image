@@ -44,14 +44,14 @@ export const publicPages = {
   },
   "/image-caption-generator": {
     title: "Image Caption Generator",
-    description: "Turn a photo into a short caption for a gallery, article or product listing. Try a sample, then copy a caption in your chosen language.",
+    description: "Use the image caption generator to write a short caption for a gallery, news story or product listing. Compare examples and copy your draft.",
     llmsSummary: "Turn a photo into a short caption for a gallery, article or product listing.",
     lastModified: "2026-12-12",
   },
   "/image-to-prompt": {
     title: "Image to Prompt",
     description: "Turn a reference image into a reusable AI art prompt with the subject, composition, lighting, colors and visual style of the original.",
-    llmsSummary: "Turn a reference image into a reusable AI art prompt with the subject, composition, lighting, colors and visual style of the original..",
+    llmsSummary: "Turn a reference image into a reusable AI art prompt with the subject, composition, lighting, colors and visual style of the original.",
     lastModified: "2026-12-12",
   },
   "/extract-text-from-image": {

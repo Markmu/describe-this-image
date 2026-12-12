@@ -1,3 +1,4 @@
+import Guide from "./Guide";
 import { ToolPage } from "@/components/image-tools/ToolPage";
 import { DescriberTool } from "@/components/DescriberTool";
 import { publicPageMetadata } from "@/lib/public-pages";
@@ -9,6 +10,7 @@ export default function Page() {
   return (
     <ToolPage
       path={path}
+      guide={<Guide />}
       title="Image Caption Generator"
       intro="Turn a photo into a short sentence for a gallery, article or newsletter. Choose a language, upload your image and copy the caption."
       heading="A caption for a landscape"

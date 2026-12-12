@@ -1,3 +1,4 @@
+import Guide from "./Guide";
 import { ToolPage } from "@/components/image-tools/ToolPage";
 import { ImageWorkspace } from "@/components/image-tools/ImageWorkspace";
 import { publicPageMetadata } from "@/lib/public-pages";
@@ -9,6 +10,7 @@ export default function Page() {
   return (
     <ToolPage
       path={path}
+      guide={<Guide />}
       title="Image to Prompt"
       intro="Turn a reference photo into a prompt for an image generator. Capture framing, light and palette, then change the details for your next composition."
       heading="Direct the light in a portrait"

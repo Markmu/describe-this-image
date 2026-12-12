@@ -1,3 +1,4 @@
+import Guide from "./Guide";
 import { ToolPage } from "@/components/image-tools/ToolPage";
 import { DescriberTool } from "@/components/DescriberTool";
 import { publicPageMetadata } from "@/lib/public-pages";
@@ -9,6 +10,7 @@ export default function Page() {
   return (
     <ToolPage
       path={path}
+      guide={<Guide />}
       title="Alt Text Generator"
       intro="Write a text alternative for a photo, product shot or illustration. Check what the picture adds to the page before pasting the result into the alt field."
       heading="Two ways to describe a watch photo"

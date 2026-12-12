@@ -1,3 +1,4 @@
+import Guide from "./Guide";
 import { ToolPage } from "@/components/image-tools/ToolPage";
 import { ImageWorkspace } from "@/components/image-tools/ImageWorkspace";
 import { publicPageMetadata } from "@/lib/public-pages";
@@ -9,6 +10,7 @@ export default function Page() {
   return (
     <ToolPage
       path={path}
+      guide={<Guide />}
       title="Extract Text from Image"
       intro="Copy printed words from screenshots, receipts and signs. Upload a clear image, extract the text and check names and numbers against the original."
       heading="Read a café receipt"
