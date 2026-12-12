@@ -32,13 +32,33 @@ export const tools = {
 } as const;
 export type ToolPath = keyof typeof tools;
 export type Tool = (typeof tools)[ToolPath];
-export const paths = Object.keys(tools) as ToolPath[];
-export function localizedPath(lang: Locale, path: ToolPath) {
+export const toolPaths = Object.keys(tools) as ToolPath[];
+export const pages = [
+  "/pricing",
+  "/image-description-generator",
+  "/how-to-use",
+  "/ai-image-description",
+  "/blog",
+  "/privacy",
+  "/terms",
+  "/refund-policy",
+  "/blog/alt-text-vs-caption",
+  "/blog/batch-image-descriptions-csv",
+  "/blog/etsy-listing-photo-descriptions",
+  "/blog/extract-text-from-receipts",
+  "/blog/image-to-prompt-examples",
+  "/blog/pte-describe-image-practice",
+  "/blog/questions-to-ask-about-an-image",
+  "/blog/shopify-product-image-alt-text",
+] as const;
+export type LocalPath = ToolPath | (typeof pages)[number];
+export const paths: LocalPath[] = [...toolPaths, ...pages];
+export function localizedPath(lang: Locale, path: LocalPath) {
   return lang === "en" ? path : "/" + lang + (path === "/" ? "" : path);
 }
 export function resolvePage(
   pathname: string,
-): { lang: Locale; path: ToolPath } | null {
+): { lang: Locale; path: LocalPath } | null {
   const lang =
     translations.find(
       (code) =>
@@ -47,18 +67,18 @@ export function resolvePage(
   const path =
     lang === "en" ? pathname : pathname.slice(lang.length + 1) || "/";
   return paths.find((item) => path === item)
-    ? { lang, path: path as ToolPath }
+    ? { lang, path: path as LocalPath }
     : null;
 }
 export function languageUrls(path: string, origin: string) {
-  if (!paths.includes(path as ToolPath)) return undefined;
+  if (!paths.includes(path as LocalPath)) return undefined;
   const en = new URL(path, origin).href;
   return Object.fromEntries([
     ["en", en],
     ["x-default", en],
     ...translations.map((lang) => [
       locales[lang].tag,
-      new URL(localizedPath(lang, path as ToolPath), origin).href,
+      new URL(localizedPath(lang, path as LocalPath), origin).href,
     ]),
   ]);
 }

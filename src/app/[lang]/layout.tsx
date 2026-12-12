@@ -5,12 +5,22 @@ import { locales, translations } from "@/lib/i18n/routes";
 export { siteMetadata as metadata } from "@/components/SiteDocument";
 
 export function generateStaticParams() {
-  return translations.map(lang => ({ lang }));
+  return translations.map((lang) => ({ lang }));
 }
 
-export default async function Layout({ children, params }: LayoutProps<"/[lang]">) {
+export default async function Layout({
+  children,
+  params,
+}: LayoutProps<"/[lang]">) {
   const { lang } = await params;
-  const code = translations.find(key => key === lang);
+  const code = translations.find((key) => key === lang);
   if (!code) notFound();
-  return <PublicDocument skip={(await messages(code)).ui.skip} lang={locales[code].tag}>{children}</PublicDocument>;
+  return (
+    <PublicDocument
+      skip={(await messages(code)).ui.skip}
+      lang={locales[code].tag}
+    >
+      {children}
+    </PublicDocument>
+  );
 }

@@ -25,10 +25,12 @@ export function LocalWorkspace({
   task,
   ui,
   lang,
+  sample,
 }: {
   task: Tool;
   ui: Labels;
   lang: Translation;
+  sample?: ImageOutputs;
 }) {
   const [file, setFile] = useState<File>();
   const [preview, setPreview] = useState("");
@@ -181,6 +183,33 @@ export function LocalWorkspace({
               }}
             />
           </label>
+          {sample && !file && !url && (
+            <details className="space-y-3">
+              <summary className="cursor-pointer underline">
+                {ui.example}
+              </summary>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/editorial/landscape.jpg"
+                width={1600}
+                height={1068}
+                alt={sample.alt}
+              />
+              <div className="desk-formats">
+                {OUTPUT_MODES.map((key) => (
+                  <button
+                    type="button"
+                    key={key}
+                    aria-pressed={mode === key}
+                    onClick={() => setMode(key)}
+                  >
+                    {ui[key]}
+                  </button>
+                ))}
+              </div>
+              <TextResult key={mode} text={sample[mode]} ui={ui} />
+            </details>
+          )}
           {!file && (
             <label className="flex gap-3 items-center">
               URL
@@ -216,8 +245,8 @@ export function LocalWorkspace({
               </button>
             </figure>
           )}
-          <Link className="desk-note underline" href="/privacy">
-            {ui.privacy} (EN)
+          <Link className="desk-note underline" href={`/${lang}/privacy`}>
+            {ui.privacy}
           </Link>
         </div>
         <div className="desk-output">
@@ -283,8 +312,8 @@ export function LocalWorkspace({
                 : ui[action ?? "generate"]}
           </button>
           {depleted && (
-            <Link href="/pricing">
-              {ui.empty} · {ui.price} (EN)
+            <Link href={`/${lang}/pricing`}>
+              {ui.empty} · {ui.price}
             </Link>
           )}
           {(error || (usage && !usage.generationAvailable)) && (

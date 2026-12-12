@@ -1,10 +1,11 @@
+import { languageUrls } from "@/lib/i18n/routes";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
 import { SAMPLE_IMAGES } from "@/data/samples";
-import { publicPageUrl, SITE_NAME } from "@/lib/public-pages";
+import { publicPageUrl, SITE_NAME, SITE_ORIGIN } from "@/lib/public-pages";
 import { articles } from "../articles";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: { absolute: title },
     description,
-    alternates: { canonical: url },
+    alternates: { canonical: url, languages: languageUrls(`/blog/${slug}`, SITE_ORIGIN) },
     openGraph: { type: "article", siteName: SITE_NAME, title, description, url, images },
     twitter: { card: "summary_large_image", title, description, images },
   };

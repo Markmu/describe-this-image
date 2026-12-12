@@ -4,7 +4,7 @@ import {
   localizedPath,
   translations,
   type Locale,
-  type ToolPath,
+  type LocalPath,
 } from "@/lib/i18n/routes";
 
 export function SiteLanguage({
@@ -13,7 +13,7 @@ export function SiteLanguage({
   label = "Site language",
 }: {
   lang: Locale;
-  path: ToolPath;
+  path: LocalPath;
   label?: string;
 }) {
   return (
