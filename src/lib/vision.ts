@@ -33,6 +33,7 @@ export async function describeImage(
   const instruction = options
     ? instructions[options.task] + " Use plain text in the requested language when specified."
     : "Note uncertainty. Return four descriptions in the requested language: detailed scene description, short caption, contextual alt text, social caption. No HTML or Markdown.";
+  if (language === "Chinese") language = "Simplified Chinese";
   let request = `Output language: ${language}. Return JSON keys detailed, short, alt, social.`;
   if (options) request = options.task === "ocr" ? "Return the transcription." : JSON.stringify({ language, question: options.question });
   const timeout = AbortSignal.timeout(45_000);

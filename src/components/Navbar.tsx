@@ -1,5 +1,7 @@
 'use client';
 
+import { resolvePage } from "@/lib/i18n/routes";
+import { SiteLanguage } from "./SiteLanguage";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -24,6 +26,7 @@ const links = [
 
 export function Navbar() {
   const pathname = usePathname();
+  const page = resolvePage(pathname);
   const [menu, setMenu] = useState<{ path: string; mobile: boolean } | null>(null);
   const expanded = menu?.path === pathname;
   const mobileOpen = expanded && menu.mobile;
@@ -76,6 +79,7 @@ export function Navbar() {
         </div>
         {links.map(renderLink)}
       </nav>
+      {page && <SiteLanguage {...page} />}
       <div className="site-account">
         <UserAuthButton/>
         <Link href="/#describer" className="site-start">Start creating <ArrowUpRight size={18}/></Link>

@@ -30,22 +30,26 @@ export const siteMetadata: Metadata = {
 export function SiteDocument({
   children,
   head,
+  lang = "en",
+  skip,
 }: Readonly<{
   children: React.ReactNode;
+  lang?: string;
+  skip?: string;
   head?: React.ReactNode;
 }>) {
   return (
     <html
-      lang="en"
+      lang={lang}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      {head}
+      {head && <head>{head}</head>}
       <body className="min-h-full flex flex-col font-sans">
         <AuthProvider>
-          <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-xl focus:bg-white focus:p-4 focus:text-blue-700">Skip to content</a>
-          <Navbar />
+          <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-xl focus:bg-white focus:p-4 focus:text-blue-700">{skip ?? "Skip to content"}</a>
+          {lang === "en" && <Navbar />}
           {children}
-          <Footer />
+          {lang === "en" && <Footer />}
         </AuthProvider>
       </body>
     </html>

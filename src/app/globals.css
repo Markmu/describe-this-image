@@ -489,3 +489,20 @@ button:disabled{cursor:not-allowed;}
   .site-mobile-menu nav { gap: 2px; }
   .site-mobile-menu nav a { font-size: 22px; }
 }
+
+.site-language { position:relative; align-self:center; font-size:14px; z-index:52; }
+.site-language summary { list-style:none; cursor:pointer; padding:12px 6px; white-space:nowrap; }
+.site-language summary::-webkit-details-marker { display:none; }
+.site-language>div { position:absolute; right:0; width:172px; max-height:65vh; overflow:auto; background:var(--paper-soft); border:1px solid currentColor; box-shadow:0 12px 24px #0001; }
+.site-language a { display:block; padding:10px 16px; }
+.site-language a:hover,.site-language [aria-current] { background:var(--paper-deep); }
+.local-header { justify-content:space-between; gap:12px; }
+.local-header .site-language { margin-left:auto; }
+.local-header .local-login { align-self:center; }
+.local-tools { display:flex; flex-wrap:wrap; gap:8px 20px; padding:18px var(--reading-margin); border-block:1px solid #0002; font-size:14px; }
+.local-tools a:hover,.local-tools [aria-current] { text-decoration:underline; text-underline-offset:4px; }
+.local-page :is(h1,h2,h3) { overflow-wrap:anywhere; letter-spacing:normal; }
+.local-page .desk-status { flex-wrap:wrap; }
+@media(max-width:1300px){.site-masthead:has(.site-language) .site-start{display:none}.site-masthead:has(.site-language) .site-navigation{gap:14px;padding:0 16px}}
+@media(max-width:960px){.site-masthead:has(.site-language) .site-account{display:none}.site-masthead:has(.site-language) .site-menu-trigger{display:flex;margin-left:auto;align-items:center;gap:8px}.site-masthead:has(.site-language) .site-navigation{display:none}.site-masthead:has(.site-language) .site-mobile-menu:not([hidden]){display:grid;position:absolute;inset:100% 0 auto;background:var(--paper);padding:20px}.site-mobile-menu nav{display:grid;gap:10px}}
+@media(max-width:600px){.local-header{flex-wrap:wrap;gap:4px}.local-header .local-login{width:100%;padding:4px 12px;text-align:right}.site-language>div{right:-10px}.site-masthead:not(.local-header) .site-language>div{right:-50px}.site-masthead:has(.site-language) .site-wordmark{gap:6px;padding-inline:12px;font-size:16px}}

@@ -1,6 +1,7 @@
+import { locales } from "./i18n/routes";
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-export const LANGUAGES = ["English", "Spanish", "French", "German", "Chinese", "Japanese", "Portuguese", "Italian"];
+export const LANGUAGES: string[] = Object.values(locales).map(locale => locale.output);
 export const OUTPUT_MODES = ["detailed", "short", "alt", "social"] as const;
 export type OutputMode = typeof OUTPUT_MODES[number];
 export type ImageTask = "prompt" | "ocr" | "qa";

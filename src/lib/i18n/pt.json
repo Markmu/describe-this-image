@@ -1,0 +1,70 @@
+{
+  "ui": {
+    "site": "Idioma do site",
+    "tools": "Ferramentas",
+    "login": "Entrar com Google",
+    "skip": "Ir ao conteúdo",
+    "privacy": "Privacidade",
+    "price": "Preços",
+    "output": "Idioma de saída",
+    "upload": "Arraste ou selecione uma imagem",
+    "remove": "Remover imagem",
+    "question": "Sua pergunta",
+    "generate": "Gerar descrição",
+    "prompt": "Gerar prompt",
+    "ocr": "Extrair texto",
+    "qa": "Perguntar",
+    "busy": "Processando…",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "credits": "Créditos",
+    "cost": "Por pedido",
+    "empty": "Saldo insuficiente",
+    "error": "Erro. Tente novamente.",
+    "invalid": "Confira o formato e o tamanho",
+    "blocked": "Imagem bloqueada por segurança",
+    "detailed": "Detalhes",
+    "short": "Legenda",
+    "alt": "Texto alternativo",
+    "social": "Redes sociais",
+    "example": "Exemplo",
+    "check": "O que conferir",
+    "offer": "Teste 3 imagens sem conta. Ganhe 50 créditos no primeiro acesso e uma imagem grátis por dia. A cota diária é renovada às 00:00 UTC e não acumula."
+  },
+  "titles": {
+    "home": "Gerador de descrições de imagens com IA",
+    "alt": "Gerador de texto alternativo",
+    "short": "Gerador de legendas para fotos",
+    "detailed": "Descrição detalhada de imagem",
+    "prompt": "Transformar imagem em prompt",
+    "ocr": "Extrair texto de imagem",
+    "qa": "Converse com uma imagem"
+  },
+  "content": {
+    "home": "Envie uma foto para obter uma descrição, uma legenda, um texto alternativo e um post para redes sociais em um só pedido.",
+    "alt": "Gere um texto alternativo para transmitir o conteúdo essencial da foto a quem não consegue vê-la.",
+    "short": "Escreva uma frase para sua galeria ou artigo com o tema da foto, a ação e o cenário.",
+    "detailed": "Descreva a cena do primeiro plano ao fundo, incluindo posições, texturas e mudanças na iluminação.",
+    "prompt": "Transforme o enquadramento, a perspectiva, as cores e a luz da referência em um prompt para gerar imagens.",
+    "ocr": "Extraia texto de capturas de tela, recibos e digitalizações no idioma original. Confira números e quebras de linha.",
+    "qa": "Pergunte sobre objetos e gráficos. Indique a área da imagem em cada pergunta. Cada resposta consome créditos."
+  },
+  "example": {
+    "home": "Um rio atravessa um vale arborizado.",
+    "alt": "Curva do rio em S entre duas encostas",
+    "short": "A curva do rio vista da encosta.",
+    "detailed": "As copas escondem parte da margem. Ao acompanhar a curva da água, vemos encostas sobrepostas dos dois lados.",
+    "prompt": "Paisagem vista do alto, rio sinuoso rumo às montanhas, textura da floresta, luz natural.",
+    "qa": "O que aparece dos dois lados do rio? Encostas cobertas de árvores.",
+    "ocr": "Tea 3.00 + Toast 4.50 = 7.50"
+  },
+  "tips": {
+    "home": "Compare a descrição com a legenda. Se faltar o assunto principal, acrescente-o e corte detalhes desnecessários do fundo.",
+    "alt": "Em geografia, destaque a forma do rio. Para trilhas, indique um ponto de referência. Deixe o atributo alt vazio em imagens decorativas.",
+    "short": "Confira local e data nas anotações. A cor das folhas não basta para identificar o mês.",
+    "detailed": "Percorra a cena da esquerda para a direita. Se as árvores escondem a margem, retire suposições sobre caminhos.",
+    "prompt": "Mantenha a perspectiva e troque a foto por aquarela. Compare a posição da curva nas duas versões.",
+    "ocr": "Confira cada item com o preço à direita. Verifique as casas decimais e compare a soma com o total.",
+    "qa": "Inclua os eixos e a legenda do gráfico. Se os rótulos estiverem ilegíveis, envie um recorte ampliado."
+  }
+}

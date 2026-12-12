@@ -1,0 +1,70 @@
+{
+  "ui": {
+    "site": "Langue du site",
+    "tools": "Outils",
+    "login": "Connexion Google",
+    "skip": "Aller au contenu",
+    "privacy": "Confidentialité",
+    "price": "Tarifs",
+    "output": "Langue de sortie",
+    "upload": "Déposez une image ou choisissez un fichier",
+    "remove": "Retirer l’image",
+    "question": "Votre question",
+    "generate": "Générer la description",
+    "prompt": "Créer un prompt",
+    "ocr": "Extraire le texte",
+    "qa": "Poser la question",
+    "busy": "Traitement…",
+    "copy": "Copier",
+    "copied": "Copié",
+    "credits": "Crédits",
+    "cost": "Par demande",
+    "empty": "Solde insuffisant",
+    "error": "Échec. Veuillez réessayer.",
+    "invalid": "Vérifiez le format et la taille",
+    "blocked": "Image bloquée par sécurité",
+    "detailed": "Détails",
+    "short": "Légende",
+    "alt": "Texte alternatif",
+    "social": "Réseaux sociaux",
+    "example": "Exemple",
+    "check": "Points à vérifier",
+    "offer": "Essayez 3 images sans compte. Recevez 50 crédits à la première connexion et une image gratuite par jour. Remise à zéro à 00:00 UTC, sans cumul."
+  },
+  "titles": {
+    "home": "Générateur de descriptions d’images par IA",
+    "alt": "Générateur de texte alternatif",
+    "short": "Générateur de légendes photo",
+    "detailed": "Description détaillée d’une image",
+    "prompt": "Transformer une image en prompt",
+    "ocr": "Extraire le texte d’une image",
+    "qa": "Poser une question sur une image"
+  },
+  "content": {
+    "home": "Importez une photo pour obtenir une description, une légende, un texte alternatif et une publication pour les réseaux sociaux en une seule demande.",
+    "alt": "Rédigez un texte alternatif pour transmettre aux lecteurs les informations essentielles d’une image sur votre site.",
+    "short": "Créez une légende courte pour une galerie ou un article en décrivant le sujet, son geste et le décor.",
+    "detailed": "Décrivez la scène du premier plan à l’arrière-plan en précisant la position des objets, les textures et la lumière.",
+    "prompt": "Transformez le cadrage, le point de vue, les couleurs et la lumière de votre référence en prompt pour créer une image.",
+    "ocr": "Extrayez le texte des captures, reçus et scans dans la langue d’origine. Vérifiez les chiffres et les sauts de ligne.",
+    "qa": "Interrogez une photo ou un graphique. Précisez la zone à examiner dans chaque question. Chaque réponse utilise des crédits."
+  },
+  "example": {
+    "home": "Une rivière traverse une vallée boisée.",
+    "alt": "Méandre en S entre deux versants",
+    "short": "La boucle de la rivière vue depuis la pente.",
+    "detailed": "Les arbres cachent une partie de la rive. Au fil de la courbe, plusieurs versants se dessinent de part et d’autre de l’eau.",
+    "prompt": "Paysage en plongée, rivière sinueuse vers les montagnes, texture fine de la forêt, lumière naturelle.",
+    "qa": "Que voit-on des deux côtés de la rivière ? Des versants couverts d’arbres.",
+    "ocr": "Tea 3.00 + Toast 4.50 = 7.50"
+  },
+  "tips": {
+    "home": "Comparez la description et la légende. Si le sujet principal manque, ajoutez-le et supprimez les détails superflus du décor.",
+    "alt": "En géographie, décrivez la forme du cours d’eau. Pour une randonnée, privilégiez un repère. Laissez l’attribut alt vide pour une image décorative.",
+    "short": "Vérifiez le lieu et la date dans vos notes. La couleur des feuilles ne suffit pas à déterminer le mois.",
+    "detailed": "Parcourez la scène de gauche à droite. Si les arbres cachent la rive, retirez toute hypothèse sur un sentier.",
+    "prompt": "Gardez le point de vue et remplacez la photo par une aquarelle. Comparez la position du méandre dans les deux versions.",
+    "ocr": "Associez chaque article au prix à droite. Vérifiez les décimales et comparez la somme au total.",
+    "qa": "Gardez les axes et la légende du graphique. Si les étiquettes sont illisibles, importez un agrandissement de la zone."
+  }
+}

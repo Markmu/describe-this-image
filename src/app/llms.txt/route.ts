@@ -8,7 +8,7 @@ export function GET() {
   const body = [
     `# ${SITE_NAME}`,
     "",
-    "> Describe This Image is an AI image describer that turns pictures into detailed descriptions, captions, alt text, and social media copy in eight languages.",
+    "> Describe This Image is an AI image describer that turns pictures into detailed descriptions, captions, alt text, and social media copy in 11 languages.",
     "",
     "## Pages",
     "",

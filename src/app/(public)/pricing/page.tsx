@@ -98,7 +98,7 @@ export default function PricingPage() {
     </section>
 
     <section className="page-section plan-image-examples" aria-labelledby="reading-examples-title">
-      <div><h2 id="reading-examples-title">One image.<br />Four readings.</h2><p>Portraits, places, products and charts. Every plan includes detailed image descriptions, short captions, alt text and social copy in eight languages.</p><Link href="/#describer" className="design-text-link">Explore the sample readings<ArrowUpRight size={17} aria-hidden="true" /></Link></div>
+      <div><h2 id="reading-examples-title">One image.<br />Four readings.</h2><p>Portraits, places, products and charts. Every plan includes detailed image descriptions, short captions, alt text and social copy in 11 languages.</p><Link href="/#describer" className="design-text-link">Explore the sample readings<ArrowUpRight size={17} aria-hidden="true" /></Link></div>
       <div className="plan-image-strip">{SAMPLE_IMAGES.map(image => <figure key={image.id}>
         <Image src={image.fullUrl} alt={image.outputs.alt}
           width={image.width} height={image.height}

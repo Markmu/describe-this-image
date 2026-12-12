@@ -1,0 +1,70 @@
+{
+  "ui": {
+    "site": "Seitensprache",
+    "tools": "Werkzeuge",
+    "login": "Mit Google anmelden",
+    "skip": "Zum Inhalt",
+    "privacy": "Datenschutz",
+    "price": "Preise",
+    "output": "Ausgabesprache",
+    "upload": "Bild ablegen oder auswählen",
+    "remove": "Bild entfernen",
+    "question": "Deine Frage",
+    "generate": "Beschreibung erstellen",
+    "prompt": "Prompt erstellen",
+    "ocr": "Text auslesen",
+    "qa": "Frage stellen",
+    "busy": "Verarbeitung…",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "credits": "Guthaben",
+    "cost": "Pro Anfrage",
+    "empty": "Zu wenig Guthaben",
+    "error": "Fehler. Bitte erneut versuchen.",
+    "invalid": "Format und Größe prüfen",
+    "blocked": "Bild aus Sicherheitsgründen abgelehnt",
+    "detailed": "Details",
+    "short": "Bildunterschrift",
+    "alt": "Alternativtext",
+    "social": "Social Media",
+    "example": "Beispiel",
+    "check": "Prüftipp",
+    "offer": "3 Bilder ohne Konto. 50 Credits bei der ersten Anmeldung und täglich ein Gratisbild. Tageskontingent ab 00:00 UTC, ohne Übertrag."
+  },
+  "titles": {
+    "home": "KI-Bildbeschreibung erstellen",
+    "alt": "Alt-Text-Generator",
+    "short": "Bildunterschriften erstellen",
+    "detailed": "Detaillierte Bildbeschreibung",
+    "prompt": "Bild in Prompt umwandeln",
+    "ocr": "Text aus Bild extrahieren",
+    "qa": "Fragen zum Bild stellen"
+  },
+  "content": {
+    "home": "Lade ein Foto hoch und erhalte eine Beschreibung, eine Bildunterschrift, einen Alt-Text und einen Social-Media-Beitrag in einem Durchgang.",
+    "alt": "Erstelle einen Alt-Text für deine Website. Welche Information fehlt, wenn das Bild nicht zu sehen ist?",
+    "short": "Verfasse einen kurzen Satz für deine Galerie oder deinen Artikel mit Motiv, Handlung und Umgebung.",
+    "detailed": "Beschreibe die Szene vom Vordergrund bis zum Horizont mit Positionen, Oberflächen und Lichtverhältnissen.",
+    "prompt": "Verwandle Bildaufbau, Blickwinkel, Farben und Licht eines Referenzbildes in einen Prompt für die Bilderstellung.",
+    "ocr": "Lies Text aus Screenshots, Belegen und Scans in der Originalsprache aus. Prüfe Zahlen und Zeilenumbrüche.",
+    "qa": "Frage nach Objekten oder Diagrammen. Gib in jeder Frage den Bildbereich an. Jede Antwort kostet Credits."
+  },
+  "example": {
+    "home": "Ein Fluss schlängelt sich durch ein bewaldetes Tal.",
+    "alt": "S-förmiger Flusslauf zwischen zwei Hängen",
+    "short": "Blick vom Hang auf die Flussschleife.",
+    "detailed": "Vorne verdecken Baumkronen einen Teil des Ufers. Hinter der Flussbiegung staffeln sich die Hänge auf beiden Seiten.",
+    "prompt": "Landschaftsfoto aus der Höhe, gewundener Fluss zu fernen Bergen, feine Waldstrukturen, Tageslicht.",
+    "qa": "Was liegt beiderseits des Flusses? Zu sehen sind bewaldete Hänge.",
+    "ocr": "Tea 3.00 + Toast 4.50 = 7.50"
+  },
+  "tips": {
+    "home": "Vergleiche die Beschreibung mit der Bildunterschrift. Ergänze das Hauptmotiv, falls es fehlt, und streiche unwichtige Details aus dem Hintergrund.",
+    "alt": "Im Geografieunterricht zählt die Form des Flusses, beim Wandern ein Orientierungspunkt. Lass das alt-Attribut bei reiner Dekoration leer.",
+    "short": "Prüfe Ort und Datum in deinen Aufzeichnungen. Die Blattfarbe allein verrät den Monat nicht.",
+    "detailed": "Prüfe das Bild von links nach rechts. Verdecken Bäume das Ufer, streiche Vermutungen über einen Weg am Wasser.",
+    "prompt": "Behalte den Blickwinkel bei und ersetze das Foto durch ein Aquarell. Vergleiche die Lage der Flussbiegung in beiden Bildern.",
+    "ocr": "Ordne jedem Artikel rechts den Preis zu. Prüfe die Dezimalstellen und vergleiche die Summe mit dem Gesamtbetrag.",
+    "qa": "Lass Achsen und Legende im Bild. Sind die Beschriftungen unleserlich, lade einen größeren Ausschnitt der Stelle hoch."
+  }
+}

@@ -4,16 +4,10 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Check, ChevronDown, Languages } from "lucide-react";
 import { LANGUAGES } from "@/lib/image-input";
 
-const names: Record<string, { native: string; code: string }> = {
-  English: { native: "English", code: "en" },
-  Spanish: { native: "Español", code: "es" },
-  French: { native: "Français", code: "fr" },
-  German: { native: "Deutsch", code: "de" },
-  Chinese: { native: "中文", code: "zh" },
-  Japanese: { native: "日本語", code: "ja" },
-  Portuguese: { native: "Português", code: "pt" },
-  Italian: { native: "Italiano", code: "it" },
-};
+import { locales } from "@/lib/i18n/routes";
+
+const names = Object.fromEntries(Object.values(locales).map(({output, name, tag}) =>
+  [output, {native: name, code: tag}]));
 
 export function LanguageSelect({ id, value, onChange, disabled = false, align = "end" }: {
   id: string;

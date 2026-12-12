@@ -1,3 +1,4 @@
+import { languageUrls } from "./i18n/routes";
 import type { Metadata } from "next";
 import { PRO_MONTH_PRICE, PRO_YEAR_PRICE, STARTER_PRICE } from "@/lib/plans";
 
@@ -8,7 +9,7 @@ export const SITE_ORIGIN = "https://describethisimage.com";
 export const publicPages = {
   "/": {
     title: "Free AI Image Describer",
-    description: "Generate detailed descriptions, captions, alt text and social copy in eight languages with our AI image describer. Try three images free without an account.",
+    description: "Generate detailed descriptions, captions, alt text and social copy in 11 languages with our AI image describer. Try three images free without an account.",
     llmsSummary: "Upload a picture or load a public image URL to generate four formats, with a three-image trial without an account.",
     lastModified: "2026-12-12",
   },
@@ -110,18 +111,21 @@ export function publicPageUrl(path: string): string {
 }
 
 export function publicPageMetadata(path: keyof typeof publicPages): Metadata {
-  const { title, description } = publicPages[path];
+  return pageMetadata(path, publicPages[path], path, "en_US");
+}
+
+export function pageMetadata(path: string, { title, description }: { title: string; description: string }, base: string, locale: string): Metadata {
   const pageTitle = `${title} | ${SITE_NAME}`;
   const url = publicPageUrl(path);
 
   return {
     title: { absolute: pageTitle },
     description,
-    alternates: { canonical: url },
+    alternates: { canonical: url, languages: languageUrls(base, SITE_ORIGIN) },
     openGraph: {
       type: "website",
       siteName: SITE_NAME,
-      locale: "en_US",
+      locale,
       title: pageTitle,
       description,
       url,

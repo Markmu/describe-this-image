@@ -1,0 +1,70 @@
+{
+  "ui": {
+    "site": "Lingua del sito",
+    "tools": "Strumenti",
+    "login": "Accedi con Google",
+    "skip": "Vai al contenuto",
+    "privacy": "Privacy",
+    "price": "Prezzi",
+    "output": "Lingua di uscita",
+    "upload": "Trascina o scegli una foto",
+    "remove": "Rimuovi foto",
+    "question": "La tua domanda",
+    "generate": "Genera descrizione",
+    "prompt": "Crea prompt",
+    "ocr": "Estrai testo",
+    "qa": "Chiedi",
+    "busy": "Elaborazione…",
+    "copy": "Copia",
+    "copied": "Copiato",
+    "credits": "Crediti",
+    "cost": "Per richiesta",
+    "empty": "Crediti insufficienti",
+    "error": "Errore. Riprova.",
+    "invalid": "Controlla formato e dimensioni",
+    "blocked": "Immagine bloccata per sicurezza",
+    "detailed": "Dettagli",
+    "short": "Didascalia",
+    "alt": "Testo alternativo",
+    "social": "Post social",
+    "example": "Esempio",
+    "check": "Cosa verificare",
+    "offer": "Prova 3 immagini senza account. Al primo accesso ricevi 50 crediti e ogni giorno hai un’immagine gratis. Si rinnova alle 00:00 UTC senza accumulo."
+  },
+  "titles": {
+    "home": "Generatore di descrizioni di immagini con IA",
+    "alt": "Generatore di testo alternativo",
+    "short": "Generatore di didascalie per foto",
+    "detailed": "Descrizione dettagliata di una foto",
+    "prompt": "Da immagine a prompt",
+    "ocr": "Estrarre testo da un’immagine",
+    "qa": "Fai domande su una foto"
+  },
+  "content": {
+    "home": "Carica una foto per ottenere una descrizione, una didascalia, un testo alternativo e un post social in una sola richiesta.",
+    "alt": "Crea un testo alternativo che comunichi le informazioni essenziali a chi non può vedere la foto sul sito.",
+    "short": "Scrivi una breve didascalia per una galleria o un articolo indicando soggetto, azione e ambiente.",
+    "detailed": "Descrivi la scena dal primo piano allo sfondo, indicando posizioni, superfici e variazioni della luce.",
+    "prompt": "Trasforma inquadratura, prospettiva, colori e luce della foto di riferimento in un prompt per generare immagini.",
+    "ocr": "Estrai il testo da schermate, ricevute e scansioni nella lingua originale. Verifica numeri e interruzioni di riga.",
+    "qa": "Fai domande su oggetti e grafici. Indica la zona da esaminare in ogni domanda. Ogni risposta consuma crediti."
+  },
+  "example": {
+    "home": "Un fiume attraversa una valle boscosa.",
+    "alt": "Ansa a forma di S fra due pendii",
+    "short": "Il meandro visto dal pendio.",
+    "detailed": "Le chiome nascondono parte della riva. Seguendo la curva del fiume si vedono i pendii sovrapporsi sulle due sponde.",
+    "prompt": "Paesaggio dall’alto, fiume sinuoso verso le montagne, trama del bosco, luce naturale.",
+    "qa": "Che cosa si vede ai lati del fiume? Pendii coperti di alberi.",
+    "ocr": "Tea 3.00 + Toast 4.50 = 7.50"
+  },
+  "tips": {
+    "home": "Confronta la descrizione e la didascalia. Se manca il soggetto, aggiungilo e taglia i dettagli superflui dello sfondo.",
+    "alt": "Per la geografia conta la forma del fiume, per un sentiero un punto di riferimento. Lascia vuoto l’attributo alt per immagini decorative.",
+    "short": "Controlla luogo e data nei tuoi appunti. Il colore delle foglie non basta a identificare il mese.",
+    "detailed": "Controlla la foto da sinistra a destra. Se gli alberi nascondono la riva, elimina le ipotesi su eventuali sentieri.",
+    "prompt": "Mantieni la prospettiva e passa dalla foto all’acquerello. Confronta la posizione dell’ansa nelle due versioni.",
+    "ocr": "Abbina ogni voce al prezzo a destra. Verifica i decimali e confronta la somma con il totale.",
+    "qa": "Includi assi e legenda del grafico. Se le etichette sono illeggibili, carica un ingrandimento della zona."
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "ui": {
+    "site": "Idioma del sitio",
+    "tools": "Herramientas",
+    "login": "Acceder con Google",
+    "skip": "Ir al contenido",
+    "privacy": "Privacidad",
+    "price": "Precios",
+    "output": "Idioma de salida",
+    "upload": "Arrastra una imagen o elige un archivo",
+    "remove": "Quitar imagen",
+    "question": "Tu pregunta",
+    "generate": "Generar descripción",
+    "prompt": "Crear prompt",
+    "ocr": "Extraer texto",
+    "qa": "Preguntar",
+    "busy": "Procesando…",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "credits": "Créditos",
+    "cost": "Por solicitud",
+    "empty": "Saldo insuficiente",
+    "error": "Error. Inténtalo de nuevo.",
+    "invalid": "Comprueba formato y tamaño",
+    "blocked": "Imagen bloqueada por seguridad",
+    "detailed": "Detalles",
+    "short": "Pie de foto",
+    "alt": "Texto alternativo",
+    "social": "Redes sociales",
+    "example": "Ejemplo",
+    "check": "Qué revisar",
+    "offer": "Prueba 3 imágenes sin cuenta. Recibe 50 créditos al iniciar sesión por primera vez y una imagen gratis al día. Se renueva a las 00:00 UTC y no se acumula."
+  },
+  "titles": {
+    "home": "Generador de descripciones de imágenes con IA",
+    "alt": "Generador de texto alternativo",
+    "short": "Generador de pies de foto",
+    "detailed": "Descripción detallada de imágenes",
+    "prompt": "Convertir imagen en prompt",
+    "ocr": "Extraer texto de una imagen",
+    "qa": "Chat con imágenes"
+  },
+  "content": {
+    "home": "Sube una foto para obtener una descripción, un pie de foto, texto alternativo y una publicación para redes. Cambia de formato sin gastar más créditos.",
+    "alt": "Genera texto alternativo para tu web. Explica qué información perdería quien no pudiera ver la foto.",
+    "short": "Escribe una frase para tu galería o artículo que identifique al protagonista, la acción y el entorno.",
+    "detailed": "Describe la escena desde el primer plano hasta el fondo, con la posición de los objetos, las texturas y la luz.",
+    "prompt": "Convierte el encuadre, el punto de vista, los colores y la luz de una referencia en un prompt para generar imágenes.",
+    "ocr": "Extrae texto de capturas, recibos y documentos escaneados en su idioma original. Revisa los números y los saltos de línea.",
+    "qa": "Pregunta por objetos, gráficos o detalles de la foto. Indica la zona en cada pregunta. Cada respuesta consume créditos."
+  },
+  "example": {
+    "home": "Un río atraviesa un valle boscoso.",
+    "alt": "Río en forma de S entre dos laderas",
+    "short": "Vista del meandro desde la ladera.",
+    "detailed": "Las copas de los árboles ocultan parte de la orilla. Al seguir la curva del agua se distinguen varias laderas superpuestas.",
+    "prompt": "Paisaje desde lo alto, río sinuoso hacia las montañas, textura del bosque, luz natural.",
+    "qa": "¿Qué hay a ambos lados del río? Se ven laderas cubiertas de árboles.",
+    "ocr": "Tea 3.00 + Toast 4.50 = 7.50"
+  },
+  "tips": {
+    "home": "Compara la descripción con el pie de foto. Si falta el protagonista, añádelo y recorta los detalles secundarios del fondo.",
+    "alt": "En una clase de geografía importa la forma del río. En una ruta interesa un punto de referencia. Para imágenes decorativas deja el atributo alt vacío.",
+    "short": "Confirma el lugar y la fecha en tus notas. El color de las hojas no basta para identificar el mes.",
+    "detailed": "Recorre la imagen de izquierda a derecha. Si los árboles ocultan la orilla, elimina las suposiciones sobre posibles senderos.",
+    "prompt": "Mantén el punto de vista y cambia la fotografía por acuarela. Compara la posición de la curva del río en ambas versiones.",
+    "ocr": "Empareja cada artículo con el precio de la derecha. Revisa los decimales y compara la suma con el total.",
+    "qa": "Incluye los ejes y la leyenda del gráfico. Si las etiquetas son difíciles de leer, sube un recorte de esa zona."
+  }
+}
