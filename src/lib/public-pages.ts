@@ -62,15 +62,15 @@ export const publicPages = {
   },
   "/chat-with-image": {
     title: "Chat with Image",
-    description: "Upload a picture and ask a question about a detail, object or label. Compare the answer with the image and copy it for your notes.",
+    description: "Use Chat with Image to identify objects, compare chart labels and spot details in photos or screenshots. Ask a question and check the answer against your image.",
     llmsSummary: "Upload a picture and ask a question about a detail, object or label.",
-    lastModified: "2026-12-12",
+    lastModified: "2026-12-13",
   },
   "/blog": {
     title: "Image Description Blog",
-    description: "Explore practical guides to writing product alt text, describing pictures for PTE practice and turning reference images into prompts.",
-    llmsSummary: "Explore practical guides to writing product alt text, describing pictures for PTE practice and turning reference images into prompts..",
-    lastModified: "2026-12-12",
+    description: "Explore image description guides for Shopify and Etsy, compare alt text with captions, and practice describing charts with worked examples.",
+    llmsSummary: "Explore practical guides to writing product alt text, describing pictures for PTE practice and turning reference images into prompts.",
+    lastModified: "2026-12-13",
   },
   "/terms": {
     title: "Terms of Service",

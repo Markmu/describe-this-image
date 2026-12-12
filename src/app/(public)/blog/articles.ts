@@ -3,6 +3,7 @@ type Article = {
   sample?: "product" | "landscape";
   title: string;
   description: string;
+  summary: string;
   tool: string;
   action: string;
   sections: { heading: string; body: string; example?: string }[];
@@ -14,6 +15,7 @@ export const articles: Article[] = [
     sample: "product",
     title: "How to write alt text for a Shopify product gallery",
     description: "Follow a watch listing from the main photo to a strap detail. Give each view a job and catch claims the camera cannot prove.",
+    summary: "What changes when a shopper flips a watch over? Follow a Shopify gallery from the dial to the case back and strap, writing a different line of alt text for each view. Check each line against the selected variant to catch a mismatched color or a claim about materials.",
     tool: "/alt-text-generator",
     action: "Draft product alt text",
     sections: [
@@ -37,6 +39,7 @@ export const articles: Article[] = [
     slug: "etsy-listing-photo-descriptions",
     title: "Etsy photo descriptions for a handmade listing",
     description: "Turn three photos of a handmade mug into a buyer’s guide to shape, scale and variation. Separate visible details from seller measurements.",
+    summary: "A handmade mug can look like a different piece from one angle to the next. Use three listing photos to show the shape of the rim, give buyers a sense of scale and explain variation across a set. Learn where to put measurements that come from your own records.",
     tool: "/describe-this-image-in-detail",
     action: "Describe a listing photo",
     sections: [
@@ -60,6 +63,7 @@ export const articles: Article[] = [
     slug: "pte-describe-image-practice",
     title: "PTE Describe Image practice with a bar chart",
     description: "Practice a spoken comparison with a sample chart, a model response and a second exercise that changes the order of the bars.",
+    summary: "Give yourself one chart and one comparison to explain aloud. Read the units, record your own version of the model response and try a second take after changing one bar. The change tests whether your words follow the data or a memorized script.",
     tool: "/describe-this-image-in-detail",
     action: "Practice with your own chart",
     sections: [
@@ -84,6 +88,7 @@ export const articles: Article[] = [
     sample: "landscape",
     title: "Image to prompt examples using one river photo",
     description: "Reconstruct a landscape through framing, light and texture. Compare two prompts that keep the river in place while changing the medium.",
+    summary: "Trace a river through the frame before you choose the words for the landscape. Two prompts show how the same bend in the water can anchor different visual styles. Compare your result with the reference and decide which detail to correct first.",
     tool: "/image-to-prompt",
     action: "Turn a photo into a prompt",
     sections: [
@@ -107,6 +112,7 @@ export const articles: Article[] = [
     slug: "alt-text-vs-caption",
     title: "Alt text vs. captions for the same photograph",
     description: "Edit a market photo for a news story and a repair guide. Decide which details belong in alt text and which belong beneath the picture.",
+    summary: "A market photograph appears in a news story and then in a sewing lesson. See how the change of audience affects which details a reader needs from the image and which facts belong in the caption. Read the two lines together to catch repetition.",
     tool: "/image-caption-generator",
     action: "Draft an image caption",
     sections: [
@@ -130,6 +136,7 @@ export const articles: Article[] = [
     slug: "extract-text-from-receipts",
     title: "How to check OCR text against a receipt",
     description: "Find decimal errors, missing discounts and ambiguous dates in a receipt transcription before moving the figures into a spreadsheet.",
+    summary: "A missing decimal point can turn a small purchase into the largest item on an expense report. Work through a receipt line by line, account for discounts and compare the sum with the printed total. Keep the original text beside any corrections so you can trace a discrepancy.",
     tool: "/extract-text-from-image",
     action: "Extract text from an image",
     sections: [
@@ -152,6 +159,7 @@ export const articles: Article[] = [
     slug: "batch-image-descriptions-csv",
     title: "Review a batch of image descriptions in CSV",
     description: "Match exported descriptions to the right photos, catch swapped variants and carry corrections through a second batch without losing edits.",
+    summary: "Two product variants can end up with each other’s descriptions even when both sentences sound plausible. Compare neighboring rows against the photos and mark the ones that need another pass. Use filenames and language to merge the replacements while preserving edits to the rest of the batch.",
     tool: "/image-description-generator",
     action: "Open the batch image describer",
     sections: [
@@ -175,6 +183,7 @@ export const articles: Article[] = [
     slug: "questions-to-ask-about-an-image",
     title: "Questions to ask about an image before writing a caption",
     description: "Use a bicycle photo to practice questions about position, visible text and uncertainty. Turn the answers into a caption you can verify.",
+    summary: "A bicycle in a photograph gives you a subject, but how much can you say about its owner? Try a sequence of questions about location, readable signs and missing evidence. Finish by cropping the photograph and testing which parts of your caption the reader can verify.",
     tool: "/chat-with-image",
     action: "Ask a question about an image",
     sections: [
