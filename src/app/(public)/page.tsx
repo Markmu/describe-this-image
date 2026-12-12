@@ -13,7 +13,7 @@ const example = SAMPLE_IMAGES.find(image => image.id === "landscape")!;
 
 const questions=[
   ["What can I upload?","JPEG, PNG, WebP or GIF images up to 10 MB and 40 megapixels. GIF descriptions use the first frame. You can also load a public HTTPS image link when its host allows browser access."],
-  ["Can I try it for free?",`Yes. Describe one image without an account. Sign in with Google for ${ACCOUNT_WELCOME_CREDITS} welcome credits per account, enough for two images. Each image description uses ${CREDITS_PER_IMAGE} credits and returns four formats. Welcome credits never expire. Signed-in users get one free image per day, subject to capacity. Daily credits reset at 00:00 UTC and are used first. Sample previews do not use credits.`],
+  ["Can I try it for free?",`Yes. Describe three images without an account. Sign in with Google for ${ACCOUNT_WELCOME_CREDITS} welcome credits per account, enough for five images. Each image description uses ${CREDITS_PER_IMAGE} credits and returns four formats. Welcome credits never expire. Signed-in users get one free image per day, subject to capacity. Daily credits reset at 00:00 UTC and are used first. Sample previews do not use credits.`],
   ["Where are the examples?","The sample photos in the tool have four prepared outputs. Select a sample and switch between Detailed, Caption, Alt text and Social to compare the writing. The landscape example on this page puts all four side by side."],
   ["What happens to my image?","Previews stay in your browser until you generate. Generation uploads the image to temporary private storage. SeeAPI checks it for content safety, and Google Gemini describes images that pass the check. The service saves generated text as description history. See the privacy notice for retention periods."],
   ["Which languages?","English, Spanish, French, German, Chinese, Japanese, Portuguese and Italian. Choose the language before generating. Sample text is in English."],
@@ -63,16 +63,16 @@ return <main id="main-content" className="editorial-home">
         </div>
       </div>
       <div className="description-topic">
-        <h3>What the free image includes</h3>
+        <h3>What the free trial includes</h3>
         <div>
-          <p>The guest allowance covers one image and produces alt text, a short caption, a detailed description, and social copy. You can switch among those outputs without submitting the image again. The built-in examples are available for comparison without using your image allowance.</p>
+          <p>The guest allowance covers three images. Each description includes alt text, a short caption, a detailed description, and social copy. You can switch among those outputs without submitting the image again. The built-in examples are available for comparison without using your image allowance.</p>
           <p>A Google account sign-in includes {ACCOUNT_WELCOME_CREDITS} welcome credits per account and one free image per day. Each completed image description uses {CREDITS_PER_IMAGE} credits. When you need to prepare a set of images, the <Link href="/image-description-generator">batch AI image description generator</Link> offers a queue and CSV export with Pro.</p>
         </div>
       </div>
     </section>
   </div>
   <section className="reading-plans" aria-labelledby="plans-title">
-    <div className="plan-paper"><h2 id="plans-title" data-enter>A little.<br/>Or a lot.</h2><p data-enter>Start with one image.<br/>Make room for the next thousand.</p><Link href="/pricing" data-enter className="design-text-link">Compare every plan <ArrowUpRight size={22}/></Link></div>
+    <div className="plan-paper"><h2 id="plans-title" data-enter>A little.<br/>Or a lot.</h2><p data-enter>Start with three free images.<br/>Make room for the next thousand.</p><Link href="/pricing" data-enter className="design-text-link">Compare every plan <ArrowUpRight size={22}/></Link></div>
     <div className="plan-ink" data-enter>
       <div className="plan-annual"><p className="plan-price" data-enter>{PRO_YEAR_PRICE}<span>/ year</span></p><p>Pro Annual · {PRO_YEAR_MONTHLY_IMAGES} image descriptions each month.<br/>{PRO_YEAR_MONTHLY_CREDITS.toLocaleString("en-US")} credits/month. Batch processing. CSV export.</p><Link href="/pricing" className="design-button">Explore Pro <ArrowUpRight size={20}/></Link></div>
       <div className="plan-alternatives" data-enter><p><strong>Just getting started?</strong><br/>{STARTER_IMAGES} image descriptions · {STARTER_CREDITS.toLocaleString("en-US")} credits. {STARTER_PRICE} once. No expiry.</p><p><strong>Prefer monthly?</strong><br/>Pro at {PRO_MONTH_PRICE} per month.<br/>{PRO_MONTH_IMAGES} image descriptions · {PRO_MONTH_CREDITS.toLocaleString("en-US")} credits.</p></div>

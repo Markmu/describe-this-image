@@ -149,7 +149,7 @@ export function DescriberTool({
   const showPreviewError = () => setError("The image preview could not be loaded. Choose another image.");
 
   return <section id="describer" aria-label="Image description workspace" className="reading-desk">
-    <div className="desk-status"><p>{typeof usage?.remaining==="number" ? usage.remaining+" credits · "+Math.floor(usage.remaining/CREDITS_PER_IMAGE)+" image descriptions available" : "One image to begin. No login needed."}</p><span>{ACCOUNT_WELCOME_CREDITS} welcome credits with Google · 1 free image daily, subject to capacity · resets at 00:00 UTC</span></div>
+    <div className="desk-status"><p>{typeof usage?.remaining==="number" ? usage.remaining+" credits · "+Math.floor(usage.remaining/CREDITS_PER_IMAGE)+" image descriptions available" : "Three images to begin. No login needed."}</p><span>{ACCOUNT_WELCOME_CREDITS} welcome credits with Google · 1 free image daily, subject to capacity · resets at 00:00 UTC</span></div>
     <div className="desk-grid">
       <div className="desk-source">
         <label className={"desk-upload"+(dragging?" is-dragging":"")} onDragOver={event=>{event.preventDefault();if(!busy)setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={event=>{event.preventDefault();setDragging(false);const file=event.dataTransfer.files[0];if(file)void loadFile(file);}}>

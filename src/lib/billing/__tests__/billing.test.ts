@@ -113,11 +113,11 @@ if(database) {
 after(async()=>{if(database) await getBillingPool().end();});
 test("persistent billing and usage integration",{skip:!database},async t=>{
   const pool=getBillingPool();
-  await t.test("guest concurrency permits one call; failed usage refunds once",async()=>{
+  await t.test("guest concurrency permits three calls; failed usage refunds once",async()=>{
     const guestId=randomUUID();const guestSource=randomUUID().replaceAll("-","").repeat(2);
     const results=await Promise.allSettled(Array.from({length:6},()=>reserveUsage({guestId,guestSource,requestId:randomUUID(),batch:false})));
     const successful=results.filter(result=>result.status==="fulfilled");
-    assert.equal(successful.length,1);
+    assert.equal(successful.length,3);
     const reservation=successful[0].value;
     assert.equal((await getUsageStatus({guestId,guestSource})).remaining,0);
     await refundUsage(reservation.reservationId);await refundUsage(reservation.reservationId);
@@ -126,18 +126,34 @@ test("persistent billing and usage integration",{skip:!database},async t=>{
     await completeUsage(next.reservationId);
     await assert.rejects(refundUsage(next.reservationId),{code:"USAGE_ALREADY_SETTLED"});
   });
+  await t.test("existing welcome grants receive the difference once after prior spending", async () => {
+    const userId = "test:" + randomUUID();
+    const ownerId = "user:" + userId;
+    const id = "welcome:" + ownerId;
+    await transaction(async db => {
+      await grantCredits(db, { id, ownerId, kind: "welcome", amount: 20, startsAt: new Date() });
+      await db.query("UPDATE credit_grants SET remaining=10 WHERE id=$1", [id]);
+    });
+    const statuses = await Promise.all([getUsageStatus({ userId }), getUsageStatus({ userId })]);
+    for (const status of statuses) {
+      assert.equal(status.dailyRemaining, 10);
+      assert.equal(status.remaining, 50);
+    }
+    const grants = await pool.query("SELECT delta FROM credit_ledger WHERE grant_id=$1 ORDER BY id", [id]);
+    assert.deepEqual(grants.rows.map(row => row.delta), [20, 30]);
+  });
   await t.test("daily image precedes welcome credits and refunds stay in the original UTC day", async () => {
     const userId = "test:" + randomUUID();
     const ownerId = "user:" + userId;
     const input = { userId, requestId: randomUUID(), batch: false };
     const initial = await getUsageStatus({ userId });
-    assert.equal(initial.remaining, 30);
-    assert.equal(initial.freeAllowance, 30);
+    assert.equal(initial.remaining, 60);
+    assert.equal(initial.freeAllowance, 60);
     assert.match(initial.resetsAt!, /T00:00:00.000Z$/);
     const first = await reserveUsage(input);
     await assert.rejects(reserveUsage(input), { code: "REQUEST_ALREADY_USED" });
     await assert.rejects(reserveUsage({ ...input, requestId: randomUUID(), batch: true }), { code: "PRO_REQUIRED" });
-    assert.equal(first.remaining, 20);
+    assert.equal(first.remaining, 50);
     assert.equal((await getUsageStatus({ userId })).dailyRemaining, 0);
     await refundUsage(first.reservationId);
     await refundUsage(first.reservationId);
@@ -146,7 +162,7 @@ test("persistent billing and usage integration",{skip:!database},async t=>{
     await pool.query(`UPDATE credit_grants SET starts_at=starts_at-interval '1 day',
       expires_at=expires_at-interval '1 day' WHERE owner_id=$1 AND kind='daily'`, [ownerId]);
     await refundUsage(second.reservationId);
-    assert.equal((await getUsageStatus({ userId })).remaining, 20);
+    assert.equal((await getUsageStatus({ userId })).remaining, 50);
   });
   await t.test("yesterday's unused grant expires and concurrent reads mint one UTC grant", async () => {
     const userId = "test:" + randomUUID();
@@ -159,7 +175,7 @@ test("persistent billing and usage integration",{skip:!database},async t=>{
     }));
     const statuses = await Promise.all([getUsageStatus({ userId }), getUsageStatus({ userId })]);
     for (const status of statuses) {
-      assert.equal(status.remaining, 30);
+      assert.equal(status.remaining, 60);
       assert.equal(status.dailyRemaining, 10);
       assert.equal(status.resetsAt, new Date(clock.midnight.getTime() + 86400000).toISOString());
     }
@@ -171,12 +187,12 @@ test("persistent billing and usage integration",{skip:!database},async t=>{
       const userId = "test:" + randomUUID();
       const status = await getUsageStatus({ userId });
       assert.equal(status.dailyRemaining, 0);
-      assert.equal(status.remaining, 20);
+      assert.equal(status.remaining, 50);
       const usage = await reserveUsage({ userId, requestId: randomUUID(), batch: false });
-      assert.equal(usage.remaining, 10);
+      assert.equal(usage.remaining, 40);
       await refundUsage(usage.reservationId);
       const guest = await getUsageStatus({ guestId: randomUUID(), guestSource: randomUUID().replaceAll("-", "").repeat(2) });
-      assert.equal(guest.remaining, 10);
+      assert.equal(guest.remaining, 30);
       assert.equal(guest.resetsAt, null);
     } finally {
       if (previous === undefined) delete process.env.DAILY_FREE_IMAGE_LIMIT;
@@ -185,9 +201,9 @@ test("persistent billing and usage integration",{skip:!database},async t=>{
   });
   await t.test("concurrent account requests cannot exceed daily plus welcome credits",async()=>{
     const userId="test:"+randomUUID();
-    const results=await Promise.allSettled(Array.from({length:6},()=>reserveUsage({userId,requestId:randomUUID(),batch:false})));
+    const results=await Promise.allSettled(Array.from({length:8},()=>reserveUsage({userId,requestId:randomUUID(),batch:false})));
     const successful=results.filter(result=>result.status==="fulfilled");
-    assert.equal(successful.length,3);
+    assert.equal(successful.length,6);
     assert.equal((await getUsageStatus({userId})).freeRemaining,0);
     await refundUsage(successful[0].value.reservationId);
     await refundUsage(successful[0].value.reservationId);
@@ -200,8 +216,8 @@ test("persistent billing and usage integration",{skip:!database},async t=>{
       await grantCredits(db,{id:"paid:"+randomUUID(),ownerId,kind:"purchase",amount:5,startsAt:new Date(Date.now()-7200000)});
     });
     const initial=await getUsageStatus({userId});
-    assert.equal(initial.freeRemaining,30);assert.equal(initial.paidRemaining,5);
-    for(let n=0;n<3;n++){
+    assert.equal(initial.freeRemaining,60);assert.equal(initial.paidRemaining,5);
+    for(let n=0;n<6;n++){
       const reservation=await reserveUsage({userId,requestId:randomUUID(),batch:false});
       await completeUsage(reservation.reservationId);
     }
@@ -345,13 +361,13 @@ test("persistent billing and usage integration",{skip:!database},async t=>{
       const first=await reserveUsage({userId:f.userId,requestId:randomUUID(),batch:true});
       const second=await reserveUsage({userId:f.userId,requestId:randomUUID(),batch:true});
       await completeUsage(first.reservationId);await completeUsage(second.reservationId);
-      const third=await reserveUsage({userId:f.userId,requestId:randomUUID(),batch:true,units:3});
+      const third=await reserveUsage({userId:f.userId,requestId:randomUUID(),batch:true,units:6});
       assert.equal(third.remaining,3980);
       const {rows:[allocation]}=await pool.query('SELECT sum(amount)::int AS amount FROM usage_allocations WHERE reservation_id=$1',[third.reservationId]);
-      assert.equal(allocation.amount,30);
+      assert.equal(allocation.amount,60);
       await refundUsage(third.reservationId);await refundUsage(third.reservationId);
-      assert.equal((await getUsageStatus({userId:f.userId})).remaining,4010);
-      const lastWelcome=await reserveUsage({userId:f.userId,requestId:randomUUID(),batch:false});
+      assert.equal((await getUsageStatus({userId:f.userId})).remaining,4040);
+      const lastWelcome=await reserveUsage({userId:f.userId,requestId:randomUUID(),batch:true,units:4});
       await completeUsage(lastWelcome.reservationId);
       await pool.query('UPDATE credit_grants SET remaining=9 WHERE payment_id=$1',[f.payment.id]);
       await assert.rejects(reserveUsage({userId:f.userId,requestId:randomUUID(),batch:false}),{code:'QUOTA_EXCEEDED'});
@@ -370,14 +386,14 @@ test("persistent billing and usage integration",{skip:!database},async t=>{
     await transaction(db=>grantCredits(db,{id:unspentGrant,ownerId:'guest:'+unspentGuest,kind:'guest',amount:1,startsAt:new Date(Date.now()-1000)}));
     const migration=await readFile(new URL('../migrations/004_plan_terms.sql',import.meta.url),'utf8');
     await pool.query(migration);await pool.query(migration);
-    assert.equal((await getUsageStatus({guestId:unspentGuest,guestSource:randomUUID().replaceAll("-","").repeat(2)})).remaining,10);
+    assert.equal((await getUsageStatus({guestId:unspentGuest,guestSource:randomUUID().replaceAll("-","").repeat(2)})).remaining,30);
     const {rows:[ledger]}=await pool.query('SELECT sum(delta)::int AS balance FROM credit_ledger WHERE grant_id=$1',[unspentGrant]);
-    assert.equal(ledger.balance,10);
-    assert.equal((await getUsageStatus({guestId,guestSource})).remaining,0);
+    assert.equal(ledger.balance,30);
+    assert.equal((await getUsageStatus({guestId,guestSource})).remaining,20);
     await refundUsage(reservationId);await refundUsage(reservationId);
-    assert.equal((await getUsageStatus({guestId,guestSource})).remaining,10);
+    assert.equal((await getUsageStatus({guestId,guestSource})).remaining,30);
     const next=await reserveUsage({guestId,guestSource,requestId:randomUUID(),batch:false});
     await completeUsage(next.reservationId);
-    assert.equal((await getUsageStatus({guestId,guestSource})).remaining,0);
+    assert.equal((await getUsageStatus({guestId,guestSource})).remaining,20);
   });
 });

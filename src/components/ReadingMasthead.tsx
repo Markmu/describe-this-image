@@ -28,7 +28,7 @@ export function ReadingMasthead({ onSelectSample }: { onSelectSample: (sample: S
       <a href="#describer" className="contact-word"><span>Look closer.</span><p>There’s a story<br/>in what you see.</p><ArrowDown size={30} aria-hidden="true" /></a>
     </div>
     <div className="hero-copy">
-      <div className="hero-note"><p>An AI image describer for alt text, captions, and detailed descriptions.</p><a href="#describer" className="design-button">Describe an image <ArrowUpRight size={20} aria-hidden="true"/></a><span>1 free image without login. Sign in for 1 free image daily.</span></div>
+      <div className="hero-note"><p>An AI image describer for alt text, captions, and detailed descriptions.</p><a href="#describer" className="design-button">Describe an image <ArrowUpRight size={20} aria-hidden="true"/></a><span>3 free images without login. Sign in for 50 welcome credits and 1 free image daily.</span></div>
       <h1 id="home-title"><span><span>Describe </span></span><span><span>this image</span></span></h1>
     </div>
     <div className="image-reading" aria-live="polite"><p>One way to read this image</p><p key={selected}>{SAMPLE_IMAGES[selected].outputs.short}</p><span>Example text</span></div>

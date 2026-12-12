@@ -20,10 +20,10 @@ const plans = [
   {
     id: "free", name: "Free", price: "$0", period: "to try",
     description: "A first look at what your image can say.",
-    allowance: "1 image", allowancePeriod: "without an account",
+    allowance: GUEST_FREE_CREDITS / CREDITS_PER_IMAGE + " images", allowancePeriod: "without an account",
     credits: GUEST_FREE_CREDITS + " guest credits",
     features: [
-      ACCOUNT_WELCOME_CREDITS + " welcome credits for 2 more image descriptions with Google",
+      ACCOUNT_WELCOME_CREDITS + " welcome credits for 5 more image descriptions with Google",
       "1 free image per day with Google · resets at 00:00 UTC",
       "Guest trial subject to shared-network limits",
       "Single-image upload and image links",
@@ -110,7 +110,7 @@ export default function PricingPage() {
       <div className="billing-notes">
         <div><h3>Payments and subscriptions.</h3><p>Payments are handled by Creem. Starter is a one-time purchase. Pro Monthly is billed {PRO_MONTH_PRICE} each month; Pro Annual is billed {PRO_YEAR_PRICE} each year. Manage your subscription through your account.</p></div>
         <div><h3>Your monthly allowance.</h3><p>Pro Annual includes {PRO_YEAR_MONTHLY_IMAGES} image descriptions each month for 12 months. Subscription credits expire at the next monthly window. Starter credits have no expiry.</p></div>
-        <div><h3>Your first descriptions.</h3><p>Describe one image without an account. Sign in with Google for {ACCOUNT_WELCOME_CREDITS} welcome credits, enough to describe two more images. Welcome credits never expire. Your daily free image is used first and resets at 00:00 UTC. Unused daily credits expire. Daily availability is subject to site capacity.</p></div>
+        <div><h3>Your first descriptions.</h3><p>Describe three images without an account. Sign in with Google for {ACCOUNT_WELCOME_CREDITS} welcome credits, enough to describe five more images. Welcome credits never expire. Your daily free image is used first and resets at 00:00 UTC. Unused daily credits expire. Daily availability is subject to site capacity.</p></div>
         <div><h3>Your images and words.</h3><p>Image descriptions require an available image service. Review every draft before publishing. <Link href="/privacy">Read how images are handled.</Link></p></div>
       </div>
     </section>

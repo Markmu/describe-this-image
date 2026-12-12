@@ -75,12 +75,21 @@ async function ensureFreeGrant(db: PoolClient, identity: UsageIdentity, ownerId:
     ? `SELECT now() AS now, ${hasCapacitySql()} AS capacity`
     : "SELECT now() AS now");
   const now = new Date(clock.now);
-  await grantCredits(db, {
-    id: identity.userId ? `welcome:${ownerId}` : `guest:${ownerId}`,
-    ownerId, kind: identity.userId ? "welcome" : "guest",
-    amount: identity.userId ? ACCOUNT_WELCOME_CREDITS : GUEST_FREE_CREDITS,
-    startsAt: now,
-  });
+  const kind = identity.userId ? "welcome" : "guest";
+  const id = `${kind}:${ownerId}`;
+  const amount = identity.userId ? ACCOUNT_WELCOME_CREDITS : GUEST_FREE_CREDITS;
+  await grantCredits(db, { id, ownerId, kind, amount, startsAt: now });
+
+  // Upgrade the original grant once. Keep spent credits and pending refunds intact.
+  const previousAmount = identity.userId ? 20 : 10;
+  await db.query(`WITH upgraded AS (
+      UPDATE credit_grants SET amount=$2, remaining=remaining+($2::int-$3::int)
+      WHERE id=$1 AND owner_id=$4 AND kind=$5 AND amount=$3 AND NOT revoked
+      RETURNING id
+    )
+    INSERT INTO credit_ledger(grant_id,reference_id,kind,delta)
+    SELECT id,'free-upgrade:' || id,'grant',$2-$3 FROM upgraded`,
+    [id, amount, previousAmount, ownerId, kind]);
   if (!identity.userId) return null;
   const date = now.toISOString().slice(0, 10);
   const startsAt = new Date(date + "T00:00:00Z");

@@ -24,12 +24,12 @@ test("guest anti-abuse boundaries against PostgreSQL", { skip: !database }, asyn
     const guestSource = source();
     const identities = Array.from({ length: 6 }, () => ({ guestId: randomUUID(), guestSource }));
     const statuses = await Promise.all(identities.map(identity => getUsageStatus(identity)));
-    assert.equal(statuses.reduce((sum, status) => sum + status.remaining, 0), 10);
-    const winner = identities[statuses.findIndex(status => status.remaining === 10)];
+    assert.equal(statuses.reduce((sum, status) => sum + status.remaining, 0), 30);
+    const winner = identities[statuses.findIndex(status => status.remaining === 30)];
     const reservation = await reserveUsage({ ...winner, requestId: randomUUID(), batch: false });
     await completeUsage(reservation.reservationId);
     assert.equal((await getUsageStatus({ guestId: randomUUID(), guestSource })).remaining, 0);
-    assert.equal((await getUsageStatus(winner)).remaining, 0);
+    assert.equal((await getUsageStatus(winner)).remaining, 20);
     const { rows: [counts] } = await pool.query(`SELECT
       (SELECT count(*)::int FROM guest_allowance_claims WHERE source_key=$1) AS claims,
       (SELECT count(*)::int FROM credit_grants WHERE owner_id=ANY($2)) AS grants,
@@ -44,20 +44,20 @@ test("guest anti-abuse boundaries against PostgreSQL", { skip: !database }, asyn
     const reservation = await reserveUsage({ ...identity, requestId: randomUUID(), batch: false });
     await refundUsage(reservation.reservationId);
     await refundUsage(reservation.reservationId);
-    assert.equal((await getUsageStatus(identity)).remaining, 10);
+    assert.equal((await getUsageStatus(identity)).remaining, 30);
     assert.equal((await getUsageStatus({ guestId: randomUUID(), guestSource: firstSource })).remaining, 0);
-    assert.equal((await getUsageStatus({ ...identity, guestSource: secondSource })).remaining, 10);
-    assert.equal((await getUsageStatus({ guestId: randomUUID(), guestSource: secondSource })).remaining, 10);
+    assert.equal((await getUsageStatus({ ...identity, guestSource: secondSource })).remaining, 30);
+    assert.equal((await getUsageStatus({ guestId: randomUUID(), guestSource: secondSource })).remaining, 30);
     const rolledBackSource = source();
     await assert.rejects(reserveUsage({ guestId: randomUUID(), guestSource: rolledBackSource, requestId: randomUUID(), batch: true }), { code: "PRO_REQUIRED" });
-    assert.equal((await getUsageStatus({ guestId: randomUUID(), guestSource: rolledBackSource })).remaining, 10);
+    assert.equal((await getUsageStatus({ guestId: randomUUID(), guestSource: rolledBackSource })).remaining, 30);
     await assert.rejects(getUsageStatus({ guestId: identity.guestId }), { code: "INVALID_IDENTITY" });
   });
 
   await t.test("legacy balances remain spendable but ungranted legacy identities must claim a source", async () => {
     const guestSource = source();
     const first = { guestId: randomUUID(), guestSource };
-    assert.equal((await getUsageStatus(first)).remaining, 10);
+    assert.equal((await getUsageStatus(first)).remaining, 30);
     const legacy = { guestId: randomUUID(), guestSource };
     await transaction(async db => {
       const { rows: [clock] } = await db.query("SELECT now() AS now");
@@ -110,19 +110,21 @@ test("guest anti-abuse boundaries against PostgreSQL", { skip: !database }, asyn
       assert.equal(unclaimed.n, 0);
 
       const parallel = await Promise.all(Array.from({ length: 3 }, () => GET(usageRequest())));
-      assert.deepEqual(await Promise.all(parallel.map(response => response.json().then(data => data.remaining))), [10, 10, 10]);
+      assert.deepEqual(await Promise.all(parallel.map(response => response.json().then(data => data.remaining))), [30, 30, 30]);
       assert.equal(new Set(parallel.map(response => response.cookies.get("dti-guest")?.value)).size, 1);
       const first = await GET(usageRequest());
       assert.equal(first.status, 200);
-      assert.equal((await first.json()).remaining, 10);
+      assert.equal((await first.json()).remaining, 30);
       const cookie = first.cookies.get("dti-guest");
       assert.ok(cookie);
-      assert.equal((await (await GET(usageRequest(`dti-guest=${cookie.value}`))).json()).remaining, 10);
-      assert.equal((await (await GET(usageRequest())).json()).remaining, 10);
+      assert.equal((await (await GET(usageRequest(`dti-guest=${cookie.value}`))).json()).remaining, 30);
+      assert.equal((await (await GET(usageRequest())).json()).remaining, 30);
       const sameOriginMetadata = await GET(new NextRequest("https://quota.example/api/usage", { headers: { "x-test-client-ip": address, "sec-fetch-site": "same-origin" } }));
-      assert.equal((await sameOriginMetadata.json()).remaining, 10);
-      const reservation = await reserveUsage({ guestId: cookie.value.split(".")[0], guestSource: requestSource(usageRequest()), requestId: randomUUID(), batch: false });
-      await completeUsage(reservation.reservationId);
+      assert.equal((await sameOriginMetadata.json()).remaining, 30);
+      for (let image = 0; image < 3; image++) {
+        const reservation = await reserveUsage({ guestId: cookie.value.split(".")[0], guestSource: requestSource(usageRequest()), requestId: randomUUID(), batch: false });
+        await completeUsage(reservation.reservationId);
+      }
       assert.equal((await (await GET(usageRequest())).json()).remaining, 0);
       assert.equal((await (await GET(usageRequest("dti-guest=forged"))).json()).remaining, 0);
       assert.equal((await (await GET(usageRequest(undefined, address.replace("::1", "::abcd")))).json()).remaining, 0);

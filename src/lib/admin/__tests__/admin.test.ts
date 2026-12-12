@@ -66,14 +66,14 @@ test("administrator workflows against PostgreSQL",{skip:!database},async t=>{
       const results=await Promise.all([executeAdminAction(actor,input),executeAdminAction(actor,input),executeAdminAction(actor,input)]);
       assert.equal(results.filter(row=>!row.duplicate).length,1);
       assert.equal((await pool.query("SELECT g.starts_at<=a.created_at AND a.created_at-g.starts_at<interval '1 millisecond' AS same_clock FROM credit_grants g JOIN admin_audit a ON a.id=$1 WHERE g.id=$2",[input.operationId,`compensation:${input.operationId}`])).rows[0].same_clock,true);
-      assert.equal((await getCreditSummary(user)).remaining,80);
-      assert.equal((await getUsageStatus({userId:user})).remaining,80);
+      assert.equal((await getCreditSummary(user)).remaining,110);
+      assert.equal((await getUsageStatus({userId:user})).remaining,110);
       const history=await getCreditActivity(user);
       assert.ok(history.items.some(row=>row.label==="Support credits"&&row.delta===50));
       assert.equal((await pool.query("SELECT count(*)::int AS n FROM credit_ledger WHERE grant_id=$1",[`compensation:${input.operationId}`])).rows[0].n,1);
       await assert.rejects(executeAdminAction(actor,{...input,amount:100}),{code:"OPERATION_CONFLICT"});
       await assert.rejects(executeAdminAction("google:ordinary",action("compensate",user,{amount:50})),{status:403});
-      for(let n=0;n<4;n++){const usage=await reserveUsage({userId:user,requestId:randomUUID(),batch:false});await completeUsage(usage.reservationId);}
+      for(let n=0;n<7;n++){const usage=await reserveUsage({userId:user,requestId:randomUUID(),batch:false});await completeUsage(usage.reservationId);}
       assert.equal((await getUsageStatus({userId:user})).remaining,40);
       const welcome=await getAdminList("grants",new URLSearchParams({user,status:"welcome"}));
       assert.equal(welcome.items[0].remaining,0);assert.equal(welcome.items[0].spendable,false);
@@ -114,7 +114,7 @@ test("administrator workflows against PostgreSQL",{skip:!database},async t=>{
     await t.test("recovery preserves expired grant boundaries and cannot revive spendable credits",async()=>{
       const expiredUser=`${user}-expired`;
       await recordLogin(expiredUser);
-      for(let n=0;n<3;n++){const r=await reserveUsage({userId:expiredUser,requestId:randomUUID(),batch:false});await completeUsage(r.reservationId);}
+      for(let n=0;n<6;n++){const r=await reserveUsage({userId:expiredUser,requestId:randomUUID(),batch:false});await completeUsage(r.reservationId);}
       const grantId=`expired-test:${randomUUID()}`;
       await transaction(db=>grantCredits(db,{id:grantId,ownerId:`user:${expiredUser}`,kind:"compensation",amount:10,startsAt:new Date(Date.now()-60000)}));
       const r=await reserveUsage({userId:expiredUser,requestId:randomUUID(),batch:false});

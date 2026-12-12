@@ -24,7 +24,7 @@ export const siteMetadata: Metadata = {
     default: `${SITE_NAME} – Free AI Image Describer, No Sign-Up`,
     template: `%s | ${SITE_NAME}`,
   },
-  description: `Draft image descriptions, alt text and captions. Try one image without login, or sign in for ${ACCOUNT_WELCOME_CREDITS} welcome credits per account.`,
+  description: `Draft image descriptions, alt text and captions. Try three images without login, or sign in for ${ACCOUNT_WELCOME_CREDITS} welcome credits per account.`,
 };
 
 export function SiteDocument({

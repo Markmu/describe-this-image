@@ -115,7 +115,7 @@ export default function HowToUsePage() {
           <p>Upload a JPEG, PNG, WebP or GIF up to 10 MB and 40 megapixels, or paste a public HTTPS image link. The tool describes the first frame of a GIF. Choose one of eight output languages: English, Spanish, French, German, Chinese, Japanese, Portuguese or Italian. Generate once to get all four formats, then switch between Detailed, Caption, Alt text and Social.</p>
           <p>If an image link fails to load, the host may block access from your browser. Download the file and upload it from your device. If a photo has a tiny label that matters to the description, choose a crop where the label is legible and enough of the subject remains in view.</p>
           <p>Before generation, the service resizes the image and removes embedded metadata. Upload images you have permission to share and avoid sensitive personal information. <Link href="/privacy">Read about image privacy.</Link></p>
-          <p>Try one image free without signing in. The sample photos let you compare all four formats without uploading a file or spending credits. Select a sample to see how the same image reads as a caption, alt text, a detailed description and a social post. When you have a draft for your own photo, copy the version that fits your page and revise it in your editor.</p>
+          <p>Try three images free without signing in. The sample photos let you compare all four formats without uploading a file or spending credits. Select a sample to see how the same image reads as a caption, alt text, a detailed description and a social post. When you have a draft for your own photo, copy the version that fits your page and revise it in your editor.</p>
         </section>
       </article>
     </div>

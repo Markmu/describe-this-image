@@ -65,11 +65,11 @@ test("account data contracts against PostgreSQL", { skip: !database }, async t =
     const activity = await getCreditActivity(user);
     assert.equal(activity.items.length, 2);
     assert.equal(activity.items.find(item => item.label === "Daily free credits")?.delta, 10);
-    assert.equal(activity.items.find(item => item.label === "Welcome credits")?.delta, 20);
-    assert.equal((await getCreditSummary(user)).remaining, 30);
-    assert.equal((await getCreditSummary(user)).remaining, 30);
+    assert.equal(activity.items.find(item => item.label === "Welcome credits")?.delta, 50);
+    assert.equal((await getCreditSummary(user)).remaining, 60);
+    assert.equal((await getCreditSummary(user)).remaining, 60);
     assert.equal((await getBillingSummary(user)).canOpenPortal, false);
-    for (let n = 0; n < 3; n++) {
+    for (let n = 0; n < 6; n++) {
       const usage = await reserveUsage({ userId: user, requestId: randomUUID(), batch: false });
       await completeUsage(usage.reservationId);
     }
@@ -93,8 +93,8 @@ test("account data contracts against PostgreSQL", { skip: !database }, async t =
     const revoked = await grant(user, "purchase", 800);
     await pool.query("UPDATE credit_grants SET revoked=true WHERE id=$1", [revoked]);
     const summary = await getCreditSummary(user);
-    assert.equal(summary.remaining, 2330);
-    assert.equal(summary.descriptions, 233);
+    assert.equal(summary.remaining, 2360);
+    assert.equal(summary.descriptions, 236);
     assert.equal(summary.sources.find(source => source.label === "Starter Pack")?.amount, 300);
     assert.equal(summary.nextWindow?.amount, 2000);
     assert.equal(summary.remaining, (await getUsageStatus({ userId: user })).remaining);

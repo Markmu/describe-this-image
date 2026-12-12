@@ -22,7 +22,7 @@ export const metadata = publicPageMetadata(path);
 
 const questions = [
   ["How many images can I upload?", "You can queue up to 50 images. Each file can be up to 10 MB and 40 megapixels. The supported formats are JPG, PNG, WebP and GIF. The tool describes the first frame of a GIF."],
-  ["Do I need a Pro plan?", "Yes. Batch generation and CSV export are Pro features. For one image, use the homepage tool. It offers one guest description without signing in."],
+  ["Do I need a Pro plan?", "Yes. Batch generation and CSV export are Pro features. For one image, use the homepage tool. It offers three guest descriptions without signing in."],
   ["How are credits charged?", `Each image that completes uses ${CREDITS_PER_IMAGE} credits and returns four formats. Adding or removing a file in the queue uses zero credits. If the safety check blocks an image, it uses zero credits and the queue moves on.`],
   ["What goes into the CSV?", "The export contains one row for each completed image. Its columns are File name, Language, Alt text, Caption, Detailed description and Social caption. Pending, failed and blocked items are excluded."],
   ["Can a batch include multiple output languages?", "Choose one output language for the images you submit in a run. For a separate language version of the same files, start another run and save the exports under different names."],

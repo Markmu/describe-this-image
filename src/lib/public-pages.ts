@@ -8,8 +8,8 @@ export const SITE_ORIGIN = "https://describethisimage.com";
 export const publicPages = {
   "/": {
     title: "Free AI Image Describer",
-    description: "Generate detailed descriptions, captions, alt text and social copy in eight languages with our AI image describer. Try one image free without an account.",
-    llmsSummary: "Upload a picture or load a public image URL to generate four formats, with one free image trial without an account.",
+    description: "Generate detailed descriptions, captions, alt text and social copy in eight languages with our AI image describer. Try three images free without an account.",
+    llmsSummary: "Upload a picture or load a public image URL to generate four formats, with a three-image trial without an account.",
     lastModified: "2026-12-12",
   },
   "/image-description-generator": {
@@ -86,7 +86,7 @@ export const publicPages = {
   },
   "/pricing": {
     title: "Image Description Pricing and Plans",
-    description: `Compare image description plans and credits. Try one image for free, buy a ${STARTER_PRICE} Starter Pack, or choose Pro at ${PRO_MONTH_PRICE} monthly or ${PRO_YEAR_PRICE} yearly.`,
+    description: `Compare image description plans and credits. Try three images for free, buy a ${STARTER_PRICE} Starter Pack, or choose Pro at ${PRO_MONTH_PRICE} monthly or ${PRO_YEAR_PRICE} yearly.`,
     llmsSummary: "Compare the free trial, Starter Pack, and Pro subscriptions to see their prices, credit allowances, and features.",
     lastModified: "2026-12-12",
   },
