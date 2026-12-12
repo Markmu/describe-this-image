@@ -15,6 +15,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }
   return pages.concat(articles.map(({ slug }) => ({
     url: publicPageUrl(`/blog/${slug}`),
-    lastModified: "2026-12-12",
+    lastModified: "2026-12-13",
   })));
 }

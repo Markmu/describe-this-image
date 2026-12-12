@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const image = SAMPLE_IMAGES.find(item => item.id === sample);
   const images = [publicPageUrl(image?.fullUrl ?? "/images/editorial/describe-this-image-og.jpg")];
   return {
-    title,
+    title: { absolute: title },
     description,
     alternates: { canonical: url },
     openGraph: { type: "article", siteName: SITE_NAME, title, description, url, images },
@@ -55,14 +55,15 @@ export default async function ArticlePage({ params }: Props) {
           <Image src={image.fullUrl} width={image.width} height={image.height} alt={image.outputs.alt}
             sizes="(min-width: 850px) 768px, 95vw" loading="eager" fetchPriority="high" />
         )}
-        {article.sections.map(({ heading, body, example }) => (
+        {article.sections.map(({ heading, body, paragraphs, example }) => (
           <section key={heading} className="grid gap-4">
             <h2 className="text-3xl text-balance">{heading}</h2>
-            <p className="text-lg leading-relaxed">{body}</p>
-            {example && (
-              <blockquote className="bg-[var(--paper-soft)] p-5 font-serif text-xl whitespace-pre-wrap sm:p-8">
-                {example}
-              </blockquote>
+            {[body, ...(paragraphs ?? []), ...(example ? ["> " + example] : [])].map(text =>
+              text.startsWith("> ") ? (
+                <blockquote key={text} className="bg-[var(--paper-soft)] p-5 font-serif text-xl whitespace-pre-wrap sm:p-8">
+                  {text.slice(2)}
+                </blockquote>
+              ) : <p key={text} className="text-lg leading-relaxed">{text}</p>
             )}
           </section>
         ))}
