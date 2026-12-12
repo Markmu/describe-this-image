@@ -3,7 +3,20 @@ export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"
 export const LANGUAGES = ["English", "Spanish", "French", "German", "Chinese", "Japanese", "Portuguese", "Italian"];
 export const OUTPUT_MODES = ["detailed", "short", "alt", "social"] as const;
 export type OutputMode = typeof OUTPUT_MODES[number];
-export type ImageOutputs = Record<OutputMode, string>;
+export type ImageTask = "prompt" | "ocr" | "qa";
+export type ImageTaskOptions = { task: ImageTask; language?: string; question?: string };
+export type ImageOutputs = Record<OutputMode, string> & { task?: ImageTask };
+export const TASK_LABELS = { prompt: "Image prompt", ocr: "Extracted text", qa: "Answer" };
+
+export function taskProblem(task: unknown, question: unknown, batch: boolean) {
+  if (batch || (task !== "prompt" && task !== "ocr" && task !== "qa")) return "Choose a supported single-image task.";
+  if (task === "qa") {
+    if (typeof question !== "string" || !question.trim() || question.length > 500 || question.includes("\0") || /[\uD800-\uDFFF]/u.test(question)) {
+      return "Enter a question of 1 to 500 characters.";
+    }
+  } else if (question !== undefined) return "Questions require the image Q&A tool.";
+  return null;
+}
 
 export function validateImageFile(file: Pick<File, "type" | "size">): string | null {
   if (!IMAGE_TYPES.includes(file.type)) return "Choose a JPG, PNG, WebP, or GIF image.";

@@ -11,7 +11,12 @@ import { BatchWorkspace } from "./BatchWorkspace";
 
 const path = "/image-description-generator";
 const sample = SAMPLE_IMAGES.find(image => image.id === "product")!;
-const sampleCsv = descriptionCsv([{ fileName: "product.jpg", language: "English", outputs: sample.outputs }]);
+const queue = [sample, SAMPLE_IMAGES.find(image => image.id === "landscape")!];
+const sampleCsv = descriptionCsv(queue.map(image => ({
+  fileName: image.id + ".jpg",
+  language: "English",
+  outputs: image.outputs,
+})));
 
 export const metadata = publicPageMetadata(path);
 
@@ -37,8 +42,9 @@ export default function BatchGeneratorPage() {
 
       <div className="description-content">
         <section aria-labelledby="batch-example-title">
-          <h2 id="batch-example-title">From one image to a CSV row</h2>
-          <p>This watch photo illustrates what four outputs from one image look like. Open the sample CSV to see where each output lands, with the original filename and the selected language in the first two columns.</p>
+          <h2 id="batch-example-title">From the queue to a CSV</h2>
+          <p>A Pro queue with <code>product.jpg</code> and <code>landscape.jpg</code> uses {queue.length * CREDITS_PER_IMAGE} credits when both finish. Each row pairs one filename with its language and four descriptions. The preview shows the watch in the first row.</p>
+          <p>Need one field for a single photo? Try the <Link href="/alt-text-generator">alt text generator</Link> or the <Link href="/image-caption-generator">caption generator</Link>.</p>
           <a
             href={`data:text/csv;charset=utf-8,${encodeURIComponent(sampleCsv)}`}
             download="image-descriptions-sample.csv"

@@ -13,7 +13,7 @@ const example = SAMPLE_IMAGES.find(image => image.id === "landscape")!;
 
 const questions=[
   ["What can I upload?","JPEG, PNG, WebP or GIF images up to 10 MB and 40 megapixels. GIF descriptions use the first frame. You can also load a public HTTPS image link when its host allows browser access."],
-  ["Can I try it for free?",`Yes. Describe one image without an account. Sign in with Google for ${ACCOUNT_WELCOME_CREDITS} welcome credits per account, enough for two images. Each image description uses ${CREDITS_PER_IMAGE} credits and returns four formats. Welcome credits do not expire or refill daily. Sample previews do not use credits.`],
+  ["Can I try it for free?",`Yes. Describe one image without an account. Sign in with Google for ${ACCOUNT_WELCOME_CREDITS} welcome credits per account, enough for two images. Each image description uses ${CREDITS_PER_IMAGE} credits and returns four formats. Welcome credits never expire. Signed-in users get one free image per day, subject to capacity. Daily credits reset at 00:00 UTC and are used first. Sample previews do not use credits.`],
   ["Where are the examples?","The sample photos in the tool have four prepared outputs. Select a sample and switch between Detailed, Caption, Alt text and Social to compare the writing. The landscape example on this page puts all four side by side."],
   ["What happens to my image?","Previews stay in your browser until you generate. Generation uploads the image to temporary private storage. SeeAPI checks it for content safety, and Google Gemini describes images that pass the check. The service saves generated text as description history. See the privacy notice for retention periods."],
   ["Which languages?","English, Spanish, French, German, Chinese, Japanese, Portuguese and Italian. Choose the language before generating. Sample text is in English."],
@@ -31,7 +31,7 @@ return <main id="main-content" className="editorial-home">
     <div className="method-copy">
       <p className="reading-statement" data-enter>Good words start with a closer look.</p>
       <div data-enter><h3>Choose your image</h3><p>A landscape, a product, a portrait. Start with a clear image and let the visible details lead.</p></div>
-      <div data-enter><h3>Find the right format</h3><p>Use detailed mode for a scene, a caption for a gallery, or alt text that makes sense on your page. Choose from eight languages. <Link href="/describe-this-image-in-detail#detailed-example" className="underline underline-offset-4">See how to describe this image in detail.</Link></p></div>
+      <div data-enter><h3>Find the right format</h3><p>Use detailed mode for a scene, a <Link href="/image-caption-generator" className="underline underline-offset-4">caption for a gallery</Link>, or <Link href="/alt-text-generator" className="underline underline-offset-4">alt text</Link> that makes sense on your page. Choose from eight languages. <Link href="/describe-this-image-in-detail#detailed-example" className="underline underline-offset-4">See how to describe this image in detail.</Link></p></div>
       <div data-enter><h3>Make it yours</h3><p>Read the draft alongside your image. Check names, small text and inferred details. Copy the result and shape it for your audience.</p></div>
     </div>
   </section>
@@ -66,7 +66,7 @@ return <main id="main-content" className="editorial-home">
         <h3>What the free image includes</h3>
         <div>
           <p>The guest allowance covers one image and produces alt text, a short caption, a detailed description, and social copy. You can switch among those outputs without submitting the image again. The built-in examples are available for comparison without using your image allowance.</p>
-          <p>A Google account sign-in includes {ACCOUNT_WELCOME_CREDITS} welcome credits per account. Each completed image description uses {CREDITS_PER_IMAGE} credits. When you need to prepare a set of images, the <Link href="/image-description-generator">batch AI image description generator</Link> offers a queue and CSV export with Pro.</p>
+          <p>A Google account sign-in includes {ACCOUNT_WELCOME_CREDITS} welcome credits per account and one free image per day. Each completed image description uses {CREDITS_PER_IMAGE} credits. When you need to prepare a set of images, the <Link href="/image-description-generator">batch AI image description generator</Link> offers a queue and CSV export with Pro.</p>
         </div>
       </div>
     </section>

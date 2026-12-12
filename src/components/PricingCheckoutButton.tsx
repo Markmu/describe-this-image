@@ -1,5 +1,6 @@
 'use client';
 
+import { trackToolEvent } from "@/lib/tool-events";
 import { useRef, useState } from "react";
 import { ArrowUpRight, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -45,7 +46,7 @@ export function PricingCheckoutButton({
         throw new Error(data.error || "Failed to initiate Creem checkout");
       }
 
-      // Redirect user directly to Creem checkout URL
+      trackToolEvent("begin_checkout", offerId);
       window.location.href = data.checkoutUrl;
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Checkout error occurred";

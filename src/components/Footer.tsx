@@ -217,6 +217,9 @@ export function Footer() {
           <Link href="/ai-image-description">AI image description formats</Link>
           <Link href="/describe-this-image-in-detail">Describe this image in detail</Link>
           <Link href="/pricing">Pricing</Link>
+          <Link href="/blog">Blog</Link>
+          <Link href="/terms">Terms</Link>
+          <Link href="/refund-policy">Refund policy</Link>
           <Link href="/privacy">Privacy</Link>
         </nav>
         <p>Look. Describe. Make it yours.</p>

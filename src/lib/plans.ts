@@ -1,6 +1,7 @@
 // Shared public product terms for pages, metadata and server-side billing.
 export const CREDITS_PER_IMAGE = 10;
 export const GUEST_FREE_CREDITS = CREDITS_PER_IMAGE;
+export const ACCOUNT_DAILY_CREDITS = CREDITS_PER_IMAGE;
 export const ACCOUNT_WELCOME_CREDITS = 2 * CREDITS_PER_IMAGE;
 export const STARTER_PRICE_CENTS = 699;
 export const STARTER_CREDITS = 1500;

@@ -469,3 +469,23 @@ button:disabled{cursor:not-allowed;}
 .desk-samples span,.desk-upload span span,.desk-generate>span,.image-reading>span{font-size:13px;}
 
 @media(max-width:760px){.desk-result{font-size:21px;line-height:1.5;}}
+
+.nav-tools { position: relative; }
+.nav-tools button { display: flex; align-items: center; gap: 6px; padding: 12px 0; }
+.nav-tools button[aria-expanded="true"] svg { transform: rotate(180deg); }
+#tool-links {
+  position: absolute;
+  top: 100%;
+  left: -20px;
+  width: 255px;
+  background: var(--paper-soft);
+  box-shadow: 0 12px 36px #1a1a1a24;
+  padding: 10px 20px;
+}
+#tool-links a { display: block; }
+.footer-bottom nav { row-gap: 12px; }
+.footer-bottom > p { flex-shrink: 0; }
+@media (max-width: 700px) {
+  .site-mobile-menu nav { gap: 2px; }
+  .site-mobile-menu nav a { font-size: 22px; }
+}

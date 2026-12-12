@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { accountDate, accountNumber } from "@/lib/account/format";
 import { accountLoginUrl } from "@/lib/account/navigation";
-import { OUTPUT_MODES, type OutputMode } from "@/lib/image-input";
+import { OUTPUT_MODES, TASK_LABELS, type OutputMode } from "@/lib/image-input";
 import type { AccountPage, DescriptionHistoryEntry } from "@/lib/account/types";
 
 const labels: Record<OutputMode, string> = { detailed: "Detailed description", short: "Caption", alt: "Alt text", social: "Social caption" };
@@ -46,17 +46,21 @@ export function DescriptionHistory({ initial }: { initial: AccountPage<Descripti
 
   return <section className="account-panel description-history" aria-labelledby="saved-descriptions-title">
     <div className="account-section-top"><h2 id="saved-descriptions-title">Saved descriptions</h2><Link href="/" className="account-text-link">Describe an image</Link></div>
-    <p className="account-help description-retention">An active Pro subscription keeps your full history. When your paid period ends, all descriptions follow a 30-day limit measured from each request. Each entry includes all four formats. Dates in UTC.</p>
+    <p className="account-help description-retention">An active Pro subscription keeps your full history. When your paid period ends, all results follow a 30-day limit measured from each request. Dates in UTC.</p>
     <div className="description-history-list">{items.map(item => <details key={item.id} className="description-history-entry">
       <summary><span className="description-history-caption">{item.outputs.short}</span><span className="description-history-meta">
         <time dateTime={item.createdAt}>{accountDate(item.createdAt)}</time><span>{item.language}{item.batch ? " · Batch" : ""}</span>
         <span>{item.subscriptionActive ? "Retained with Pro" : `Expires ${accountDate(item.expiresAt!)}`}</span>
-      </span><span className="description-history-open">View descriptions</span></summary>
-      <div className="description-history-outputs">{OUTPUT_MODES.map(mode => <section key={mode}>
-        <div className="account-section-top"><h3>{labels[mode]}</h3><button type="button" className="account-text-link" onClick={() => copy(item, mode)} aria-label={`Copy ${labels[mode].toLowerCase()}`}>
+      </span><span className="description-history-open">View result</span></summary>
+      {item.outputs.task === "qa" && <p style={{ overflowWrap: "anywhere" }}>{item.outputs.short}</p>}
+      <div className="description-history-outputs">{(item.outputs.task ? ["detailed"] as const : OUTPUT_MODES).map(mode => {
+        const label = item.outputs.task ? TASK_LABELS[item.outputs.task] : labels[mode];
+        return <section key={mode}>
+        <div className="account-section-top"><h3>{label}</h3><button type="button" className="account-text-link" onClick={() => copy(item, mode)} aria-label={`Copy ${label.toLowerCase()}`}>
           {copied === `${item.id}:${mode}` ? "Copied" : "Copy text"}</button></div>
-        <p>{item.outputs[mode]}</p>
-      </section>)}</div>
+        <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{item.outputs[mode]}</p>
+      </section>;
+      })}</div>
     </details>)}</div>
     {!unavailable && items.length === 0 && <p className="account-empty">Your generated descriptions will appear here. <Link href="/" className="account-text-link">Describe your first image</Link></p>}
     {error && <p role="alert" className="account-inline-error">{error}</p>}

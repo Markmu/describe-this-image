@@ -1,5 +1,5 @@
 import { getBillingPool, transaction, lockOwner } from "../billing/db";
-import { getUsageStatus } from "../billing/usage";
+import { availableDailySql, dailyGrantSql, getUsageStatus } from "../billing/usage";
 import { BillingError } from "../billing/errors";
 import { getOrderOffer } from "../billing/types";
 import { CREDITS_PER_IMAGE } from "../plans";
@@ -83,7 +83,7 @@ export async function getCreditSummary(userId: string): Promise<CreditSummary> {
     }>(`SELECT g.*, g.starts_at > now() AS future, o.offer_id
       FROM credit_grants g LEFT JOIN billing_payments p ON p.transaction_id=g.payment_id
       LEFT JOIN billing_orders o ON o.id=p.order_id AND o.user_id=$2
-      WHERE g.owner_id=$1 AND NOT g.revoked AND g.kind IN ('welcome','purchase','subscription','compensation')
+      WHERE g.owner_id=$1 AND NOT g.revoked AND (g.kind IN ('welcome','purchase','subscription','compensation') OR ${availableDailySql()})
       AND (g.expires_at IS NULL OR g.expires_at > now()) ORDER BY g.starts_at,g.id`, [ownerId, userId]);
     const sources = new Map<string, CreditSource>();
     let nextWindow: CreditSummary["nextWindow"] = null;
@@ -94,7 +94,7 @@ export async function getCreditSummary(userId: string): Promise<CreditSummary> {
         continue;
       }
       const expiresAt = row.expires_at?.toISOString() ?? null;
-      const label = row.kind === "welcome" ? "Welcome credits"
+      const label = row.kind === "daily" ? "Daily free credits" : row.kind === "welcome" ? "Welcome credits"
         : row.kind === "subscription" ? "Subscription credits" : row.kind === "compensation" ? "Support credits"
         : row.offer_id === "starter" ? "Starter Pack"
         : row.offer_id === "addon-1000" ? "Add-on credits" : "Purchased credits";
@@ -146,20 +146,20 @@ export async function getCreditActivity(userId: string, value?: string | null): 
         max(r.units)::int AS units,max(r.status) AS reservation_status
       FROM credit_ledger l JOIN credit_grants g ON g.id=l.grant_id
       LEFT JOIN usage_reservations r ON r.id::text=l.reference_id AND r.owner_id=$1
-      WHERE g.owner_id=$1 AND g.kind IN ('welcome','purchase','subscription','compensation')
+      WHERE g.owner_id=$1 AND (g.kind IN ('welcome','purchase','subscription','compensation') OR ${dailyGrantSql})
       AND (l.kind<>'grant' OR g.starts_at<=now()) GROUP BY l.kind,l.reference_id
       UNION ALL
       SELECT 'expiry:' || g.id,g.expires_at,'expiry',g.kind,NULL::int,NULL::int,NULL::text
-      FROM credit_grants g WHERE g.owner_id=$1 AND g.kind='subscription' AND g.expires_at<=now()
+      FROM credit_grants g WHERE g.owner_id=$1 AND (g.kind='subscription' OR (${dailyGrantSql} AND g.remaining>0)) AND g.expires_at<=now()
     ) SELECT id,to_char(occurred_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
       kind,grant_kind,delta,units,reservation_status FROM activity
     WHERE ($2::timestamptz IS NULL OR (occurred_at,id)<($2::timestamptz,$3::text))
     ORDER BY occurred_at DESC,id DESC LIMIT $4`, [ownerId, cursor?.at ?? null, cursor?.id ?? null, PAGE_SIZE + 1]);
   return pageOf(rows.map(row => {
     const label = row.kind === "reserve" ? "Image description" : row.kind === "refund" ? "Credits returned"
-      : row.kind === "revoke" ? "Payment reversed" : row.kind === "expiry" ? "Monthly credit window ended"
+      : row.kind === "revoke" ? "Payment reversed" : row.kind === "expiry" ? (row.grant_kind === "daily" ? "Daily free credits expired" : "Monthly credit window ended")
       : row.id.includes("free-denomination-10:") ? "Credit adjustment"
-      : row.grant_kind === "welcome" ? "Welcome credits" : row.grant_kind === "subscription" ? "Monthly credits" : row.grant_kind === "compensation" ? "Support credits" : "Credit purchase";
+      : row.grant_kind === "daily" ? "Daily free credits" : row.grant_kind === "welcome" ? "Welcome credits" : row.grant_kind === "subscription" ? "Monthly credits" : row.grant_kind === "compensation" ? "Support credits" : "Credit purchase";
     const detail = row.kind === "expiry" ? "Window expiry inferred from grant dates"
       : row.kind === "reserve" ? `${row.units ?? 1} image${row.units === 1 ? "" : "s"} · ${row.reservation_status === "reserved" ? "Processing" : row.reservation_status === "refunded" ? "Returned in a separate entry" : "Completed"}`
       : row.kind === "grant" && row.grant_kind === "purchase" ? "No expiry" : "";

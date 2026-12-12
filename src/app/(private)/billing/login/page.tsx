@@ -13,7 +13,7 @@ async function LoginContent({ searchParams }: { searchParams: Promise<{ error?: 
     <h1 className="text-3xl font-semibold">Sign in with Google</h1>
     <p className="text-zinc-600">{!hasAuthConfiguration() ? "Google login is not configured. Please contact the site owner."
       : error ? "Google sign-in could not be completed. Please try again."
-      : `Sign in for ${ACCOUNT_WELCOME_CREDITS} welcome credits per account and access your purchases. Welcome credits have no expiry or daily refill.`}</p>
+      : `Sign in for ${ACCOUNT_WELCOME_CREDITS} welcome credits per account and access your purchases. Welcome credits never expire. Get one free image per day at 00:00 UTC, subject to capacity.`}</p>
     <UserAuthButton returnTo={accountReturnPath(returnTo)} />
     <Link href="/pricing" className="block underline">Return to pricing</Link>
   </>;

@@ -3,10 +3,67 @@ import assert from "node:assert/strict";
 import { generateImageDescription, generationReady } from "../image-description";
 import { HttpError } from "../http";
 import { BillingError } from "../billing/errors";
+import { describeImage } from "../vision";
+import { OUTPUT_MODES, taskProblem } from "../image-input";
 
 const input = { userId: "fixture-user", requestId: "fixture-request", batch: false, image: { mimeType: "image/png", data: "private-image" }, language: "French" };
 const outputs = { detailed: "scene", short: "caption", alt: "alt", social: "social" };
 const reservationId = "00000000-0000-4000-8000-000000000001";
+
+test("reject invalid task combinations", () => {
+  assert.ok(taskProblem("ocr", undefined, true));
+  assert.ok(taskProblem("prompt", "extra", false));
+  assert.ok(taskProblem("unknown", undefined, false));
+  assert.equal(taskProblem("qa", "Which building? 🏢", false), null);
+});
+
+test("single results pass moderation and settle as compatible history, incomplete results refund", async t => {
+  const previous = { key: process.env.VISION_API_KEY, model: process.env.VISION_MODEL };
+  t.after(() => {
+    if (previous.key === undefined) delete process.env.VISION_API_KEY;
+    else process.env.VISION_API_KEY = previous.key;
+    if (previous.model === undefined) delete process.env.VISION_MODEL;
+    else process.env.VISION_MODEL = previous.model;
+  });
+  process.env.VISION_API_KEY = "fixture";
+  process.env.VISION_MODEL = "fixture";
+  for (const task of ["prompt", "ocr", "qa"] as const) {
+    const question = task === "qa" ? "Which color?" : undefined;
+    const options = { task, question };
+    const language = task === "ocr" ? "Original" : "French";
+    const text = task === "ocr" ? "  A  B\n  1  2\n" : "Bleu";
+    let responseText = text;
+    const { calls, dependencies } = harness({
+      describeImage: (image, lang, _, received) => describeImage(image, lang, async (_url, init) => {
+        calls.push("model");
+        const body = JSON.parse(String(init?.body));
+        assert.deepEqual(body.generationConfig.responseSchema.required, ["text"]);
+        assert.equal(body.contents[0].parts[1].text.includes("French"), task !== "ocr");
+        if (question) {
+          assert.ok(body.contents[0].parts[1].text.includes(question));
+          assert.ok(!JSON.stringify(body.systemInstruction).includes(question));
+        }
+        const parts = [{ thought: true, text: "private" }, { text: JSON.stringify({ text: responseText }) }];
+        return Response.json({ candidates: [{ finishReason: "STOP", content: { parts } }] });
+      }, received),
+      completeUsage: async (id, saved) => {
+        calls.push("complete");
+        assert.equal(id, reservationId);
+        assert.equal(saved?.language, language);
+        assert.equal(saved?.outputs.task, task);
+        assert.equal(saved?.outputs.detailed, text);
+        if (question) assert.equal(saved?.outputs.short, question);
+        for (const key of OUTPUT_MODES) assert.equal(typeof saved?.outputs[key], "string");
+      },
+    });
+    assert.deepEqual(await generateImageDescription({ ...input, options }, dependencies), { text, language, remaining: 10 });
+    assert.deepEqual(calls, ["reserve", "moderate", "model", "complete"]);
+    calls.length = 0;
+    responseText = "";
+    await assert.rejects(generateImageDescription({ ...input, options }, dependencies), { status: task === "ocr" ? 422 : 502 });
+    assert.deepEqual(calls, ["reserve", "moderate", "model", "refund"]);
+  }
+});
 type Services = NonNullable<Parameters<typeof generateImageDescription>[1]>;
 
 function harness(overrides: Partial<Services> = {}) {

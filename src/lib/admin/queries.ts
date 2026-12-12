@@ -1,4 +1,5 @@
 import { getBillingPool, transaction } from "../billing/db";
+import { availableDailySql } from "../billing/usage";
 import { HttpError } from "../http";
 import { hasAuthConfiguration } from "../../auth.configuration";
 import { visionReady } from "../vision";
@@ -14,7 +15,7 @@ export type AdminList = { items: AdminRow[]; nextCursor: string | null; environm
 const sources = {
   users: `SELECT u.*,u.id AS user_id,
     (SELECT coalesce(sum(remaining),0)::int FROM credit_grants g WHERE g.owner_id='user:'||u.id AND NOT revoked
-      AND kind IN ('welcome','guest','purchase','subscription','compensation') AND starts_at<=now() AND(expires_at IS NULL OR expires_at>now())) AS credits,
+      AND (kind IN ('welcome','guest','purchase','subscription','compensation') OR ${availableDailySql()}) AND starts_at<=now() AND(expires_at IS NULL OR expires_at>now())) AS credits,
     (SELECT count(*)::int FROM billing_payments p JOIN billing_orders o ON o.id=p.order_id WHERE o.user_id=u.id AND o.environment=$8) AS payments,
     (SELECT count(*)::int FROM usage_reservations r WHERE r.owner_id='user:'||u.id AND r.status='completed') AS descriptions,
     (SELECT o.offer_id FROM billing_subscriptions s JOIN billing_orders o ON o.id=s.order_id
@@ -35,7 +36,7 @@ const sources = {
     'subscription'::text AS kind FROM billing_subscriptions s JOIN billing_orders o ON o.id=s.order_id LEFT JOIN app_users u ON u.id=s.user_id WHERE o.environment=$8`,
   grants: `SELECT g.id,g.starts_at AS created_at,CASE WHEN g.owner_id LIKE 'user:%' THEN substring(g.owner_id FROM 6) ELSE NULL END AS user_id,u.email,
     g.owner_id,g.kind AS status,g.amount,g.remaining,g.starts_at,g.expires_at,g.payment_id,g.revoked,
-    (NOT g.revoked AND g.remaining>0 AND g.starts_at<=now() AND(g.expires_at IS NULL OR g.expires_at>now())) AS spendable,'grant'::text AS kind
+    (NOT g.revoked AND (g.kind<>'daily' OR ${availableDailySql()}) AND g.remaining>0 AND g.starts_at<=now() AND(g.expires_at IS NULL OR g.expires_at>now())) AS spendable,'grant'::text AS kind
     FROM credit_grants g LEFT JOIN app_users u ON g.owner_id='user:'||u.id`,
   ledger: `SELECT l.id::text,l.created_at,CASE WHEN g.owner_id LIKE 'user:%' THEN substring(g.owner_id FROM 6) ELSE NULL END AS user_id,u.email,
     g.owner_id,l.grant_id,l.reference_id,l.kind AS status,l.delta,g.kind AS source,'ledger'::text AS kind

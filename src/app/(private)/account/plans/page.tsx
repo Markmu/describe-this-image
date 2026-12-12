@@ -26,7 +26,7 @@ async function PlansContent() {
       <section className="account-panel account-balance" aria-labelledby="balance-title"><div className="account-section-top"><h2 id="balance-title">Available credits</h2><RefreshAccount /></div>
         {summary ? <><p className="account-balance-value">{accountNumber(summary.remaining)}<span> credits</span></p>
           <p className="account-balance-caption">Enough for {accountNumber(summary.descriptions)} image description{summary.descriptions === 1 ? "" : "s"}.</p>
-          <p className="account-help">{CREDITS_PER_IMAGE} credits per image, with all four text formats.</p>
+          <p className="account-help">{CREDITS_PER_IMAGE} credits per image, with daily credits used first. One free image resets at 00:00 UTC, subject to daily capacity.</p>
           <Link className="account-text-link" href="#credit-breakdown">View credit breakdown<ArrowUpRight size={15} aria-hidden="true" /></Link>
           {canPurchase && summary.remaining < CREDITS_PER_IMAGE && <Link className="account-text-link" href="#more-credits">Add credits<ArrowUpRight size={15} aria-hidden="true" /></Link>}
         </> : <AccountDataError title="Credit balance" />}

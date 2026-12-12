@@ -24,7 +24,7 @@ const plans = [
     credits: GUEST_FREE_CREDITS + " guest credits",
     features: [
       ACCOUNT_WELCOME_CREDITS + " welcome credits for 2 more image descriptions with Google",
-      "No daily refill",
+      "1 free image per day with Google · resets at 00:00 UTC",
       "Guest trial subject to shared-network limits",
       "Single-image upload and image links",
     ],
@@ -89,7 +89,11 @@ export default function PricingPage() {
           <ul className="plan-features">{plan.features.map(feature => <li key={feature}>{feature}</li>)}</ul>
         </article>)}
       </div>
-      <p className="pricing-terms">All prices in USD. One image description uses {CREDITS_PER_IMAGE} credits and includes all four text formats. Sample previews use no credits.</p>
+      <p className="pricing-terms">All prices in USD. One image description uses {CREDITS_PER_IMAGE} credits and includes all four text formats. An image prompt, text extraction or answer costs {CREDITS_PER_IMAGE} credits per request and returns one result. Sample previews use no credits.</p>
+      <p className="pricing-terms">
+        Before checkout, review the <Link className="underline" href="/terms">Terms of Service</Link> and{" "}
+        <Link className="underline" href="/refund-policy">Refund Policy</Link>.
+      </p>
     </section>
 
     <section className="page-section plan-image-examples" aria-labelledby="reading-examples-title">
@@ -106,7 +110,7 @@ export default function PricingPage() {
       <div className="billing-notes">
         <div><h3>Payments and subscriptions.</h3><p>Payments are handled by Creem. Starter is a one-time purchase. Pro Monthly is billed {PRO_MONTH_PRICE} each month; Pro Annual is billed {PRO_YEAR_PRICE} each year. Manage your subscription through your account.</p></div>
         <div><h3>Your monthly allowance.</h3><p>Pro Annual includes {PRO_YEAR_MONTHLY_IMAGES} image descriptions each month for 12 months. Subscription credits expire at the next monthly window. Starter credits have no expiry.</p></div>
-        <div><h3>Your first descriptions.</h3><p>Describe one image without an account. Sign in with Google for {ACCOUNT_WELCOME_CREDITS} welcome credits, enough to describe two more images. Welcome credits have no expiry or daily refill.</p></div>
+        <div><h3>Your first descriptions.</h3><p>Describe one image without an account. Sign in with Google for {ACCOUNT_WELCOME_CREDITS} welcome credits, enough to describe two more images. Welcome credits never expire. Your daily free image is used first and resets at 00:00 UTC. Unused daily credits expire. Daily availability is subject to site capacity.</p></div>
         <div><h3>Your images and words.</h3><p>Image descriptions require an available image service. Review every draft before publishing. <Link href="/privacy">Read how images are handled.</Link></p></div>
       </div>
     </section>

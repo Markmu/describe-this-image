@@ -27,7 +27,7 @@ export const columns: Record<string, Column[]> = {
 };
 export const words: Record<string,string> = {
   active:"正常", banned:"已封禁", pending:"待确认", confirmed:"已确认", failed:"失败", revoked:"已撤销", reversed:"已撤销", canceled:"已取消续订", scheduled_cancel:"计划取消", past_due:"逾期", unpaid:"未付款", expired:"已到期", paused:"已暂停",
-  welcome:"欢迎积分", guest:"访客积分", daily:"历史每日积分", purchase:"购买积分", subscription:"订阅积分", compensation:"客服补偿", grant:"发放", reserve:"预占", refund:"退回", revoke:"撤销",
+  welcome:"欢迎积分", guest:"访客积分", daily:"每日积分", purchase:"购买积分", subscription:"订阅积分", compensation:"客服补偿", grant:"发放", reserve:"预占", refund:"退回", revoke:"撤销",
   reserved:"预占中", completed:"已扣费", refunded:"已退回", processing:"处理中", succeeded:"成功", duplicate:"重复事件", blocked:"内容拦截", moderation_failed:"审核服务失败", model_failed:"模型服务失败", service_failed:"服务故障", invalid:"输入或权限无效", quota_exceeded:"积分不足", rate_limited:"限流", suspended:"账户封禁", open:"待处理", resolved:"已处理", running:"运行中",
   "pro-month":"Pro 月付", "pro-year":"Pro 年付", starter:"Starter Pack", "addon-1000":"历史加量包", "usage-recovery":"异常预占恢复", ban:"封禁用户", unban:"解封用户", compensate:"补偿积分", recover:"退回异常预占", settings:"运营开关", case:"处理异常", probe:"数据库探测", received:"接收请求", validation:"输入校验", reservation:"预占积分", moderation:"内容审核", moderation_passed:"审核通过", generation:"模型生成", settlement:"积分结算", refund_pending:"退回待恢复", passed:"通过",
   order:"订单", webhook:"支付回调", request:"生成请求", task:"恢复任务", payment:"交易", ledger:"积分流水", user:"用户",

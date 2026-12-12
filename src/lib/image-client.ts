@@ -1,4 +1,5 @@
-import { MAX_IMAGE_BYTES, publicImageUrl, validateImageFile, type ImageOutputs } from "./image-input";
+import { trackToolEvent } from "./tool-events";
+import { LANGUAGES, MAX_IMAGE_BYTES, publicImageUrl, taskProblem, validateImageFile, type ImageOutputs, type ImageTaskOptions } from "./image-input";
 
 export class ImageRequestError extends Error {
   constructor(message: string, public code?: string, public requestId?: string) { super(requestId ? `${message} Reference: ${requestId}` : message); }
@@ -40,7 +41,21 @@ async function postJson(path: string, body: Record<string, unknown>, signal: Abo
   return data;
 }
 
-export async function generateDescription(file: File, language: string, batch = false, signal?: AbortSignal): Promise<{ outputs: ImageOutputs; language: string; remaining: number }> {
+async function submitImage(...args: Parameters<typeof uploadAndGenerate>) {
+  const [, , batch, , options] = args;
+  const action = options?.task ?? (batch ? "batch" : "description");
+  trackToolEvent("image_request", action);
+  try {
+    const result = await uploadAndGenerate(...args);
+    trackToolEvent("image_success", action);
+    return result;
+  } catch (error) {
+    trackToolEvent("image_failure", action);
+    throw error;
+  }
+}
+
+async function uploadAndGenerate(file: File, language: string, batch: boolean, signal?: AbortSignal, options?: ImageTaskOptions) {
   const problem = validateImageFile(file);
   if (problem) throw new ImageRequestError(problem);
   const uploadTimeout = AbortSignal.timeout(90_000);
@@ -54,7 +69,23 @@ export async function generateDescription(file: File, language: string, batch = 
     throw new ImageRequestError("Image upload failed. Please try again.", "IMAGE_UPLOAD_FAILED");
   }
   const generationTimeout = AbortSignal.timeout(125_000);
-  const data = await postJson("/api/describe", { uploadToken, language, batch }, signal ? AbortSignal.any([signal, generationTimeout]) : generationTimeout);
+  return postJson("/api/describe", { uploadToken, language, batch, task: options?.task, question: options?.question }, signal ? AbortSignal.any([signal, generationTimeout]) : generationTimeout);
+}
+
+export async function generateImageTask(file: File, options: ImageTaskOptions, signal?: AbortSignal): Promise<{ text: string; language: string; remaining: number }> {
+  const language = options.language ?? "English";
+  const error = taskProblem(options.task, options.question, false);
+  if (error) throw new ImageRequestError(error);
+  if (!LANGUAGES.includes(language)) throw new ImageRequestError("Choose a supported language.");
+  const data = await submitImage(file, language, false, signal, options);
+  if (typeof data.text !== "string" || !data.text.trim() || typeof data.language !== "string" || !Number.isFinite(data.remaining)) {
+    throw new ImageRequestError("The response was incomplete. Please try again.");
+  }
+  return data;
+}
+
+export async function generateDescription(file: File, language: string, batch = false, signal?: AbortSignal): Promise<{ outputs: ImageOutputs; language: string; remaining: number }> {
+  const data = await submitImage(file, language, batch, signal);
   if (!data.outputs || ["detailed", "short", "alt", "social"].some(key => typeof data.outputs[key] !== "string")) throw new Error("The response was incomplete. Please try again.");
   return data;
 }

@@ -2,15 +2,41 @@ import { randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { lockOwner, transaction } from "./db";
 import { BillingError } from "./errors";
-import { ACCOUNT_WELCOME_CREDITS, GUEST_FREE_CREDITS, CREDITS_PER_IMAGE } from "../plans";
+import { ACCOUNT_DAILY_CREDITS, ACCOUNT_WELCOME_CREDITS, GUEST_FREE_CREDITS, CREDITS_PER_IMAGE } from "../plans";
 import { assertOperationalAccess } from "../admin/identity";
 import type { ImageOutputs } from "../image-input";
 
 export type UsageIdentity = { userId?: string; guestId?: string; guestSource?: string };
 export type UsageStatus = {
-  remaining: number; freeRemaining: number; paidRemaining: number;
-  isPro: boolean; canBatch: boolean; freeAllowance: number; resetsAt: null;
+  dailyRemaining: number; remaining: number; freeRemaining: number; paidRemaining: number;
+  isPro: boolean; canBatch: boolean; freeAllowance: number; resetsAt: string | null;
 };
+
+// Historical daily grants used a different denomination. Only this series is spendable.
+export const dailyGrantSql = "(g.kind='daily' AND g.id LIKE 'utc-day:%')";
+const budgetKey = "'utc-day:' || to_char(now() AT TIME ZONE 'UTC','YYYY-MM-DD')";
+
+function dailyLimit() {
+  const limit = Number(process.env.DAILY_FREE_IMAGE_LIMIT ?? 1000);
+  return Number.isSafeInteger(limit) && limit >= 0 && limit <= 2147483647 ? limit : 0;
+}
+
+function hasCapacitySql() {
+  return `COALESCE((SELECT hits FROM request_limits WHERE bucket=${budgetKey}),0) < ${dailyLimit()}`;
+}
+
+export function availableDailySql() {
+  return `(${dailyGrantSql} AND ${hasCapacitySql()})`;
+}
+
+// Count attempts, including failed inference. Roll back the entire reservation on a race.
+async function claimDailyBudget(db: PoolClient) {
+  const result = await db.query(`INSERT INTO request_limits(bucket,window_start,hits)
+    SELECT ${budgetKey},now(),1 WHERE $1::int > 0
+    ON CONFLICT(bucket) DO UPDATE SET hits=request_limits.hits+1
+    WHERE request_limits.hits < $1 RETURNING hits`, [dailyLimit()]);
+  if (!result.rowCount) throw new BillingError("RATE_LIMITED", "Daily free capacity reached. Refresh your balance.", 429);
+}
 
 function owner(identity: UsageIdentity) {
   const id = identity.userId || identity.guestId;
@@ -45,7 +71,9 @@ async function ensureFreeGrant(db: PoolClient, identity: UsageIdentity, ownerId:
       if (!claimed.rowCount) return;
     }
   }
-  const { rows: [clock] } = await db.query("SELECT now() AS now");
+  const { rows: [clock] } = await db.query(identity.userId
+    ? `SELECT now() AS now, ${hasCapacitySql()} AS capacity`
+    : "SELECT now() AS now");
   const now = new Date(clock.now);
   await grantCredits(db, {
     id: identity.userId ? `welcome:${ownerId}` : `guest:${ownerId}`,
@@ -53,21 +81,33 @@ async function ensureFreeGrant(db: PoolClient, identity: UsageIdentity, ownerId:
     amount: identity.userId ? ACCOUNT_WELCOME_CREDITS : GUEST_FREE_CREDITS,
     startsAt: now,
   });
+  if (!identity.userId) return null;
+  const date = now.toISOString().slice(0, 10);
+  const startsAt = new Date(date + "T00:00:00Z");
+  const expiresAt = new Date(startsAt.getTime() + 86400000);
+  if (!clock.capacity) return expiresAt.toISOString();
+  await grantCredits(db, {
+    id: `utc-day:${date}:${ownerId}`, ownerId, kind: "daily",
+    amount: ACCOUNT_DAILY_CREDITS, startsAt, expiresAt,
+  });
+  return expiresAt.toISOString();
 }
 
 async function statusInTransaction(db: PoolClient, identity: UsageIdentity, ownerId: string): Promise<UsageStatus> {
-  await ensureFreeGrant(db,identity,ownerId);
+  const resetsAt = await ensureFreeGrant(db,identity,ownerId);
   const { rows: [balance] } = await db.query(`SELECT
-    COALESCE(sum(remaining) FILTER (WHERE kind IN ('welcome','guest')),0)::int AS free,
+    COALESCE(sum(remaining) FILTER (WHERE kind IN ('welcome','guest','daily')),0)::int AS free,
+    COALESCE(sum(remaining) FILTER (WHERE kind='daily'),0)::int AS daily,
     COALESCE(sum(remaining) FILTER (WHERE kind IN ('purchase','subscription','compensation')),0)::int AS paid
-    FROM credit_grants WHERE owner_id=$1 AND NOT revoked AND starts_at <= now()
-    AND kind IN ('welcome','guest','purchase','subscription','compensation')
+    FROM credit_grants g WHERE owner_id=$1 AND NOT revoked AND starts_at <= now()
+    AND (kind IN ('welcome','guest','purchase','subscription','compensation') OR ${availableDailySql()})
     AND (expires_at IS NULL OR expires_at > now())`, [ownerId]);
   const { rows: [pro] } = await db.query(`SELECT EXISTS(SELECT 1 FROM billing_subscriptions
     WHERE user_id=$1 AND paid_through > now() AND status IN ('active','canceled','scheduled_cancel')) AS active`, [identity.userId ?? ""]);
   return { remaining: balance.free + balance.paid, freeRemaining: balance.free, paidRemaining: balance.paid,
     isPro: pro.active, canBatch: pro.active,
-    freeAllowance: identity.userId ? ACCOUNT_WELCOME_CREDITS : GUEST_FREE_CREDITS, resetsAt: null };
+    freeAllowance: identity.userId ? ACCOUNT_WELCOME_CREDITS + ACCOUNT_DAILY_CREDITS : GUEST_FREE_CREDITS,
+    dailyRemaining: balance.daily, resetsAt: resetsAt ?? null };
 }
 
 export async function getUsageStatus(identity: UsageIdentity): Promise<UsageStatus> {
@@ -96,15 +136,16 @@ export async function reserveUsage(input: UsageIdentity & { requestId: string; b
     if (status.remaining < credits) throw new BillingError("QUOTA_EXCEEDED", input.guestId
       ? "The guest trial for this connection has been used. Sign in with Google for welcome credits."
       : "You have insufficient credits for this request.", 429);
+    if (status.dailyRemaining) await claimDailyBudget(db);
     const reservationId = randomUUID();
     await db.query(`INSERT INTO usage_reservations (id,owner_id,request_id,units,batch,status,credits_per_image)
       VALUES ($1,$2,$3,$4,$5,'reserved',$6)`, [reservationId,ownerId,input.requestId,units,input.batch,CREDITS_PER_IMAGE]);
-    const { rows } = await db.query(`SELECT id,remaining FROM credit_grants
+    const { rows } = await db.query(`SELECT id,remaining FROM credit_grants g
       WHERE owner_id=$1 AND NOT revoked AND starts_at <= now() AND remaining > 0
-      AND kind IN ('welcome','guest','purchase','subscription','compensation')
+      AND (kind IN ('welcome','guest','purchase','subscription','compensation') OR ($2 AND ${dailyGrantSql}))
       AND (expires_at IS NULL OR expires_at > now())
-      ORDER BY CASE WHEN kind IN ('welcome','guest') THEN 0 ELSE 1 END,
-      expires_at ASC NULLS LAST, starts_at, id FOR UPDATE`, [ownerId]);
+      ORDER BY CASE WHEN kind='daily' THEN 0 WHEN kind IN ('welcome','guest') THEN 1 ELSE 2 END,
+      expires_at ASC NULLS LAST, starts_at, id FOR UPDATE`, [ownerId,status.dailyRemaining > 0]);
     let needed = credits;
     for (const grant of rows) {
       const take = Math.min(needed,grant.remaining);
@@ -114,6 +155,7 @@ export async function reserveUsage(input: UsageIdentity & { requestId: string; b
       needed -= take;
       if (!needed) break;
     }
+    if (needed) throw new BillingError("QUOTA_EXCEEDED", "Please refresh your credit balance.", 429);
     return { reservationId, remaining: status.remaining - credits };
   });
 }
