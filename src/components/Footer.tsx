@@ -7,7 +7,12 @@ import { usePathname } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef } from "react";
 
-const directoryListings: { name: string; href: string; badge?: { src: string; width: number; height: number } }[] = [
+const directoryListings: { name: string; href: string; badge?: { src: string; width: number; height: number; displayWidth?: number } }[] = [
+  {
+    name: "aat.ee Top 1 Daily Winner",
+    href: "https://www.aat.ee/projects/describe-this-image",
+    badge: { src: "https://open-launch.com/images/badges/top1-dark.svg", width: 195, height: 44, displayWidth: 195 },
+  },
   {
     name: "AIFinderPlus",
     href: "https://aifinderplus.com/item/describe-this-image",
@@ -44,11 +49,6 @@ const directoryListings: { name: string; href: string; badge?: { src: string; wi
     name: "Listed on AIGOTOOLS",
     href: "https://aigotools.com/en",
     badge: { src: "https://aigotools.com/brand/listed-badge.svg", width: 206, height: 48 },
-  },
-  {
-    name: "Featured on aat.ee",
-    href: "https://www.aat.ee/?ref=badge",
-    badge: { src: "https://www.aat.ee/images/badges/featured-badge-light.svg", width: 150, height: 44 },
   },
   {
     name: "Featured on Launchbison",
@@ -180,7 +180,7 @@ function FooterDirectories() {
       <p id="footer-directories-label">AI tool directories</p>
       <ul ref={trackRef} className="footer-directory-list" role="list">
         {directoryListings.map(({ name, href, badge }) => (
-          <li key={href}>
+          <li key={href} style={badge?.displayWidth ? { flexBasis: `min(${badge.displayWidth}px, 100%)` } : undefined}>
             <a
               className={badge ? "footer-directory-link" : "footer-directory-link footer-directory-text"}
               href={href}
@@ -188,7 +188,18 @@ function FooterDirectories() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              {badge ? <Image src={badge.src} alt={name} width={badge.width} height={badge.height} unoptimized /> : name}
+              {badge ? (
+                <Image
+                  src={badge.src}
+                  alt={name}
+                  width={badge.width}
+                  height={badge.height}
+                  unoptimized
+                  style={badge.displayWidth ? { width: badge.displayWidth, height: "auto", maxWidth: "100%" } : undefined}
+                />
+              ) : (
+                name
+              )}
             </a>
           </li>
         ))}
