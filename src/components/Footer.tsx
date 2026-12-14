@@ -144,6 +144,11 @@ const directoryListings: { name: string; href: string; badge?: { src: string; wi
     href: "https://www.toolpilot.ai/",
     badge: { src: "https://www.toolpilot.ai/cdn/shop/files/f-w.png", width: 300, height: 66 },
   },
+  {
+    name: "Listed on DevPages",
+    href: "https://devpages.io",
+    badge: { src: "https://devpages.io/badges/listed-on-devpages-dark.svg", width: 200, height: 54 },
+  },
 ];
 
 function advanceDirectoryTrack(track: HTMLUListElement) {

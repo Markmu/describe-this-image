@@ -114,11 +114,17 @@ export function publicPageMetadata(path: keyof typeof publicPages): Metadata {
   return pageMetadata(path, publicPages[path], path, "en_US");
 }
 
+// DevPages confirms ownership from the home page head, so every language's home page carries this tag.
+const homePageVerification: Metadata = {
+  verification: { other: { "devpages-verification": "9781357f07b596bfad01ba8f584f6c0a" } },
+};
+
 export function pageMetadata(path: string, { title, description }: { title: string; description: string }, base: string, locale: string): Metadata {
   const pageTitle = `${title} | ${SITE_NAME}`;
   const url = publicPageUrl(path);
 
   return {
+    ...(base === "/" ? homePageVerification : {}),
     title: { absolute: pageTitle },
     description,
     alternates: { canonical: url, languages: languageUrls(base, SITE_ORIGIN) },
