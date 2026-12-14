@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef } from "react";
 
-const directoryListings: { name: string; href: string; badge?: { src: string; width: number; height: number; displayWidth?: number } }[] = [
+const directoryListings: { name: string; href: string; badge?: { src: string; width: number; height: number; displayWidth?: number; darkSrc?: string } }[] = [
   {
     name: "aat.ee Top 1 Daily Winner",
     href: "https://www.aat.ee/projects/describe-this-image",
@@ -129,6 +129,21 @@ const directoryListings: { name: string; href: string; badge?: { src: string; wi
     href: "https://startupaccelerator.dev/project/describe-this-image?ref=badge&p=Z5RHRSE736",
     badge: { src: "https://startupaccelerator.dev/badge/557.svg", width: 250, height: 54 },
   },
+  {
+    name: "Describe This Image on InventList",
+    href: "https://inventlist.com/sites/describe-this-image",
+    badge: {
+      src: "https://inventlist.com/sites/describe-this-image/badge/listed",
+      darkSrc: "https://inventlist.com/sites/describe-this-image/badge/listed?theme=dark",
+      width: 180,
+      height: 54,
+    },
+  },
+  {
+    name: "Featured on ToolPilot",
+    href: "https://www.toolpilot.ai/",
+    badge: { src: "https://www.toolpilot.ai/cdn/shop/files/f-w.png", width: 300, height: 66 },
+  },
 ];
 
 function advanceDirectoryTrack(track: HTMLUListElement) {
@@ -179,30 +194,43 @@ function FooterDirectories() {
     <nav className="footer-directories" aria-labelledby="footer-directories-label">
       <p id="footer-directories-label">AI tool directories</p>
       <ul ref={trackRef} className="footer-directory-list" role="list">
-        {directoryListings.map(({ name, href, badge }) => (
-          <li key={href} style={badge?.displayWidth ? { flexBasis: `min(${badge.displayWidth}px, 100%)` } : undefined}>
-            <a
-              className={badge ? "footer-directory-link" : "footer-directory-link footer-directory-text"}
-              href={href}
-              title={name}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {badge ? (
-                <Image
-                  src={badge.src}
-                  alt={name}
-                  width={badge.width}
-                  height={badge.height}
-                  unoptimized
-                  style={badge.displayWidth ? { width: badge.displayWidth, height: "auto", maxWidth: "100%" } : undefined}
-                />
-              ) : (
-                name
-              )}
-            </a>
-          </li>
-        ))}
+        {directoryListings.map(({ name, href, badge }) => {
+          const image = badge && (
+            <Image
+              src={badge.src}
+              alt={name}
+              width={badge.width}
+              height={badge.height}
+              unoptimized
+              style={badge.displayWidth ? { width: badge.displayWidth, height: "auto", maxWidth: "100%" } : undefined}
+            />
+          );
+
+          return (
+            <li key={href} style={badge?.displayWidth ? { flexBasis: `min(${badge.displayWidth}px, 100%)` } : undefined}>
+              <a
+                className={badge ? "footer-directory-link" : "footer-directory-link footer-directory-text"}
+                href={href}
+                title={name}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {image ? (
+                  badge?.darkSrc ? (
+                    <picture>
+                      <source media="(prefers-color-scheme: dark)" srcSet={badge.darkSrc} />
+                      {image}
+                    </picture>
+                  ) : (
+                    image
+                  )
+                ) : (
+                  name
+                )}
+              </a>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );
