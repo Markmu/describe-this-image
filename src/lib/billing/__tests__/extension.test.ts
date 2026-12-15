@@ -2,7 +2,6 @@ import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { getBillingPool } from "../db";
-import { BillingError } from "../errors";
 import { completeUsage, getUsageStatus, refundUsage, reserveUsage } from "../usage";
 import { createExtensionGrant, estimateExtension, exchangeExtensionCode, extensionIdentity, listExtensionGrants, refreshExtensionGrant, replayReservation, revokeExtensionGrant, EXTENSION_MAX_BATCH } from "../../extension/grants";
 
@@ -18,7 +17,7 @@ if (database) {
 after(async () => { if (database) await getBillingPool().end(); });
 const call = (token: string, origin = `chrome-extension://${CLIENT}`) => extensionIdentity(new Request("https://site.example/api/extension/session", {
   method: "POST", headers: { origin, authorization: `Bearer ${token}` } }));
-const code = (status: unknown) => (status as BillingError).code;
+
 
 test("extension grant lifecycle: exchange once, refresh with rotation, revoke everywhere", { skip: !database }, async () => {
   const userId = `google:${randomUUID()}`;

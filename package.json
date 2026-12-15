@@ -16,7 +16,8 @@
     "billing:listen": "node --env-file-if-exists=.env.local scripts/listen-creem.mjs",
     "operations:prune": "node --env-file-if-exists=.env.local --import tsx scripts/prune-operations.ts",
     "cron:configure": "node --env-file-if-exists=.env.cronjob.local scripts/configure-cronjob.mjs",
-    "test:admin": "node --env-file-if-exists=.env.local --import tsx --test src/lib/admin/__tests__/*.test.ts"
+    "test:admin": "node --env-file-if-exists=.env.local --import tsx --test src/lib/admin/__tests__/*.test.ts",
+    "test:extension": "node --test extension/tests/*.test.js"
   },
   "dependencies": {
     "@vercel/functions": "^3.11.3",

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Describe This Image</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="bar">
+    <img class="logo" src="icons/icon32.png" alt="">
+    <h1>Describe This Image</h1>
+    <div class="account" id="account"></div>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Modes">
+    <button type="button" role="tab" id="tab-single" data-action="mode-single"></button>
+    <button type="button" role="tab" id="tab-batch" data-action="mode-batch"></button>
+  </nav>
+  <div id="banner" class="banner" hidden></div>
+  <section id="content" aria-live="polite"></section>
+  <footer class="footer">
+    <div class="action" id="action"></div>
+    <small id="hint"></small>
+  </footer>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Describe This Image"
+  },
+  "extDescription": {
+    "message": "Generate alt text, captions and descriptions for images on any page with your describethisimage.com credits."
+  },
+  "contextMenuTitle": {
+    "message": "Describe this image"
+  },
+  "contextMenuScan": {
+    "message": "Scan page images"
+  },
+  "pickTip": {
+    "message": "Click an image to select it · Esc to cancel"
+  }
+}

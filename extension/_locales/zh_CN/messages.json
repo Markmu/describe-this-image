@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Describe This Image"
+  },
+  "extDescription": {
+    "message": "用你的 describethisimage.com 积分为任意网页图片生成替代文本、图注和描述。"
+  },
+  "contextMenuTitle": {
+    "message": "描述这张图片"
+  },
+  "contextMenuScan": {
+    "message": "检测此页图片"
+  },
+  "pickTip": {
+    "message": "点击选择图片 · Esc 取消"
+  }
+}
