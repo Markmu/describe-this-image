@@ -17,7 +17,7 @@ first Generate click), so no host permission is granted at install time.
 | `lib/api.js` | Bearer-token API client with single-flight refresh and failure classification. |
 | `scripts/build-local.mjs` | Writes a localhost build to `.local/` for development and the harness. |
 | `scripts/pack.mjs` | Copies the loadable folder and writes a ZIP (dev files and secrets are refused). |
-| `e2e/` | Playwright harness: `node extension/e2e/run.mjs` (offline provider stubs), `REAL_PROVIDERS=1` (real providers through a local CORS relay) or `DIRECT_UPLOAD=1` (direct upload to the real bucket under the storage host permission, no relay). `prompt-test.mjs` drives the real permission prompt, which must be accepted manually. |
+| `e2e/` | Playwright harness: `node extension/e2e/run.mjs` (offline provider stubs), `REAL_PROVIDERS=1` (real providers through a local CORS relay) or `DIRECT_UPLOAD=1` (direct upload to the real bucket under the storage host permission, no relay). `prompt-test.mjs` drives the real permission prompt, which must be accepted manually. `production-smoke.mjs` checks the live site: unattended (no login, no credits) or `--assisted`, which waits for a person to complete Google sign-in and then runs one minimal generation, Pro gating or one batch with CSV, idempotent replay and logout revocation. |
 
 Server side (same repository): `src/lib/extension/`, `src/app/api/extension/`, `src/app/(private)/extension/authorize/`,
 migration `010_extension_grants.sql`, env `CHROME_EXTENSION_IDS`. No bucket CORS change is needed:

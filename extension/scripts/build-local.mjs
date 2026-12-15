@@ -1,6 +1,6 @@
 // Builds a localhost variant for development and the Playwright harness:
 //   node extension/scripts/build-local.mjs [--site http://localhost:3000] [--storage-account <R2 account id>]
-//        [--test-origins "http://127.0.0.1:8787/*"] [--grant-storage] [--out extension/.local]
+//        [--test-origins "http://127.0.0.1:8787/*"] [--grant-storage] [--prompts] [--out extension/.local]
 // --grant-storage pre-grants the storage host in host_permissions for the harness (it cannot click
 // Chrome's native permission prompt); the shipped build keeps it as an optional host permission.
 // The shipped build is the extension/ folder itself; nothing in it points at localhost.
@@ -14,6 +14,7 @@ const option = (name, fallback) => { const index = args.indexOf(name); return in
 const site = option("--site", "http://localhost:3000").replace(/\/$/, "");
 const testOrigins = (option("--test-origins", "") || "").split(",").map(s => s.trim()).filter(Boolean);
 const grantStorage = args.includes("--grant-storage");
+const prompts = args.includes("--prompts"); // keep site + storage optional, as shipped (a person answers the prompts)
 const out = path.resolve(option("--out", path.join(root, ".local")));
 const EXCLUDED = new Set(["tests", "scripts", "e2e", ".local", "dist", ".DS_Store"]);
 
@@ -44,7 +45,7 @@ manifest.optional_host_permissions = storagePattern ? [sitePattern, storagePatte
 manifest.externally_connectable = { matches: [sitePattern] };
 // Harness-only: lets the harness drive pages without a real toolbar/context-menu gesture and
 // skips native host-permission prompts (the shipped build requests both on demand).
-if (testOrigins.length) manifest.host_permissions = [sitePattern, ...testOrigins, ...(grantStorage && storagePattern ? [storagePattern] : [])];
+if (testOrigins.length) manifest.host_permissions = [...(prompts ? [] : [sitePattern]), ...testOrigins, ...(grantStorage && storagePattern ? [storagePattern] : [])];
 await writeFile(path.join(out, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 console.log(`Local build written to ${out}`);
 console.log(`  site: ${sitePattern}${testOrigins.length ? `\n  test origins (host_permissions): ${testOrigins.join(", ")}` : ""}`);
