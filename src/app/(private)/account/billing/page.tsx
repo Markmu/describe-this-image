@@ -4,6 +4,8 @@ import { connection } from "next/server";
 import { ArrowUpRight } from "lucide-react";
 import { requireAccountPage } from "@/lib/account/session";
 import { getAccountPayments, getBillingSummary } from "@/lib/account/queries";
+import { listExtensionGrants } from "@/lib/extension/grants";
+import { ExtensionSignIns } from "@/components/extension/ExtensionSignIns";
 import { accountDate, accountMoney } from "@/lib/account/format";
 import { AccountDataError, AccountHeader, AccountLoading, AccessDetails } from "@/components/account/AccountShell";
 import { BillingPortalButton, RefreshAccount } from "@/components/account/AccountActions";
@@ -16,9 +18,10 @@ async function BillingContent() {
   await connection();
   const userId = await requireAccountPage("/account/billing");
   const canManagePayments = billingEnabled();
-  const [billing, payments] = await Promise.allSettled([getBillingSummary(userId), getAccountPayments(userId)]);
+  const [billing, payments, signIns] = await Promise.allSettled([getBillingSummary(userId), getAccountPayments(userId), listExtensionGrants(userId)]);
   const summary = billing.status === "fulfilled" ? billing.value : null;
   const history = payments.status === "fulfilled" ? payments.value : null;
+  const grants = signIns.status === "fulfilled" ? signIns.value : null;
   return <div className="account-content">
     <div className="account-overview account-billing-overview">
       <section className="account-panel" aria-label="Subscription">{summary ? <AccessDetails billing={summary} /> : <><h2>Subscription</h2><AccountDataError title="Subscription details" /></>}</section>
@@ -34,6 +37,7 @@ async function BillingContent() {
         <Link href={`/billing/success?local_order_id=${encodeURIComponent(order.id)}`} className="account-text-link">Check status<ArrowUpRight size={15} aria-hidden="true" /></Link></li>)}</ul>
     </section>}
     <AccountHistory key={JSON.stringify(history)} kind="payments" initial={history} />
+    <ExtensionSignIns key={JSON.stringify(grants)} grants={grants} />
     <section className="account-billing-footnote" aria-label="Credits help"><p>Looking for your balance and monthly credit windows?</p><Link href="/account/plans" className="account-text-link">Plans and credits<ArrowUpRight size={15} aria-hidden="true" /></Link></section>
   </div>;
 }
