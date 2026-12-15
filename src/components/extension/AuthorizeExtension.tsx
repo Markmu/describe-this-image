@@ -72,7 +72,7 @@ export function AuthorizeExtension({ client, state, userName }: { client: string
       <li>Generate image descriptions with your credits (10 credits per image, batch processing with an active Pro plan).</li>
       <li>Read your credit balance and Pro status.</li>
     </ul>
-    <p className="text-sm text-zinc-500">It cannot read your browsing history or cookies, change your account or make purchases. Images are sent to describethisimage.com only when you start a description.</p>
+    <p className="text-sm text-zinc-500">It cannot read your browsing history or cookies, change your account or make purchases. When you start generation, the extension uploads your selected images to our private Cloudflare R2 storage for processing. See our <Link href="/privacy" className="underline">privacy policy</Link>.</p>
     <div className="flex flex-wrap gap-3">
       <button type="button" onClick={authorize} disabled={status === "working"} className="min-h-11 rounded-xl bg-zinc-900 px-5 text-sm font-semibold text-white disabled:opacity-50">
         {status === "working" ? "Authorizing…" : "Authorize extension"}</button>

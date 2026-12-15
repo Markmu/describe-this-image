@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import { HttpError, readLimitedJson, requireSameOrigin } from "@/lib/http";
 import { BillingError } from "@/lib/billing/errors";
 import { rateLimit } from "@/lib/request-limit";
-import { createExtensionGrant, listExtensionGrants } from "@/lib/extension/grants";
+import { isAllowedExtension, createExtensionGrant, listExtensionGrants } from "@/lib/extension/grants";
 
 const headers = { "Cache-Control": "no-store" };
 function respond(error: unknown) {
@@ -20,9 +20,9 @@ export async function POST(request: NextRequest) {
     if (!userId) throw new HttpError(401, "Sign in to authorize the extension.", "LOGIN_REQUIRED");
     await rateLimit(request, userId, "usage");
     const { client_id, label } = await readLimitedJson(request, 1024);
-    if (client_id !== undefined && client_id !== null && typeof client_id !== "string") throw new HttpError(400, "Unknown extension client.");
+    if (!isAllowedExtension(client_id)) throw new HttpError(400, "Unknown extension client.");
     if (label !== undefined && label !== null && typeof label !== "string") throw new HttpError(400, "Invalid label.");
-    const grant = await createExtensionGrant(userId, client_id ?? null, typeof label === "string" ? label : null);
+    const grant = await createExtensionGrant(userId, client_id, typeof label === "string" ? label : null);
     return NextResponse.json(grant, { headers });
   } catch (error) { return respond(error); }
 }

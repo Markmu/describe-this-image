@@ -29,9 +29,17 @@ export type ExtensionGrant = {
 const digest = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const newSecret = () => randomBytes(32).toString("base64url");
 
+function allowedClients() {
+  return (process.env.CHROME_EXTENSION_IDS ?? "").split(",").map(id => id.trim()).filter(Boolean);
+}
+
+export function isAllowedExtension(id: unknown): id is string {
+  return typeof id === "string" && EXTENSION_ID_PATTERN.test(id) && allowedClients().includes(id);
+}
+
 /** Only allowlisted extension builds may call the extension API. Fails closed. */
 export function extensionClientId(request: Request): string {
-  const allowed = (process.env.CHROME_EXTENSION_IDS ?? "").split(",").map(id => id.trim()).filter(Boolean);
+  const allowed = allowedClients();
   if (!allowed.length) throw new HttpError(503, "The extension API is not configured on this site.", "EXTENSION_NOT_CONFIGURED");
   const match = /^chrome-extension:\/\/([a-p]{32})$/.exec(request.headers.get("origin") ?? "");
   if (!match || !allowed.includes(match[1])) throw new HttpError(403, "This client may not use the extension API.", "EXTENSION_ORIGIN_REJECTED");

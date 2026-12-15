@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { extensionClientId, estimateExtension, EXTENSION_MAX_BATCH, idempotencyKeyProblem, issueAccessToken, verifyAccessToken, extensionLimits } from "../extension/grants";
+import { isAllowedExtension, extensionClientId, estimateExtension, EXTENSION_MAX_BATCH, idempotencyKeyProblem, issueAccessToken, verifyAccessToken, extensionLimits } from "../extension/grants";
 import { extensionAuthorizePath, isExtensionAuthorizePath, parseExtensionAuthorizeQuery } from "../extension/navigation";
 import { accountReturnPath } from "../account/navigation";
 
@@ -61,4 +61,12 @@ test("authorize links only accept a valid extension client and state and survive
   assert.equal(accountReturnPath("/extension/authorize"), "/pricing");
   assert.equal(accountReturnPath("/account/billing"), "/account/billing");
   assert.equal(accountReturnPath("/admin?x=1"), "/pricing");
+});
+
+test("authorization only targets configured extension IDs", async () => {
+  await withEnv({ CHROME_EXTENSION_IDS: undefined }, () => assert.equal(isAllowedExtension(CLIENT), false));
+  await withEnv({ CHROME_EXTENSION_IDS: " " + CLIENT + " " }, () => {
+    assert.equal(isAllowedExtension(CLIENT), true);
+    for (const id of [null, undefined, "", "a".repeat(32), [CLIENT]]) assert.equal(isAllowedExtension(id), false);
+  });
 });

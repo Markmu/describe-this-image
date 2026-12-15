@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { isAllowedExtension } from "@/lib/extension/grants";
 import { auth } from "@/auth";
 import { AuthorizeExtension, AuthorizeInvalid } from "@/components/extension/AuthorizeExtension";
 import { accountLoginUrl } from "@/lib/account/navigation";
@@ -14,7 +15,7 @@ async function AuthorizeContent({ searchParams }: { searchParams: SearchParams }
   await connection();
   const params = await searchParams;
   const query = parseExtensionAuthorizeQuery(params);
-  if (!query) return <AuthorizeInvalid />;
+  if (!query || !isAllowedExtension(query.client)) return <AuthorizeInvalid />;
   const session = await auth();
   if (!session?.user?.id) redirect(accountLoginUrl(extensionAuthorizePath(query)));
   return <AuthorizeExtension client={query.client} state={query.state} userName={session.user.name || "your account"} />;
