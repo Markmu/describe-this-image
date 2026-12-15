@@ -97,6 +97,17 @@ Use Manage billing in the signed-in account menu or the portal link in a Creem r
 
 Before accepting live payments, exercise Google login, initial payment, duplicate webhook delivery, renewal, canceled access through period end, refund, dispute and portal cancellation in Creem test mode. The local sandbox checkout, credit fulfillment, refund, portal cancellation and payment replay results are recorded in [the 2026-11-10 sandbox report](testing/creem-sandbox-2026-11-10/README.md). Provider renewals across billing periods, disputes, partial refunds and production deployment remain release checks.
 
+## Chrome extension (V1)
+
+The Manifest V3 extension lives in `extension/` (see `extension/README.md`). Its ID is pinned by the public key in `extension/manifest.json`: `hdihappfehblojnnenpbeieniclbkjag`. The website side consists of migration 010 (`extension_grants`, `extension_codes`), the `/extension/authorize` page and the `/api/extension/*` routes; billing, moderation, settlement and history are the website's existing services.
+
+1. Set `CHROME_EXTENSION_IDS` to the allowlisted extension ID(s). Requests to `/api/extension/*` must carry `Origin: chrome-extension://<id>` from that list and a bearer access token; cookies are never read. Without the variable every extension route returns 503 `EXTENSION_NOT_CONFIGURED` and the website is unaffected.
+2. Apply migration 010 with the usual release step (`pnpm db:migrate --target=preview` / `--target=production`) before deploying; it only adds tables.
+3. Add `chrome-extension://hdihappfehblojnnenpbeieniclbkjag` to the R2 bucket CORS `AllowedOrigins` for `PUT` with headers `Content-Type` and `If-None-Match`, next to the website origin. The extension uploads with the same signed PUT tickets the website issues; without this rule the browser blocks the upload (the current bucket answers the preflight with 403).
+4. Sign-in flow: the extension opens `/extension/authorize?client=<id>&state=<state>`; the signed-in user approves and the page hands a single-use, five-minute code to the extension through `externally_connectable` messaging (manual paste as fallback). The service worker exchanges it for a 15-minute signed access token and a 30-day rotating refresh token stored hashed in `extension_grants`. "Sign out" in the extension, or "Revoke" under `/account/billing` → Extension sign-ins, revokes the grant immediately.
+5. Generation requests carry an idempotency key that becomes the usage reservation's `request_id`: a retry replays a completed result, reports an in-flight one (409 `REQUEST_IN_PROGRESS`) and requires a new key after a refunded failure (409 `REQUEST_FAILED`), so a retried request never charges twice. Estimates (`/api/extension/estimate`) apply the same price and Pro rule as the website.
+6. Verification: `pnpm test:extension` (unit) and `node extension/e2e/run.mjs` (real Chromium against the local site with offline provider stubs; `REAL_PROVIDERS=1` uses the real Gemini, SeeAPI and R2 through a local CORS relay). Both need the local databases and `.env.local`.
+
 ## Checks
 - `pnpm lint`
 - `pnpm build`
