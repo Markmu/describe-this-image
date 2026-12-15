@@ -12,7 +12,7 @@ const args = process.argv.slice(2);
 const option = (name, fallback) => { const index = args.indexOf(name); return index >= 0 ? args[index + 1] : fallback; };
 const out = path.resolve(option("--out", path.join(root, "dist", "extension")));
 const zip = option("--zip", null);
-const EXCLUDED = new Set(["tests", "scripts", ".local", "dist", ".DS_Store"]);
+const EXCLUDED = new Set(["tests", "scripts", "e2e", ".local", "dist", "evidence", ".DS_Store"]);
 
 const manifest = JSON.parse(await readFile(path.join(root, "manifest.json"), "utf8"));
 const keyHash = createHash("sha256").update(Buffer.from(manifest.key, "base64")).digest("hex").slice(0, 32);
