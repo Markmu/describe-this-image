@@ -60,8 +60,6 @@ try {
   await panel.waitForSelector('[data-action="connect"]', { timeout: 20000 });
 
   const shot = name => panel.screenshot({ path: path.join(EVIDENCE, `${name}.png`), fullPage: true }).catch(() => {});
-  const chip = () => panel.evaluate(() => document.getElementById("account").innerText);
-  const bodyHas = (pattern, timeout = 30000) => panel.waitForFunction(source => new RegExp(source).test(document.body.innerText), pattern.source ?? pattern, { timeout });
   const scenario = async (id, title, run) => { try { await run(); record(id, title, true); } catch (error) { record(id, title, false, error.message.split("\n")[0]); await shot(`FAIL-${id}`); } };
   const openAuthorize = async () => {
     const opened = browser.waitForEvent("page");
