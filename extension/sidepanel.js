@@ -8,7 +8,8 @@ import { classifyImages, groupImages, defaultSelection, fileNameFor, matchBySrc 
 import { buildCsv, downloadCsv } from "./lib/csv.js";
 import { plan, resultKey, contentKeyOf, nextIdempotencyKey } from "./lib/plan.js";
 import { runQueue } from "./lib/queue.js";
-import { ApiError, getAuth, exchangeCode, revoke, session as fetchSession, estimate, createUpload, describe, putObject, requestHostPermission, authorizeUrl } from "./lib/api.js";
+import { ApiError, getAuth, exchangeCode, revoke, session as fetchSession, estimate, createUpload, describe, putObject, requestHostPermission, hasStoragePermission, requestStoragePermission, authorizeUrl } from "./lib/api.js";
+import { STORAGE_HOST_PATTERNS } from "./config.js";
 import { collectRawImages, fetchImageAsDataURL } from "./lib/injected.js";
 
 const $ = id => document.getElementById(id);
@@ -31,7 +32,7 @@ const state = {
   tabId: null, tab: { url: null, restricted: false },
   mode: "single",
   tabs: new Map(), bytes: new Map(),
-  busy: false, connecting: false, permissionDenied: false, serviceError: null, pickingFor: null, toastTimer: null, estimateTimer: null,
+  busy: false, connecting: false, permissionDenied: false, storageDenied: false, serviceError: null, pickingFor: null, toastTimer: null, estimateTimer: null,
 };
 const t = (key, params) => state.t(key, params);
 const ts = () => state.tabs.get(state.tabId) ?? null;
@@ -182,6 +183,15 @@ async function ensureSignedIn() {
   await refreshSession();
   return state.authState === "in";
 }
+/** Storage host permission for the exact R2 host, requested inside the Generate click (a user gesture). */
+async function ensureStoragePermission() {
+  if (await hasStoragePermission()) { state.storageDenied = false; return true; }
+  const granted = await requestStoragePermission();
+  state.storageDenied = !granted;
+  if (!granted) render();
+  return granted;
+}
+
 /** Server-side estimate; the button label and the Pro/insufficient states come from it. */
 async function refreshEstimate() {
   const current = ts();
@@ -206,6 +216,7 @@ async function generateSingle() {
   const question = current.single.question ?? "";
   current.single.problem = questionProblem(type, question);
   if (current.single.problem || !image) { render(); return; }
+  if (!(await ensureStoragePermission())) return; // inside the click gesture, before any network call
   if (!(await ensureSignedIn())) { render(); return; }
   const controller = new AbortController();
   current.single.controller = controller;
@@ -291,6 +302,7 @@ async function runBatch({ onlyFailed = false } = {}) {
   const planned = batchPlan();
   const items = onlyFailed ? planned.chosen.filter(group => ["failed", "cancelled"].includes(current.batch.rows[group.key]?.status)) : planned.need;
   if (!items.length) { current.batch.view = "results"; render(); return; }
+  if (!(await ensureStoragePermission())) return; // inside the click gesture, before any network call
   if (!(await ensureSignedIn())) { render(); return; }
   const controller = new AbortController();
   state.busy = true;
@@ -324,6 +336,7 @@ async function retryRow(key) {
   const group = current?.batch?.groups.find(item => item.key === key);
   if (!group || state.busy || current.batch.rows[key]?.status === "blocked") return;
   if (current.results[rowKey(group, current.batch.overrides?.[key])]) { current.batch.rows[key] = { status: "done" }; render(); return; }
+  if (!(await ensureStoragePermission())) return; // inside the click gesture, before any network call
   if (!(await ensureSignedIn())) { render(); return; }
   state.busy = true;
   try {
@@ -388,6 +401,7 @@ function renderBanner() {
   const parts = [];
   if (state.authState === "expired") parts.push({ kind: "info", text: t("sessionExpired"), action: "connect", label: t("relogin") });
   if (state.permissionDenied) parts.push({ kind: "error", text: t("permissionDenied"), action: "connect", label: t("connectButton") });
+  if (state.storageDenied) parts.push({ kind: "error", text: `${t("storageDenied")} ${t("storagePermission", { host: STORAGE_HOST_PATTERNS[0].replace(/^https:\/\//, "").replace(/\/\*$/, "") })}`, action: "grant-storage", label: t("grantStorage") });
   if (state.serviceError) parts.push({ kind: "error", text: state.serviceError });
   if (current?.batch?.error && !state.busy) {
     const { error } = current.batch;
@@ -599,6 +613,7 @@ async function handleAction(action, target) {
     case "exchange": await exchangePasted(); break;
     case "logout": try { await revoke(); } catch { /* already invalid */ } state.authState = "out"; state.session = null; render(); break;
     case "plans": await chrome.tabs.create({ url: `${CONFIG.SITE_ORIGIN}/pricing` }); break;
+    case "grant-storage": await ensureStoragePermission(); break;
     case "pick":
       try { await runInTab({ files: ["content/pick.js"] }); toast(t("pickHint")); }
       catch (error) { if (current) { current.single.pageError = error.kind; render(); } }

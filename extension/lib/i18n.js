@@ -46,6 +46,8 @@ export const MESSAGES = {
     expanded: "展开", collapsed: "收起", toggleUi: "EN",
     stale: "页面已切换，请重新选择图片。", nothingSelected: "请至少选择一张图片。",
     uploadFailed: "图片上传失败，请重试。", rateLimited: "请求过于频繁，请稍后再试。",
+    storagePermission: "需要上传权限：扩展会把图片直接上传到网站的对象存储 {host}（仅此一个主机，不上传其他内容）。",
+    grantStorage: "允许上传", storageDenied: "未授予上传权限，无法上传图片。",
     blockedRow: "图片未通过内容安全检查，已退回积分。", refunded: "已退回积分",
   },
   en: {
@@ -94,6 +96,8 @@ export const MESSAGES = {
     expanded: "Expand", collapsed: "Collapse", toggleUi: "中文",
     stale: "The page changed. Select an image again.", nothingSelected: "Select at least one image.",
     uploadFailed: "Image upload failed. Please retry.", rateLimited: "Too many requests. Please wait and try again.",
+    storagePermission: "Upload permission needed: the extension uploads images directly to the website's storage host {host} (this one host only, nothing else).",
+    grantStorage: "Allow uploads", storageDenied: "Upload permission was declined, so images cannot be uploaded.",
     blockedRow: "The image failed the content safety check; credits were returned.", refunded: "Credits returned",
   },
 };
