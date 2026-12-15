@@ -28,7 +28,12 @@ const { chromium } = await import(process.env.PW_PATH ?? "/opt/homebrew/lib/node
 const CHROME_PATH = process.env.CHROME_PATH ?? `${process.env.HOME}/Library/Caches/ms-playwright/chromium-1208/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`;
 const sha = buffer => createHash("sha256").update(buffer).digest("hex");
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const REAL = process.env.REAL_PROVIDERS === "1"; // real Gemini/SeeAPI/R2; only the non-stub scenarios run
+const REAL = process.env.REAL_PROVIDERS === "1" || process.env.DIRECT_UPLOAD === "1"; // real Gemini/SeeAPI/R2; only the non-stub scenarios run
+// DIRECT_UPLOAD=1: no relay, no mock, no host-resolver tricks. The extension uploads straight to the
+// real R2 bucket host under the exact host permission (pre-granted in the harness build, because
+// Playwright cannot click Chrome's native permission prompt) and the bucket CORS stays unchanged.
+const DIRECT = process.env.DIRECT_UPLOAD === "1";
+const uploads = [];
 
 const results = [];
 const record = (id, title, ok, detail = "") => { results.push({ id, title, ok, detail }); console.log(`${ok ? "✔" : "✖"} ${id} ${title}${detail ? ` — ${detail}` : ""}`); };
@@ -81,12 +86,12 @@ async function selectFromMenu(srcUrl) {
   }, [galleryTabId, srcUrl]));
 }
 
-const relay = REAL ? await startCorsRelay(`${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`) : null;
-const r2 = relay ? { ...relay, httpsPort: relay.port, objects: new Map(), puts: [] } : await startMockR2();
+const relay = REAL && !DIRECT ? await startCorsRelay(`${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`) : null;
+const r2 = DIRECT ? { objects: new Map(), puts: [], close: async () => {} } : relay ? { ...relay, httpsPort: relay.port, objects: new Map(), puts: [] } : await startMockR2();
 const galleryServers = await startGallery();
 let keepAlive;
 try {
-  execFileSync(process.execPath, [path.join(ROOT, "extension/scripts/build-local.mjs"), "--site", ORIGIN, "--test-origins", `${GALLERY}/*`], { cwd: ROOT, stdio: "inherit" });
+  execFileSync(process.execPath, [path.join(ROOT, "extension/scripts/build-local.mjs"), "--site", ORIGIN, "--test-origins", `${GALLERY}/*`, "--grant-storage"], { cwd: ROOT, stdio: "inherit" }); // the harness cannot click Chrome's native prompt
   await setMode({});
   start(process.execPath, [...(REAL ? [] : ["--import", "./extension/e2e/providers-stub.mjs"]), "node_modules/next/dist/bin/next", "dev", "-p", "3000"],
     { CHROME_EXTENSION_IDS: EXT_ID, NEXT_PUBLIC_APP_URL: ORIGIN, AUTH_URL: ORIGIN, DTI_STUB_MODE_FILE: MODE_FILE }, "next");
@@ -98,7 +103,7 @@ try {
   browser = await chromium.launchPersistentContext(path.join(EVIDENCE, "profile"), {
     executablePath: CHROME_PATH, headless: false, viewport: { width: 1280, height: 900 }, locale: "zh-CN",
     args: [`--disable-extensions-except=${ROOT}extension/.local`, `--load-extension=${ROOT}extension/.local`, "--no-first-run", "--no-default-browser-check", "--lang=zh-CN",
-      `--host-resolver-rules=MAP ${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com 127.0.0.1:${r2.httpsPort}`, "--ignore-certificate-errors"],
+      ...(DIRECT ? [] : [`--host-resolver-rules=MAP ${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com 127.0.0.1:${r2.httpsPort}`, "--ignore-certificate-errors"])],
   });
   const sw = browser.serviceWorkers()[0] ?? await browser.waitForEvent("serviceworker", { timeout: 20000 });
   assert(sw.url() === `chrome-extension://${EXT_ID}/background.js`, `service worker ${sw.url()}`);
@@ -107,9 +112,16 @@ try {
     const url = request.url();
     if (url.startsWith(ORIGIN) || url.includes("r2.cloudflarestorage.com")) requestLog.push({ url, method: request.method(), cookie: Object.keys(request.headers()).some(name => name.toLowerCase() === "cookie"), size: request.postDataBuffer()?.length ?? 0 });
   });
-  // The signed storage URL the website issues points at the real bucket host; Chromium maps that
-  // host to the local HTTPS mock, so the extension's PUT crosses a real origin boundary with real
-  // CORS (the mock lists the extension origin, as the production bucket must after deployment).
+  // The signed storage URL the website issues points at the real bucket host. In stub mode Chromium
+  // maps it to the local mock (CORS listed there); in REAL mode to the local relay; in DIRECT mode
+  // nothing is mapped and the upload goes to the real bucket under the extension's host permission.
+  browser.on("response", async response => {
+    const request = response.request();
+    if (!request.url().includes("r2.cloudflarestorage.com") || request.method() !== "PUT") return;
+    const headers = await request.allHeaders().catch(() => ({}));
+    uploads.push({ host: new URL(request.url()).host, method: request.method(), status: response.status(), origin: headers.origin ?? null,
+      contentType: headers["content-type"] ?? null, ifNoneMatch: headers["if-none-match"] ?? null, contentLength: Number(headers["content-length"] ?? 0), at: new Date().toISOString() });
+  });
 
   gallery = await browser.newPage();
   await gallery.goto(`${GALLERY}/?tab=gallery`);
@@ -128,8 +140,10 @@ try {
   const chipHas = (pattern, timeout = 15000) => panel.waitForFunction(source => new RegExp(source).test(document.getElementById("account").innerText), pattern.source ?? pattern, { timeout });
   const setSession = async user => { await browser.clearCookies({ domain: "localhost" }); await browser.addCookies([await mintSessionCookie(env.AUTH_SECRET, user, { name: user === users.pro ? "E2E Pro" : "E2E Basic" })]); };
   const STUB_ONLY = new Set(["S6", "S9", "S10", "S11", "S12", "S15", "S16", "S17", "S18", "S19", "S20"]);
+  const DIRECT_ONLY = new Set(["S21"]);
   const scenario = async (id, title, run) => {
     if (REAL && STUB_ONLY.has(id)) { console.log(`· ${id} skipped in REAL_PROVIDERS mode`); return; }
+    if (!DIRECT && DIRECT_ONLY.has(id)) { console.log(`· ${id} skipped (DIRECT_UPLOAD=1 only)`); return; }
     try { await run(); record(id, title, true); }
     catch (error) {
       const session = await liveSw().then(w => w.evaluate(() => chrome.storage.session.get(null))).then(data => JSON.stringify(data).slice(0, 300)).catch(() => "n/a");
@@ -140,7 +154,9 @@ try {
   };
   const connect = async () => {
     const opened = browser.waitForEvent("page");
-    await panel.click('[data-action="connect"]');
+    // The click handler opens a new tab; the panel tab goes to the background mid-event, which can
+    // leave Playwright's click waiting. The click itself has been dispatched, so race it.
+    await Promise.race([panel.click('[data-action="connect"]'), sleep(5000).then(() => "click pending")]);
     authorizePage = await opened;
     await authorizePage.waitForURL(/\/extension\/authorize\?client=/, { timeout: 20000 });
     await authorizePage.waitForSelector("text=Authorize extension", { timeout: 30000 });
@@ -375,6 +391,32 @@ try {
     await shot("S14-after-esc");
   });
 
+  await scenario("S21", "DIRECT UPLOAD: PUT to the real R2 host from the extension origin succeeds under the exact host permission; bucket CORS unchanged", async () => {
+    const headers = await extHeaders();
+    const probe = async () => {
+      const image = await readFile(path.join(ROOT, "public/images/editorial/infographic.jpg"));
+      const ticket = await (await fetch(`${ORIGIN}/api/extension/upload`, { method: "POST", headers, body: JSON.stringify({ type: "image/jpeg", size: image.length, batch: false }) })).json();
+      const res = await fetch(ticket.url, { method: "OPTIONS", headers: { Origin: `chrome-extension://${EXT_ID}`, "Access-Control-Request-Method": "PUT", "Access-Control-Request-Headers": "content-type,if-none-match" } });
+      return { ticketHost: new URL(ticket.url).host, preflightStatus: res.status, allowOrigin: res.headers.get("access-control-allow-origin") };
+    };
+    const before = await probe();
+    const permissions = await liveSw().then(worker => worker.evaluate(() => chrome.permissions.getAll()));
+    const origins = permissions.origins ?? [];
+    assert(origins.includes("https://a62e889995897548ce54349d872bcc96.r2.cloudflarestorage.com/*"), `storage origin granted: ${JSON.stringify(origins)}`);
+    assert(!origins.some(o => /<all_urls>|\*\./.test(o)), `no wildcard origins: ${JSON.stringify(origins)}`);
+    assert(uploads.length >= 3, `uploads captured ${uploads.length}`);
+    const realHost = `${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+    for (const upload of uploads) {
+      assert(upload.host === realHost && upload.status === 200, `PUT ${upload.host} → ${upload.status}`);
+      assert(upload.origin === `chrome-extension://${EXT_ID}`, `Origin header ${upload.origin}`);
+      assert(/^image\/jpeg$/.test(upload.contentType ?? "") && upload.ifNoneMatch === "*" && upload.contentLength > 1000, JSON.stringify(upload));
+    }
+    const after = await probe();
+    assert(before.ticketHost === realHost && after.ticketHost === realHost, "tickets point at the real bucket host");
+    assert(before.preflightStatus === 403 && after.preflightStatus === 403 && !after.allowOrigin, `bucket CORS must be unchanged: before ${before.preflightStatus}, after ${after.preflightStatus}`);
+    await writeFile(path.join(EVIDENCE, "direct-upload.json"), JSON.stringify({ mode: "DIRECT_UPLOAD", chromiumArgs: DIRECT ? "no --host-resolver-rules, no relay, no mock" : "relay", permissions, uploads, bucketPreflight: { before, after } }, null, 2));
+  });
+
   await scenario("S15", "Image fetch failed (cross-origin without CORS) → local file fallback → generation succeeds", async () => {
     await panel.click('[data-action="logout"]');
     await panel.waitForSelector('[data-action="connect"]');
@@ -487,7 +529,7 @@ try {
   for (const { child } of children) child.kill("SIGTERM");
   await galleryServers.close();
   await r2.close();
-  await writeFile(path.join(EVIDENCE, "report.json"), JSON.stringify({ extensionId: EXT_ID, users, results, requests: requestLog.map(r => `${r.method} ${r.url}`) }, null, 2));
+  await writeFile(path.join(EVIDENCE, "report.json"), JSON.stringify({ extensionId: EXT_ID, users, mode: DIRECT ? "DIRECT_UPLOAD" : REAL ? "REAL_PROVIDERS" : "STUBBED", results, uploads, requests: requestLog.map(r => `${r.method} ${r.url}`) }, null, 2));
   const passed = results.filter(r => r.ok).length;
   if (passed !== results.length) console.log("--- website server log (tail) ---\n" + serverLog.filter(line => !/^\[stub\]|^$/.test(line)).slice(-40).join("\n"));
   await writeFile(path.join(EVIDENCE, "server.log"), serverLog.join("\n"));

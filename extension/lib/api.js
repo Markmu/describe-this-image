@@ -1,6 +1,6 @@
 // Website API client. Every request carries the extension's own bearer token and never
 // cookies; the server identifies the build by the Origin header Chrome adds for extensions.
-import { CONFIG, SITE_HOST_PATTERNS } from "../config.js";
+import { CONFIG, SITE_HOST_PATTERNS, STORAGE_HOST_PATTERNS } from "../config.js";
 
 const AUTH_KEY = "auth";
 const REFRESH_MARGIN_MS = 60_000;
@@ -125,8 +125,29 @@ export const estimate = (count, batch) => api("/estimate", { count, batch });
 export const createUpload = (type, size, batch) => api("/upload", { type, size, batch });
 export const describe = (payload, signal) => api("/describe", payload, { timeout: 125_000, signal });
 
-/** PUT the file to the signed storage URL. This is the only request that leaves the website's API origin. */
+/** The upload ticket must point at the project's exact storage host; anything else is refused. */
+export function isStorageUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.origin === CONFIG.STORAGE_ORIGIN && !parsed.username && !parsed.password && !parsed.port;
+  } catch { return false; }
+}
+
+export function hasStoragePermission() {
+  return chrome.permissions.contains({ origins: STORAGE_HOST_PATTERNS });
+}
+
+/** Must run inside a user gesture (the Generate click). Resolves false when the user declines. */
+export async function requestStoragePermission() {
+  if (await hasStoragePermission()) return true;
+  try { return await chrome.permissions.request({ origins: STORAGE_HOST_PATTERNS }); } catch { return false; }
+}
+
+/** PUT the file to the signed storage URL. This is the only request that leaves the website's API
+ * origin. It goes to the exact storage host, which the user granted as a host permission, so the
+ * browser does not apply the bucket's CORS rules. */
 export async function putObject(url, headers, blob, signal) {
+  if (!isStorageUrl(url)) throw new ApiError("Unexpected upload address.", { kind: "failed", code: "STORAGE_URL_REJECTED" });
   let response;
   try {
     response = await fetch(url, { method: "PUT", headers, body: blob, credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", signal: withTimeout(signal, 90_000) });
