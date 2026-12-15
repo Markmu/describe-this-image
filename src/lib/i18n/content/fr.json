@@ -2141,7 +2141,7 @@
       },
       {
         "kind": "p",
-        "text": "Lorsque cela est activé, Google Analytics mesure les visites des pages publiques et peut utiliser des cookies pour identifier ces visites. Il collecte des données telles que les URL des pages, les informations sur le navigateur et l'appareil, le site de référence, l'utilisation des outils, les résultats de génération et les débuts de paiement. Les événements d'analyse excluent le contenu des images, les noms de fichiers, les questions et le texte généré. Consultez comment Google utilise les données des sites qui utilisent ses services."
+        "text": "PVUV.ai utilise des cookies et le stockage local pour mesurer les visites des pages publiques, les sources de trafic, les clics, les actions dans les outils et les débuts de paiement. Les signaux du navigateur et de l’appareil servent à détecter les robots. Lorsque cela est activé, Google Analytics mesure les visites des pages publiques et peut utiliser des cookies pour identifier ces visites. Il collecte des données telles que les URL des pages, les informations sur le navigateur et l'appareil, le site de référence, l'utilisation des outils, les résultats de génération et les débuts de paiement. Les événements d'analyse excluent le contenu des images, les noms de fichiers, les questions et le texte généré. Consultez comment Google utilise les données des sites qui utilisent ses services."
       },
       {
         "kind": "h2",

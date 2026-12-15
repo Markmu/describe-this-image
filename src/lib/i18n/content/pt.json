@@ -2141,7 +2141,7 @@
       },
       {
         "kind": "p",
-        "text": "Quando ativado, o Google Analytics monitora as visitas às páginas públicas e pode utilizar cookies para distinguir as visitas. Ele coleta dados como URLs de páginas, informações do navegador e dispositivo, o site de referência, uso de ferramentas, resultados de geração e início de processos de compra. Os eventos de análise excluem conteúdo de imagens, nomes de arquivos, perguntas e texto gerado. Leia como o Google utiliza os dados de sites que utilizam seus serviços."
+        "text": "O PVUV.ai usa cookies e armazenamento local para medir visitas a páginas públicas, fontes de tráfego, cliques, uso de ferramentas e inícios de pagamento. Usa sinais do navegador e do dispositivo para detectar robôs. Quando ativado, o Google Analytics monitora as visitas às páginas públicas e pode utilizar cookies para distinguir as visitas. Ele coleta dados como URLs de páginas, informações do navegador e dispositivo, o site de referência, uso de ferramentas, resultados de geração e início de processos de compra. Os eventos de análise excluem conteúdo de imagens, nomes de arquivos, perguntas e texto gerado. Leia como o Google utiliza os dados de sites que utilizam seus serviços."
       },
       {
         "kind": "h2",

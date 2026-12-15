@@ -2141,7 +2141,7 @@
       },
       {
         "kind": "p",
-        "text": "Wenn aktiviert, misst Google Analytics Besuche auf öffentlichen Seiten und kann Cookies verwenden, um diese zu unterscheiden. Es erfasst Daten wie Seiten-URLs, Browser- und Geräteinformationen, die Quelle des Besuchs, die Nutzung von Tools, Ergebnisse der Interaktion und den Beginn von Bestellungen. Die Analyse erfasst keine Bildinhalte, Dateinamen, Fragen oder generierten Texte. Lesen Sie, wie Google Daten von Websites verwendet, die seine Dienste nutzen."
+        "text": "PVUV.ai erfasst mithilfe von Cookies und lokalem Speicher Besuche öffentlicher Seiten, Zugriffsquellen, Klicks, die Nutzung von Werkzeugen und den Beginn des Bezahlvorgangs. Browser- und Gerätesignale dienen der Erkennung von Bots. Wenn aktiviert, misst Google Analytics Besuche auf öffentlichen Seiten und kann Cookies verwenden, um diese zu unterscheiden. Es erfasst Daten wie Seiten-URLs, Browser- und Geräteinformationen, die Quelle des Besuchs, die Nutzung von Tools, Ergebnisse der Interaktion und den Beginn von Bestellungen. Die Analyse erfasst keine Bildinhalte, Dateinamen, Fragen oder generierten Texte. Lesen Sie, wie Google Daten von Websites verwendet, die seine Dienste nutzen."
       },
       {
         "kind": "h2",

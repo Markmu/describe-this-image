@@ -8,7 +8,7 @@ export function PublicDocument({
   const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() ?? "";
   const analyticsEnabled = /^G-[A-Z0-9]+$/.test(measurementId);
 
-  const analytics = analyticsEnabled && (
+  const googleAnalytics = analyticsEnabled && (
     <>
       <script
         async
@@ -29,6 +29,20 @@ export function PublicDocument({
           `,
         }}
       />
+    </>
+  );
+
+  const analytics = (
+    <>
+      {googleAnalytics}
+      {process.env.VERCEL_ENV === "production" && (
+        <script
+          defer
+          src="https://www.pvuv.ai/f.js"
+          data-site="3FDTiZrt"
+          data-api="https://in.pvuv.ai"
+        />
+      )}
     </>
   );
 
