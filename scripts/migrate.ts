@@ -60,25 +60,6 @@ async function main() {
       return !previous;
     });
     if (check && pending.length) throw new MigrationError(`Missing migrations: ${pending.map(({ name }) => name).join(", ")}.`);
-    if (!check && process.env.VERCEL === "1" && pending.length) {
-      if (process.env.VERCEL_GIT_COMMIT_REF !== "codex/vercel-release" ||
-          !target || target !== process.env.VERCEL_ENV || target !== bound ||
-          applied.size !== 9 || pending.length !== 1 ||
-          pending[0].name !== "010_extension_grants.sql" ||
-          pending[0].hash !== "bfebf7f4c107ba8612d51e32508c2dd66788bd0e5fa0f0f8b5b82abc92d5cec4") {
-        throw new MigrationError("Unexpected release target or migration set.");
-      }
-      const existing = await db.query("SELECT to_regclass('extension_grants') AS grants, to_regclass('extension_codes') AS codes");
-      if (existing.rows[0].grants || existing.rows[0].codes) throw new MigrationError("Unexpected existing extension tables.");
-      // The ledger is the sole existing table affected by this additive release.
-      await db.query("CREATE TABLE schema_migrations_before_010 AS TABLE schema_migrations");
-      const backup = await db.query("SELECT count(*)::int AS n FROM schema_migrations_before_010");
-      if (backup.rows[0].n !== 9) throw new MigrationError("Ledger backup failed.");
-      await db.query("SAVEPOINT trial_010");
-      await db.query(pending[0].body);
-      await db.query("ROLLBACK TO SAVEPOINT trial_010");
-      console.log("Verified 010 ledger backup and rollback in", target);
-    }
     for (const { name, body, hash } of pending) {
       await db.query(body);
       await db.query("INSERT INTO schema_migrations(name,hash) VALUES($1,$2)", [name, hash]);
