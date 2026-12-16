@@ -2065,7 +2065,7 @@
   },
   "/privacy": {
     "title": "이미지 및 계정 개인정보",
-    "description": "Describe This Image가 업로드 처리, 생성된 설명 저장, 계정 데이터, 쿠키, 분석 및 결제 과정을 어떻게 처리하는지 알아보세요.",
+    "description": "Describe This Image가 업로드 처리, 생성된 설명 저장, 계정 데이터, 쿠키, 분석 및 결제 과정을 어떻게 처리하는지, 그리고 Chrome 확장 프로그램이 이미지, 로그인, 설정을 어떻게 다루는지 알아보세요.",
     "blocks": [
       {
         "kind": "p",
@@ -2151,7 +2151,14 @@
         "kind": "p",
         "text": "데이터 관련 문의사항이나 삭제 요청은 support@describethisimage.com으로 이메일로 보내주세요. 비밀번호나 개인 이미지는 포함하지 마십시오."
       }
-    ]
+    ],
+    "extension": {
+      "heading": "Chrome 확장 프로그램",
+      "paragraphs": [
+        "이 개인정보처리방침의 Chrome 확장 프로그램 항목은 현재 영어와 중국어 간체로만 제공됩니다. 위의 각 항목은 이전과 같이 웹사이트에 적용됩니다."
+      ],
+      "translated": false
+    }
   },
   "/terms": {
     "title": "이용 약관",

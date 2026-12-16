@@ -2065,7 +2065,7 @@
   },
   "/privacy": {
     "title": "Datenschutz für Bilder und Konten",
-    "description": "Erfahren Sie, wie \"Describe This Image\" hochgeladene Dateien verarbeitet, erzeugte Beschreibungen speichert und Daten, Cookies, Analysen und Zahlungen verwaltet.",
+    "description": "Erfahren Sie, wie \"Describe This Image\" hochgeladene Dateien verarbeitet, erzeugte Beschreibungen speichert und Daten, Cookies, Analysen und Zahlungen verwaltet, und wie die Chrome-Erweiterung Bilder, Anmeldung und Einstellungen behandelt.",
     "blocks": [
       {
         "kind": "p",
@@ -2151,7 +2151,14 @@
         "kind": "p",
         "text": "Für Fragen zu Ihren Daten oder zur Anforderung der Löschung, senden Sie eine E-Mail an support@describethisimage.com. Bitte lassen Sie Passwörter und private Bilder aus."
       }
-    ]
+    ],
+    "extension": {
+      "heading": "Chrome-Erweiterung",
+      "paragraphs": [
+        "Der Abschnitt zur Chrome-Erweiterung in dieser Datenschutzerklärung ist derzeit nur auf Englisch und in vereinfachtem Chinesisch verfügbar. Die obigen Abschnitte gelten weiterhin für die Website."
+      ],
+      "translated": false
+    }
   },
   "/terms": {
     "title": "Nutzungsbedingungen",

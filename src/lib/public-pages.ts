@@ -93,9 +93,11 @@ export const publicPages = {
   },
   "/privacy": {
     title: "Privacy and Image Handling",
-    description: "Learn how Describe This Image processes uploads, stores generated descriptions, and handles account data, cookies, analytics and payments.",
-    llmsSummary: "Read how the service processes uploads, retains generated descriptions, and handles account data, cookies, analytics, and payments.",
-    lastModified: "2026-12-12",
+    description:
+      "Learn how Describe This Image processes uploads, stores generated descriptions, and handles account data, cookies, analytics and payments, and how the Chrome extension handles images, sign-in and settings.",
+    llmsSummary:
+      "Read how the service processes uploads, retains generated descriptions, and handles account data, cookies, analytics, and payments, including the Chrome extension.",
+    lastModified: "2026-12-16",
   },
 };
 

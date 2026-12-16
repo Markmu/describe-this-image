@@ -2065,7 +2065,7 @@
   },
   "/privacy": {
     "title": "Images et données du compte",
-    "description": "Apprenez à comprendre comment « Describe This Image » traite les téléversements, stocke les descriptions générées, et gère les données de compte, les cookies, l'analyse des données et les paiements.",
+    "description": "Apprenez à comprendre comment « Describe This Image » traite les téléversements, stocke les descriptions générées, et gère les données de compte, les cookies, l'analyse des données et les paiements, et comment l'extension Chrome traite les images, la connexion et les paramètres.",
     "blocks": [
       {
         "kind": "p",
@@ -2151,7 +2151,14 @@
         "kind": "p",
         "text": "Pour toute question concernant vos données ou toute demande de suppression, veuillez contacter support@describethisimage.com. Veuillez ne pas inclure vos mots de passe ni les images privées."
       }
-    ]
+    ],
+    "extension": {
+      "heading": "Extension Chrome",
+      "paragraphs": [
+        "La section relative à l’extension Chrome de cette politique de confidentialité n’est pour l’instant disponible qu’en anglais et en chinois simplifié. Les sections ci-dessus continuent de s’appliquer au site web."
+      ],
+      "translated": false
+    }
   },
   "/terms": {
     "title": "Conditions d’utilisation",

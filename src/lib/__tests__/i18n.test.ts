@@ -111,3 +111,26 @@ test("localized guides preserve English section counts and the four example outp
       );
   }
 });
+
+test("every localized privacy page carries the Chrome extension section", async () => {
+  // Only reviewed translations publish the full section; the others show a note and
+  // links to the English and Simplified Chinese versions. Extend this list only
+  // together with a reviewed translation.
+  const translated = ["zh"];
+  for (const lang of translations) {
+    const entry = (await library(lang))["/privacy"];
+    const extension = entry.extension;
+    assert.ok(extension, `${lang}: missing extension section`);
+    assert.ok(extension.heading.trim(), `${lang}: missing heading`);
+    assert.ok(extension.paragraphs.length, `${lang}: no paragraphs`);
+    assert.ok(
+      extension.paragraphs.every(
+        (text) => text.trim() && !text.includes("▁"),
+      ),
+      `${lang}: empty or broken paragraph`,
+    );
+    assert.equal(extension.translated, translated.includes(lang), `${lang}: release scope`);
+    // "Privacy questions" stays the last heading, so the extension section is inserted before it.
+    assert.equal(entry.blocks.filter((b) => b.kind === "h2").length, 8, `${lang}: section count`);
+  }
+});

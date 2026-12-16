@@ -1,8 +1,17 @@
 import type { LocalPath, Translation } from "./routes";
+
+/** The Chrome extension section of the privacy page. Only "/privacy" carries it. */
+export type PrivacyExtension = {
+  heading: string;
+  /** Full text where `translated` is true; otherwise the short note pointing to the English and Simplified Chinese versions. */
+  paragraphs: string[];
+  translated: boolean;
+};
 type Entry = {
   title: string;
   description: string;
   blocks: { kind: string; text: string }[];
+  extension?: PrivacyExtension;
 };
 export type Library = Record<LocalPath, Entry>;
 const dictionaries = {

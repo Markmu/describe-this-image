@@ -2065,7 +2065,7 @@
   },
   "/privacy": {
     "title": "Privacidad de imágenes y cuentas",
-    "description": "Aprende cómo Describe This Image procesa las subidas, almacena las descripciones generadas y gestiona los datos de la cuenta, las cookies, el análisis y los pagos.",
+    "description": "Aprende cómo Describe This Image procesa las subidas, almacena las descripciones generadas y gestiona los datos de la cuenta, las cookies, el análisis y los pagos, y cómo la extensión de Chrome trata las imágenes, el inicio de sesión y los ajustes.",
     "blocks": [
       {
         "kind": "p",
@@ -2151,7 +2151,14 @@
         "kind": "p",
         "text": "Para cualquier pregunta sobre sus datos o solicitudes para eliminarlos, envíe un correo electrónico a support@describethisimage.com. No incluya contraseñas ni imágenes privadas."
       }
-    ]
+    ],
+    "extension": {
+      "heading": "Extensión de Chrome",
+      "paragraphs": [
+        "La sección sobre la extensión de Chrome de esta política de privacidad solo está disponible actualmente en inglés y en chino simplificado. Las secciones anteriores siguen aplicándose al sitio web."
+      ],
+      "translated": false
+    }
   },
   "/terms": {
     "title": "Términos de Servicio",

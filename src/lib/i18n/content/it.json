@@ -2065,7 +2065,7 @@
   },
   "/privacy": {
     "title": "Immagini e dati del tuo account",
-    "description": "Imparate come \"Describe This Image\" gestisce i caricamenti, memorizza le descrizioni generate e tratta i dati degli account, i cookie, l'analisi e i pagamenti.",
+    "description": "Imparate come \"Describe This Image\" gestisce i caricamenti, memorizza le descrizioni generate e tratta i dati degli account, i cookie, l'analisi e i pagamenti, e come l'estensione Chrome gestisce immagini, accesso e impostazioni.",
     "blocks": [
       {
         "kind": "p",
@@ -2151,7 +2151,14 @@
         "kind": "p",
         "text": "Per qualsiasi domanda riguardante i tuoi dati o richieste per eliminarli, invia un'email a support@describethisimage.com. Ometti le password e le immagini private."
       }
-    ]
+    ],
+    "extension": {
+      "heading": "Estensione Chrome",
+      "paragraphs": [
+        "La sezione sull’estensione Chrome di questa informativa sulla privacy è attualmente disponibile solo in inglese e in cinese semplificato. Le sezioni precedenti continuano ad applicarsi al sito web."
+      ],
+      "translated": false
+    }
   },
   "/terms": {
     "title": "Termini di servizio",

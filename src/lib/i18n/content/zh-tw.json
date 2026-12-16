@@ -2065,7 +2065,7 @@
   },
   "/privacy": {
     "title": "圖片隱私與帳戶資料",
-    "description": "學習如何瞭解“Describe This Image”如何處理上傳、儲存生成的描述，以及處理帳戶資料、Cookie、分析和支付。",
+    "description": "學習如何瞭解“Describe This Image”如何處理上傳、儲存生成的描述，以及處理帳戶資料、Cookie、分析和支付，以及 Chrome 擴充功能如何處理圖片、登入和設定。",
     "blocks": [
       {
         "kind": "p",
@@ -2151,7 +2151,14 @@
         "kind": "p",
         "text": "關於您的資料問題或要求刪除，請傳送郵件至 support@describethisimage.com。請勿包含密碼和私密圖片。"
       }
-    ]
+    ],
+    "extension": {
+      "heading": "Chrome 擴充功能",
+      "paragraphs": [
+        "本隱私權政策中的 Chrome 擴充功能章節目前僅提供英文及簡體中文版本。以上各節的條款仍適用於網站。"
+      ],
+      "translated": false
+    }
   },
   "/terms": {
     "title": "服務條款",

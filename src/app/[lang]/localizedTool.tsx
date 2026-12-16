@@ -25,6 +25,7 @@ import { BatchWorkspace } from "../(public)/image-description-generator/BatchWor
 import { articles } from "../(public)/blog/articles";
 import { JsonLd } from "@/components/JsonLd";
 import { SAMPLE_IMAGES } from "@/data/samples";
+import { PrivacyExtensionSection } from "./PrivacyExtensionSection";
 
 type Props = { params: Promise<{ lang: string }> };
 const samples: Partial<Record<LocalPath, string>> = {
@@ -58,6 +59,7 @@ export function localizedTool(path: LocalPath) {
       t,
       docs,
       blocks: entry.blocks,
+      extension: entry.extension,
     };
   }
   async function generateMetadata({ params }: Props) {
@@ -72,7 +74,7 @@ export function localizedTool(path: LocalPath) {
     return metadata;
   }
   async function Page({ params }: Props) {
-    const { lang, title, description, t, docs, blocks, ui, titles } =
+    const { lang, title, description, t, docs, blocks, extension, ui, titles } =
       await data(params);
     const href = (p: LocalPath) => localizedPath(lang, p);
     const nav: LocalPath[] = [
@@ -115,6 +117,20 @@ export function localizedTool(path: LocalPath) {
           ]
         : [];
     const legal = ["/privacy", "/refund-policy", "/terms"].includes(path);
+    // The privacy page's Chrome extension section sits right before its last heading ("Privacy questions"),
+    // so the contact section stays last. The blocks themselves are not edited, which keeps every
+    // language's block sequence identical.
+    const extensionBefore = extension
+      ? Math.max(0, blocks.map((b) => b.kind).lastIndexOf("h2"))
+      : -1;
+    const withExtension = (nodes: React.ReactNode[]) =>
+      extension
+        ? [
+            ...nodes.slice(0, extensionBefore),
+            <PrivacyExtensionSection key="chrome-extension" data={extension} />,
+            ...nodes.slice(extensionBefore),
+          ]
+        : nodes;
     return (
       <>
         <header className="site-masthead local-header">
@@ -223,6 +239,13 @@ export function localizedTool(path: LocalPath) {
                 {t.original} (English)
               </Link>
             )}
+            {extension && (
+              <p className="underline">
+                <a href="#chrome-extension">
+                  {extension.heading} <span aria-hidden="true">↓</span>
+                </a>
+              </p>
+            )}
             {(path === "/terms" || path === "/refund-policy") && (
               <p className="flex gap-4 underline">
                 <a href="https://www.creem.io/buyer-terms">Creem · {t.terms}</a>
@@ -247,7 +270,7 @@ export function localizedTool(path: LocalPath) {
                   );
                 })}
               </>
-            ) : (
+            ) : withExtension(
               blocks.map(({ kind, text }, i) => {
                 if (
                   i === 0 &&
@@ -303,7 +326,7 @@ export function localizedTool(path: LocalPath) {
                 if (kind === "blockquote" || kind === "dd")
                   return <blockquote key={i}>{text}</blockquote>;
                 return <p key={i}>{text}</p>;
-              })
+              }),
             )}
             {path === "/" && (
               <section>
