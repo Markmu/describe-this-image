@@ -449,7 +449,11 @@ try {
     await panel.evaluate(tab => __dti.switchTab(tab), { id: restrictedId, url: "chrome://extensions/", title: "Extensions" });
     await panel.click("#tab-batch");
     await bodyHas(/此页面无法读取图片/, 10000);
+    await panel.evaluate(() => __dti.scanPage());
+    assert(!(await panel.locator("#banner").innerText()).includes("网站服务暂时不可用"), "page access errors stay in the scan card");
     await shot("S16-restricted");
+    await panel.click("#tab-single");
+    assert(!(await panel.locator("#banner").innerText()).includes("网站服务暂时不可用"), "no scan warning in single mode");
     await restricted.close();
     await panel.evaluate(tab => __dti.switchTab(tab), { id: galleryTabId, url: `${GALLERY}/?tab=gallery`, title: "gallery" });
   });

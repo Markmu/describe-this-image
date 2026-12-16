@@ -52,6 +52,10 @@ async function persist() {
   const stored = { pageUrl: current.pageUrl, results: current.results,
     single: { ...current.single, image: current.single.image ? { ...current.single.image, blob: undefined, dataUrl: current.single.image.from === "file" ? undefined : current.single.image.dataUrl } : null, controller: undefined },
     batch: current.batch ? { ...current.batch, selected: [...(current.batch.selected ?? [])], controller: undefined, overrides: undefined } : null };
+  // Chrome serializes session values as JSON. Preserve Error.message across tab switches.
+  const errorInfo = error => error instanceof Error ? { message: error.message, kind: error.kind, code: error.code } : error;
+  stored.single.lastError = errorInfo(stored.single.lastError);
+  if (stored.batch) stored.batch.error = errorInfo(stored.batch.error);
   await chrome.storage.session.set({ [stateKey(state.tabId)]: stored }).catch(() => {});
 }
 async function restore(tabId) {
@@ -243,12 +247,15 @@ async function generateSingle() {
 async function scanPage({ auto = false } = {}) {
   const current = ts();
   if (!current) return null;
-  current.batch = { ...(current.batch ?? {}), scanning: true, error: null };
+  current.batch = { ...(current.batch ?? {}), scanning: true, pageError: null, error: null };
   render();
   let collected;
-  try { collected = await runInTab({ func: collectRawImages }); }
+  try {
+    collected = await runInTab({ func: collectRawImages });
+    if (!Array.isArray(collected?.raw)) throw new PageAccessError("unknown");
+  }
   catch (error) {
-    current.batch = { ...(current.batch ?? {}), scanning: false, scanned: false, error: error.kind ?? "unknown" };
+    current.batch = { ...(current.batch ?? {}), scanning: false, scanned: false, pageError: error.kind ?? "unknown" };
     render();
     return null;
   }
@@ -403,7 +410,7 @@ function renderBanner() {
   if (state.permissionDenied) parts.push({ kind: "error", text: t("permissionDenied"), action: "connect", label: t("connectButton") });
   if (state.storageDenied) parts.push({ kind: "error", text: `${t("storageDenied")} ${t("storagePermission", { host: STORAGE_HOST_PATTERNS[0].replace(/^https:\/\//, "").replace(/\/\*$/, "") })}`, action: "grant-storage", label: t("grantStorage") });
   if (state.serviceError) parts.push({ kind: "error", text: state.serviceError });
-  if (current?.batch?.error && !state.busy) {
+  if (state.mode === "batch" && current?.batch?.scanned && current.batch.error && !state.busy) {
     const { error } = current.batch;
     parts.push({ kind: "error", text: error?.message ?? t("serviceUnavailable"), action: error?.kind === "pro" ? "plans" : null, label: error?.kind === "pro" ? t("viewPlans") : null });
   }
@@ -419,6 +426,7 @@ function fields({ types = SINGLE_TYPES, value = state.prefs.type } = {}) {
 }
 function accessCard(kind) {
   if (kind === "restricted") return `<p>${esc(t("restrictedBody"))}`;
+  if (kind === "unknown") return `<p>${esc(t("pageReadFailed"))}</p>`;
   if (kind === "file") return `<p>${esc(t("fileAccessBody"))}`;
   if (kind === "no-access" || kind === "gone" || kind === "no-tab") return `<p>${esc(t("noAccessBody", { menu: menuTitle() }))}`;
   return "";
@@ -459,7 +467,8 @@ function renderBatch() {
   const current = ts();
   const batch = current.batch;
   if (!batch?.scanned) {
-    const kind = batch?.error ?? (state.tab.restricted ? "restricted" : null);
+    // Older panels stored page access codes in the API error field.
+    const kind = batch?.pageError ?? (typeof batch?.error === "string" ? batch.error : null) ?? (state.tab.restricted ? "restricted" : null);
     const title = kind === "restricted" ? t("restrictedTitle") : ["no-access", "gone", "no-tab"].includes(kind) ? t("noAccessTitle") : t("tabBatch");
     return { content: `<div class="card"><h3>${esc(title)}</h3><p>${esc(t("host", { host: state.tab.url ? safeHost(state.tab.url) : "" }))}</p>${accessCard(kind)}
         <div class="buttons"><button type="button" class="outline" data-action="scan" ${state.busy ? "disabled" : ""}>${esc(batch?.scanning ? t("scanning") : t("scan"))}</button></div></div>`, action: "" };
