@@ -9,7 +9,7 @@
 //                                                      Pro gating or one batch with CSV, idempotent replay,
 //                                                      logout revocation). Needs the local gallery on :8787.
 import { execFileSync } from "node:child_process";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { tmpdir } from "node:os";
@@ -37,7 +37,10 @@ const uploads = [];
 try {
   browser = await chromium.launchPersistentContext(path.join(EVIDENCE, "profile"), {
     executablePath: CHROME_PATH, headless: false, viewport: { width: 1280, height: 900 }, locale: "zh-CN",
-    args: [`--disable-extensions-except=${ROOT}extension/.local`, `--load-extension=${ROOT}extension/.local`, "--no-first-run", "--no-default-browser-check", "--lang=zh-CN"],
+    // Google refuses sign-in in a browser that reports navigator.webdriver; the owner signs in by hand.
+    ignoreDefaultArgs: ASSISTED ? ["--enable-automation"] : [],
+    args: [`--disable-extensions-except=${ROOT}extension/.local`, `--load-extension=${ROOT}extension/.local`, "--no-first-run", "--no-default-browser-check", "--lang=zh-CN",
+      ...(ASSISTED ? ["--disable-blink-features=AutomationControlled"] : [])],
   });
   const sw = browser.serviceWorkers()[0] ?? await browser.waitForEvent("serviceworker", { timeout: 20000 });
   assert(sw.url().startsWith(`chrome-extension://${EXT_ID}/`), `extension id ${sw.url()}`);
@@ -62,10 +65,12 @@ try {
   const shot = name => panel.screenshot({ path: path.join(EVIDENCE, `${name}.png`), fullPage: true }).catch(() => {});
   const scenario = async (id, title, run) => { try { await run(); record(id, title, true); } catch (error) { record(id, title, false, error.message.split("\n")[0]); await shot(`FAIL-${id}`); } };
   const openAuthorize = async () => {
+    await panel.bringToFront(); // Chrome shows the site-permission prompt for the active tab
     const opened = browser.waitForEvent("page");
     await Promise.race([panel.click('[data-action="connect"]'), sleep(8000)]);
     authorizePage = await opened;
-    await authorizePage.waitForURL(url => url.toString().startsWith(PROD), { timeout: 60000 });
+    // Assisted: the owner answers Chrome's site-permission prompt first, so allow the whole window.
+    await authorizePage.waitForURL(url => url.toString().startsWith(PROD), { timeout: ASSISTED ? 20 * 60_000 : 60_000 });
     await authorizePage.bringToFront(); // background tabs may not finish loading
     return authorizePage.url();
   };
@@ -111,7 +116,7 @@ try {
 
   if (ASSISTED) {
     // ---------------------------------------------------------------- assisted: wait for the person
-    log("ASSISTED: in the Chromium window, allow the prompts, sign in with Google on the authorize page and click “Authorize extension”. Waiting up to 20 minutes…");
+    log("ASSISTED: owner steps — (1) Chrome prompt “Read and change your data on describethisimage.com” → Allow; (2) the site tab opens the Google sign-in page → Sign in with Google; (3) back on “Connect the Chrome extension” → Authorize extension. Waiting up to 20 minutes…");
     const deadline = Date.now() + 20 * 60_000;
     while (Date.now() < deadline) {
       if (await panel.$('[data-action="logout"]').catch(() => null)) break;
@@ -134,6 +139,7 @@ try {
     await scenario("P5", "One single-image generation on production: estimate, direct upload to the real R2 host, result, post-generation balance from the server", async () => {
       await sw.evaluate(async id => { await chrome.storage.session.set({ [`selection:${id}`]: { kind: "image", srcUrl: "http://127.0.0.1:8787/images/landscape.jpg", at: Date.now() } }); await chrome.runtime.sendMessage({ type: "dti:selection", tabId: id }); }, tabId);
       await panel.waitForSelector('[data-action="generate-single"]', { timeout: 15000 });
+      await panel.bringToFront(); // Chrome shows the storage-host permission prompt for the active tab
       const before = await panel.evaluate(() => __dti.state.session.usage.remaining);
       const uploadsBefore = uploads.length;
       await Promise.race([panel.click('[data-action="generate-single"]'), sleep(8000)]);
@@ -153,6 +159,7 @@ try {
       record("P5b", `Generated one image on production: balance ${before} → ${after}; result "${text.slice(0, 60)}…"`, true);
     });
     await scenario("P6", "Batch: Pro gating (non-Pro) or one batch with CSV export (Pro), reusing the single result so at most one new generation", async () => {
+      await panel.bringToFront();
       await panel.click("#tab-batch");
       await panel.waitForFunction(() => /页面图片 · 4/.test(document.body.innerText), null, { timeout: 20000 });
       const pro = await panel.evaluate(() => __dti.state.session.usage.isPro);
@@ -194,6 +201,7 @@ try {
       record("P7b", `Replay ${JSON.stringify(replay)}`, true);
     });
     await scenario("P8", "Logout revokes the grant: old token → 401 SESSION_REVOKED; website lists the sign-in as revoked", async () => {
+      await panel.bringToFront();
       const auth = await panel.evaluate(() => chrome.storage.local.get("auth").then(data => data.auth));
       await panel.click('[data-action="logout"]');
       await panel.waitForSelector('[data-action="connect"]', { timeout: 20000 });
@@ -210,6 +218,8 @@ try {
 } finally {
   await browser?.close().catch(() => {});
   await galleryServers.close();
+  // The assisted run leaves the owner's Google session in the throwaway profile: delete it.
+  await rm(path.join(EVIDENCE, "profile"), { recursive: true, force: true }).catch(() => {});
   await writeFile(path.join(EVIDENCE, "production-smoke.json"), JSON.stringify({ mode: ASSISTED ? "assisted" : "unattended", site: PROD, results, uploads }, null, 2));
   const passed = results.filter(r => r.ok).length;
   console.log(`\n${passed}/${results.length} production scenarios passed · evidence in ${EVIDENCE}`);
