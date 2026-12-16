@@ -248,7 +248,8 @@ try {
     const file = path.join(EVIDENCE, "image-descriptions-non-pro.csv");
     await download.saveAs(file);
     const lines = (await readFile(file, "utf8")).slice(1).split("\r\n");
-    assert(lines.length === 2 && lines[0].startsWith('"File name",') && lines[1].startsWith('"landscape.jpg","[missing]","English","'), lines.join(" | ").slice(0, 240));
+    // The landscape result from S4 is reused by its content key, and the new portrait row joins it.
+    assert(lines.length === 3 && lines[0] === '"File name","Original alt","Language","Alt text","Caption","Detailed description","Social caption"' && lines[1].startsWith('"landscape.jpg","[missing]","English","') && lines[2].startsWith('"portrait.jpg","[missing]","English","'), lines.join(" | ").slice(0, 300));
     await shot("S6-non-pro-batch-done");
   });
 
@@ -261,7 +262,9 @@ try {
     await chipHas(/10 积分/);
     const reserved = async () => (await dbQuery("SELECT count(*)::int AS n FROM usage_reservations WHERE owner_id=$1", [`user:${users.poor}`]))[0].n;
     const startCount = await reserved();
-    // Two images need 20 credits; the account has 10. The server estimate disables the button and nothing is sent.
+    // Two images need 20 credits; the account has 10. A fresh page scan (the per-tab state outlives the account
+    // switch) selects both; the server estimate disables the button and nothing is sent.
+    await gallery.reload(); await gallery.waitForLoadState("networkidle");
     await panel.click("#tab-batch");
     await bodyHas(/页面图片 · 4/, 15000);
     await panel.waitForSelector('button.primary[disabled]', { timeout: 15000 });

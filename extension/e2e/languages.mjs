@@ -190,6 +190,9 @@ try {
     authorizePage = await opened;
     await authorizePage.waitForURL(/\/extension\/authorize\?client=/, { timeout: 20000 });
     await authorizePage.waitForSelector("text=Authorize extension", { timeout: 30000 });
+    // The text exists in the server-rendered HTML before React attaches the click handler; a click that lands
+    // earlier is lost (no POST /api/extension/grants) and the panel stays signed out. Wait for the page's scripts.
+    await authorizePage.waitForLoadState("networkidle");
     await authorizePage.click("text=Authorize extension");
     await panel.waitForSelector('[data-action="logout"]', { timeout: 20000 });
     await panel.waitForFunction(() => /\d/.test(document.getElementById("account").innerText), null, { timeout: 20000 });
