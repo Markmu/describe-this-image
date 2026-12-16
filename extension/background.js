@@ -17,7 +17,13 @@ chrome.runtime.onInstalled.addListener(setupMenus);
 chrome.runtime.onStartup.addListener(setupMenus);
 setupMenus();
 
-chrome.sidePanel?.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+// The toolbar click grants activeTab. Open without toggling an existing panel closed.
+chrome.sidePanel?.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
+chrome.action.onClicked.addListener(tab => {
+  if (!tab.id) return;
+  void openPanel(tab.id);
+  notify({ type: "dti:toolbar", tabId: tab.id });
+});
 
 async function openPanel(tabId) {
   try { await chrome.sidePanel.open({ tabId }); } catch { /* requires a user gesture; the toolbar still opens the panel */ }
@@ -47,9 +53,9 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   const payload = info.menuItemId === MENU_IMAGE
     ? { kind: "image", srcUrl: info.srcUrl, pageUrl: info.pageUrl ?? null, at: Date.now() }
     : { kind: "scan", at: Date.now() };
+  // Open inside the gesture. The session mailbox covers cold starts and open panels.
+  void openPanel(tab.id);
   await chrome.storage.session.set({ [selectionKey(tab.id)]: payload });
-  notify({ type: "dti:selection", tabId: tab.id });
-  await openPanel(tab.id);
 });
 
 // Picker results from content scripts are relayed through session storage so the panel

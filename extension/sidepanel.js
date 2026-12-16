@@ -246,7 +246,7 @@ async function generateSingle() {
 // ---------- page images flow ----------
 async function scanPage({ auto = false } = {}) {
   const current = ts();
-  if (!current) return null;
+  if (!current || current.batch?.scanning || state.busy) return null;
   current.batch = { ...(current.batch ?? {}), scanning: true, pageError: null, error: null };
   render();
   let collected;
@@ -424,7 +424,8 @@ function fields({ types = SINGLE_TYPES, value = state.prefs.type } = {}) {
   return `<div class="fields"><label>${esc(t("outputType"))}<select data-field="type">${types.map(type => `<option value="${type}" ${type === value ? "selected" : ""}>${esc(typeName(type))}</option>`).join("")}</select></label>
     <label>${esc(t("outputLanguage"))}<select data-field="language">${languages().map(language => `<option value="${esc(language.output)}" ${language.output === state.prefs.language ? "selected" : ""}>${esc(language.name)}</option>`).join("")}</select></label></div>`;
 }
-function accessCard(kind) {
+function accessCard(kind, batch = false) {
+  if (batch && kind === "no-access") return `<p>${esc(t("scanAccess", { menu: chrome.i18n.getMessage("contextMenuScan") }))}</p>`;
   if (kind === "restricted") return `<p>${esc(t("restrictedBody"))}`;
   if (kind === "unknown") return `<p>${esc(t("pageReadFailed"))}</p>`;
   if (kind === "file") return `<p>${esc(t("fileAccessBody"))}`;
@@ -470,7 +471,7 @@ function renderBatch() {
     // Older panels stored page access codes in the API error field.
     const kind = batch?.pageError ?? (typeof batch?.error === "string" ? batch.error : null) ?? (state.tab.restricted ? "restricted" : null);
     const title = kind === "restricted" ? t("restrictedTitle") : ["no-access", "gone", "no-tab"].includes(kind) ? t("noAccessTitle") : t("tabBatch");
-    return { content: `<div class="card"><h3>${esc(title)}</h3><p>${esc(t("host", { host: state.tab.url ? safeHost(state.tab.url) : "" }))}</p>${accessCard(kind)}
+    return { content: `<div class="card"><h3>${esc(title)}</h3><p>${esc(t("host", { host: state.tab.url ? safeHost(state.tab.url) : "" }))}</p>${accessCard(kind, true)}
         <div class="buttons"><button type="button" class="outline" data-action="scan" ${state.busy ? "disabled" : ""}>${esc(batch?.scanning ? t("scanning") : t("scan"))}</button></div></div>`, action: "" };
   }
   if (batch.view === "results" || state.busy || Object.keys(batch.rows ?? {}).length) return renderBatchResults();
@@ -742,7 +743,10 @@ async function init() {
 chrome.tabs.onActivated.addListener(async ({ tabId }) => {
   if (isExtensionPage(location.href) && new URLSearchParams(location.search).get("tabId")) return; // test harness: tab is fixed
   const tab = await chrome.tabs.get(tabId).catch(() => null);
-  if (tab) await switchTab(tab);
+  if (tab) {
+    await switchTab(tab);
+    await processSelection(tab.id);
+  }
 });
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (tabId !== state.tabId) return;
@@ -753,6 +757,15 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.auth) void refreshSession().then(render);
 });
 chrome.runtime.onMessage.addListener(message => {
+  if (message?.type === "dti:toolbar" && message.tabId === state.tabId && !state.busy) {
+    const current = ts();
+    if (state.mode === "batch" && current?.batch?.pageError === "no-access") {
+      void scanPage({ auto: true });
+    } else if (state.mode === "single" && current?.single.pageError === "no-access") {
+      current.single.pageError = null;
+      render();
+    }
+  }
   if (message?.type === "dti:selection" && message.tabId === state.tabId) void processSelection(state.tabId);
   if (message?.type === "dti:tab-cleared" && message.tabId === state.tabId) { resetTab(state.tabId); tabState(); render(); }
 });
