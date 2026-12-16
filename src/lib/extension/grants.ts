@@ -29,6 +29,12 @@ export type ExtensionGrant = {
 const digest = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const newSecret = () => randomBytes(32).toString("base64url");
 
+/**
+ * Allowlist of extension build IDs from CHROME_EXTENSION_IDS (comma-separated, no built-in default).
+ * It is env-only so the API fails closed: unset or empty returns 503 EXTENSION_NOT_CONFIGURED.
+ * The Chrome Web Store build (pack --store, no manifest key) has a store-assigned ID and the
+ * unpacked/test package keeps its key-pinned ID; list both so store users and local installs work.
+ */
 function allowedClients() {
   return (process.env.CHROME_EXTENSION_IDS ?? "").split(",").map(id => id.trim()).filter(Boolean);
 }
