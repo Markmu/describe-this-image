@@ -2,8 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { runQueue } from "../lib/queue.js";
 import { classifyFailure } from "../lib/api.js";
-import { LANGUAGES, ORDINARY_TYPES, SINGLE_TYPES, extensionForType, isSupportedType } from "../lib/languages.js";
-import { MESSAGES } from "../lib/i18n.js";
+import { LANGUAGES, ORDINARY_TYPES, SINGLE_TYPES, batchType, extensionForType, isSupportedType } from "../lib/languages.js";
 
 const err = kind => Object.assign(new Error(kind), { kind });
 
@@ -60,7 +59,7 @@ test("failures are classified for the UI and the retry policy", () => {
   assert.equal(classifyFailure({ status: 429, code: "RATE_LIMITED" }), "rate");
 });
 
-test("languages and types match the website contract; UI strings exist in both languages", () => {
+test("languages and types match the website contract (UI strings: i18n.test.js)", () => {
   assert.equal(LANGUAGES.length, 11);
   assert.deepEqual(LANGUAGES.slice(0, 3).map(l => l.output), ["English", "Chinese", "Traditional Chinese"]);
   assert.deepEqual(SINGLE_TYPES, ["alt", "short", "detailed", "social", "prompt", "ocr", "qa"]);
@@ -68,6 +67,8 @@ test("languages and types match the website contract; UI strings exist in both l
   assert.equal(extensionForType("image/gif"), "gif");
   assert.equal(isSupportedType("image/svg+xml"), false);
   assert.equal(isSupportedType("image/webp"), true);
-  assert.deepEqual(Object.keys(MESSAGES.zh).sort(), Object.keys(MESSAGES.en).sort());
-  for (const [key, value] of Object.entries(MESSAGES.zh)) assert.ok(!/\{(\w+)\}/.test(value) || MESSAGES.en[key].includes("{"), key);
+  // 1.0.6 regression: a task remembered from single-image mode must not be sent as a batch task (a Q&A batch
+  // request without a question was refused with 400 by the website).
+  for (const type of ORDINARY_TYPES) assert.equal(batchType(type), type, type);
+  for (const type of ["qa", "prompt", "ocr", undefined, null, ""]) assert.equal(batchType(type), "alt", String(type));
 });

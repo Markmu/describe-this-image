@@ -34,6 +34,11 @@ const REAL = process.env.REAL_PROVIDERS === "1" || process.env.DIRECT_UPLOAD ===
 // Playwright cannot click Chrome's native permission prompt) and the bucket CORS stays unchanged.
 const DIRECT = process.env.DIRECT_UPLOAD === "1";
 const uploads = [];
+const generations = []; // every /api/extension/upload and /describe request with its response status, for the evidence
+const pendingGenerations = new Map();
+const isGeneration = url => /\/api\/extension\/(upload|describe)$/.test(url);
+// Global watchdog: whatever is awaited, the run ends with a report instead of hanging.
+const watchdog = setTimeout(() => { console.error("WATCHDOG: the run exceeded 30 minutes; aborting"); results.push({ id: "watchdog", title: "Run exceeded 30 minutes", ok: false, detail: "" }); process.exit(2); }, 30 * 60_000);
 
 const results = [];
 const record = (id, title, ok, detail = "") => { results.push({ id, title, ok, detail }); console.log(`${ok ? "✔" : "✖"} ${id} ${title}${detail ? ` — ${detail}` : ""}`); };
@@ -111,7 +116,10 @@ try {
   browser.on("request", request => {
     const url = request.url();
     if (url.startsWith(ORIGIN) || url.includes("r2.cloudflarestorage.com")) requestLog.push({ url, method: request.method(), cookie: Object.keys(request.headers()).some(name => name.toLowerCase() === "cookie"), size: request.postDataBuffer()?.length ?? 0 });
+    if (isGeneration(url)) { const entry = { at: new Date().toISOString(), kind: url.split("/").pop(), body: request.postDataJSON() ?? null, status: null }; generations.push(entry); pendingGenerations.set(request, entry); }
   });
+  browser.on("response", response => { const entry = pendingGenerations.get(response.request()); if (entry) entry.status = response.status(); });
+  browser.on("requestfailed", request => { const entry = pendingGenerations.get(request); if (entry) entry.status = `failed: ${request.failure()?.errorText}`; });
   // The signed storage URL the website issues points at the real bucket host. In stub mode Chromium
   // maps it to the local mock (CORS listed there); in REAL mode to the local relay; in DIRECT mode
   // nothing is mapped and the upload goes to the real bucket under the extension's host permission.
@@ -129,6 +137,7 @@ try {
   galleryTabId = await liveSw().then(worker => worker.evaluate(async () => (await chrome.tabs.query({ url: "http://127.0.0.1:8787/*" }))[0]?.id));
   assert(Number.isInteger(galleryTabId), "gallery tab id");
   panel = await browser.newPage();
+  panel.setDefaultTimeout(20_000);
   panel.on("pageerror", error => record("panel-error", "Uncaught error in the side panel", false, error.message));
   await panel.goto(`chrome-extension://${EXT_ID}/sidepanel.html?tabId=${galleryTabId}`);
   await panel.waitForSelector('[data-action="connect"]', { timeout: 20000 });
@@ -141,16 +150,17 @@ try {
   const setSession = async user => { await browser.clearCookies({ domain: "localhost" }); await browser.addCookies([await mintSessionCookie(env.AUTH_SECRET, user, { name: user === users.pro ? "E2E Pro" : "E2E Basic" })]); };
   const STUB_ONLY = new Set(["S6", "S9", "S10", "S11", "S12", "S15", "S16", "S17", "S18", "S19", "S20"]);
   const DIRECT_ONLY = new Set(["S21"]);
-  const scenario = async (id, title, run) => {
+  const scenario = async (id, title, run, timeoutMs = 360_000) => {
     if (REAL && STUB_ONLY.has(id)) { console.log(`· ${id} skipped in REAL_PROVIDERS mode`); return; }
     if (!DIRECT && DIRECT_ONLY.has(id)) { console.log(`· ${id} skipped (DIRECT_UPLOAD=1 only)`); return; }
-    try { await run(); record(id, title, true); }
+    let timer;
+    try { await Promise.race([run(), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`scenario exceeded ${timeoutMs / 1000} s`)), timeoutMs); })]); record(id, title, true); }
     catch (error) {
       const session = await liveSw().then(w => w.evaluate(() => chrome.storage.session.get(null))).then(data => JSON.stringify(data).slice(0, 300)).catch(() => "n/a");
       const dump = "session=" + session + " " + await panel.evaluate(() => JSON.stringify({ busy: __dti.state.busy, mode: __dti.state.mode, auth: __dti.state.authState, serviceError: __dti.state.serviceError, tab: __dti.state.tabId, batch: __dti.state.tabs.get(__dti.state.tabId)?.batch ? Object.keys(__dti.state.tabs.get(__dti.state.tabId).batch) : null, single: __dti.state.tabs.get(__dti.state.tabId)?.single?.image?.fileName ?? null, text: document.body.innerText.replace(/\s+/g, " ").slice(0, 160) })).catch(() => "n/a");
       record(id, title, false, `${error.message.split("\n")[0]} · ${dump}`);
       await shot(`FAIL-${id}`);
-    }
+    } finally { clearTimeout(timer); }
   };
   const connect = async () => {
     const opened = browser.waitForEvent("page");
@@ -220,7 +230,7 @@ try {
     assert(checked.length === 2 && checked.every(v => /landscape|portrait/.test(v)), `default selection ${JSON.stringify(checked)}`);
     assert(/空 ALT 可能代表装饰图/.test(body) && /已有 ALT/.test(body) && /空 ALT/.test(body), "alt badges and hint");
     assert(/复用本次会话的 1 张结果/.test(body), "reuse note");
-    assert(/批量生成 1 张\s*·\s*10 积分/.test(await panel.textContent('[data-action="run-batch"]')), await panel.textContent('[data-action="run-batch"]'));
+    assert(/批量生成 1 张\s*10 积分/.test(await panel.textContent('[data-action="run-batch"]')), await panel.textContent('[data-action="run-batch"]'));
     await shot("S5-batch-defaults");
   });
 
@@ -243,7 +253,7 @@ try {
     await gallery.reload(); await gallery.waitForLoadState("networkidle");
     await panel.click("#tab-batch");
     await panel.waitForSelector('[data-action="run-batch"]', { timeout: 15000 });
-    assert(/批量生成 2 张\s*·\s*20 积分/.test(await panel.textContent('[data-action="run-batch"]')), await panel.textContent('[data-action="run-batch"]'));
+    assert(/批量生成 2 张\s*20 积分/.test(await panel.textContent('[data-action="run-batch"]')), await panel.textContent('[data-action="run-batch"]'));
     await panel.click('[data-action="run-batch"]');
     await panel.waitForSelector('[data-action="stop"]', { timeout: 15000 });
     await shot("S7-batch-running");
@@ -276,11 +286,13 @@ try {
     await panel.evaluate(() => { const current = __dti.state.tabs.get(__dti.state.tabId); current.batch.selected.clear(); return __dti.render(); });
     const first4 = await panel.$$eval('input[data-field="selected"]', nodes => nodes.slice(0, 4).map(n => n.value));
     for (const key of first4) await panel.check(`input[data-field="selected"][value=${JSON.stringify(key)}]`);
-    assert(/批量生成 4 张\s*·\s*40 积分/.test(await panel.textContent('[data-action="run-batch"]')), await panel.textContent('[data-action="run-batch"]'));
+    assert(/批量生成 4 张\s*40 积分/.test(await panel.textContent('[data-action="run-batch"]')), await panel.textContent('[data-action="run-batch"]'));
     await panel.click('[data-action="run-batch"]');
     await bodyHas(/生成中 · 1 \/ 4/, 60000);
     await panel.click('[data-action="stop"]');
-    await bodyHas(/完成 2 张[\s\S]*取消 2 张/, 60000);
+    // The in-flight image finishes and is kept; the rest is cancelled. Wait for the stopped summary itself.
+    await bodyHas(/已停止：完成 2 张，取消 2 张/, 60000);
+    await bodyHas(/完成 2 张[\s\S]*取消 2 张/, 5000);
     await chipHas(/Pro · 20 积分/);
     await shot("S9-stopped");
     await setMode({});
@@ -362,12 +374,12 @@ try {
     const otherId = await tabIdFor("http://127.0.0.1:8787/other.html*");
     assert(Number.isInteger(otherId), "other tab id");
     await panel.evaluate(tab => { __dti.state.mode = "single"; return __dti.switchTab(tab); }, { id: otherId, url: `${GALLERY}/other.html?tab=other`, title: "other" });
-    await bodyHas(/尚未选择图片/, 5000);
+    await bodyHas(/选择一张图片/, 5000);
     await shot("S13-other-tab-empty");
     await panel.evaluate(tab => __dti.switchTab(tab), { id: galleryTabId, url: `${GALLERY}/?tab=gallery`, title: "gallery" });
     await bodyHas(/landscape\.jpg/, 5000);
     await gallery.reload(); await gallery.waitForLoadState("networkidle");
-    await bodyHas(/尚未选择图片/, 10000);
+    await bodyHas(/选择一张图片/, 10000);
     await other.close();
   });
 
@@ -449,7 +461,11 @@ try {
     await panel.evaluate(tab => __dti.switchTab(tab), { id: restrictedId, url: "chrome://extensions/", title: "Extensions" });
     await panel.click("#tab-batch");
     await bodyHas(/此页面无法读取图片/, 10000);
+    await panel.evaluate(() => __dti.scanPage());
+    assert(!(await panel.locator("#banner").innerText()).includes("网站服务暂时不可用"), "page access errors stay in the scan card");
     await shot("S16-restricted");
+    await panel.click("#tab-single");
+    assert(!(await panel.locator("#banner").innerText()).includes("网站服务暂时不可用"), "no scan warning in single mode");
     await restricted.close();
     await panel.evaluate(tab => __dti.switchTab(tab), { id: galleryTabId, url: `${GALLERY}/?tab=gallery`, title: "gallery" });
   });
@@ -505,35 +521,45 @@ try {
     await authorizePage.screenshot({ path: path.join(EVIDENCE, "S19-account-billing.png") });
   });
 
-  await scenario("S20", "UI ships in Chinese and English; the chosen type and language are remembered across reloads", async () => {
-    await panel.click('[data-action="toggle-ui"]');
-    await bodyHas(/Page images/, 5000);
+  const chooseUi = async code => { await panel.click("#ui-language"); await panel.waitForSelector("#dropdown-list"); await panel.click(`#dropdown-list [role="option"][data-value="${code}"]`); await panel.waitForSelector("#dropdown-list", { state: "detached" }); };
+  await scenario("S20", "Interface-language selector switches the panel between English and Chinese (all eleven languages: languages.mjs); the chosen type and output language are remembered across reloads", async () => {
+    // Signed out, the mode tabs are hidden (1.0.4); the connect card carries the UI language.
+    await chooseUi("en");
+    await bodyHas(/Connect account/, 5000);
+    assert(await panel.getAttribute("html", "lang") === "en", "document language follows the panel");
     await shot("S20-english");
-    await panel.click('[data-action="toggle-ui"]');
-    await bodyHas(/页面图片/, 5000);
+    await chooseUi("zh");
+    await bodyHas(/连接账户/, 5000);
+    assert(await panel.getAttribute("html", "lang") === "zh-Hans", "document language follows the panel");
     await connect();
     await panel.click("#tab-batch");
-    await panel.waitForSelector('select[data-field="type"]', { timeout: 15000 });
-    await panel.selectOption('select[data-field="type"]', "short");
-    await panel.selectOption('select[data-field="language"]', "Chinese");
+    await panel.waitForSelector('[data-dropdown="type"]', { timeout: 15000 });
+    // The dropdowns are the site-style comboboxes: open the trigger, click the option.
+    await panel.click('[data-dropdown="type"]');
+    await panel.click('#dropdown-list [role="option"][data-value="short"]');
+    await panel.click('[data-dropdown="language"]');
+    await panel.click('#dropdown-list [role="option"][data-value="Chinese"]');
     await panel.reload();
     await panel.waitForSelector("#tab-batch", { timeout: 15000 });
     await panel.click("#tab-batch");
-    await panel.waitForSelector('select[data-field="type"]', { timeout: 15000 });
-    assert(await panel.inputValue('select[data-field="type"]') === "short" && await panel.inputValue('select[data-field="language"]') === "Chinese", "preferences persisted");
+    await panel.waitForSelector('[data-dropdown="type"]', { timeout: 15000 });
+    assert(await panel.getAttribute('[data-dropdown="type"]', "data-value") === "short" && await panel.getAttribute('[data-dropdown="language"]', "data-value") === "Chinese", "preferences persisted");
     await shot("S20-preferences");
   });
 } finally {
+  clearTimeout(watchdog);
   clearInterval(keepAlive);
   await browser?.close().catch(() => {});
-  for (const { child } of children) child.kill("SIGTERM");
-  await galleryServers.close();
-  await r2.close();
+  for (const { child } of children) { child.kill("SIGTERM"); setTimeout(() => { if (child.exitCode === null) child.kill("SIGKILL"); }, 2000).unref(); }
+  await galleryServers.close().catch(() => {});
+  await r2.close().catch(() => {});
+  await writeFile(path.join(EVIDENCE, "generations.json"), JSON.stringify(generations, null, 2));
   await writeFile(path.join(EVIDENCE, "report.json"), JSON.stringify({ extensionId: EXT_ID, users, mode: DIRECT ? "DIRECT_UPLOAD" : REAL ? "REAL_PROVIDERS" : "STUBBED", results, uploads, requests: requestLog.map(r => `${r.method} ${r.url}`) }, null, 2));
   const passed = results.filter(r => r.ok).length;
   if (passed !== results.length) console.log("--- website server log (tail) ---\n" + serverLog.filter(line => !/^\[stub\]|^$/.test(line)).slice(-40).join("\n"));
   await writeFile(path.join(EVIDENCE, "server.log"), serverLog.join("\n"));
   if (r2.log) await writeFile(path.join(EVIDENCE, "relay.log"), r2.log.join("\n"));
   console.log(`\n${passed}/${results.length} scenarios passed · evidence in ${EVIDENCE}`);
-  process.exitCode = passed === results.length ? 0 : 1;
+  // Leave now: the dev server's pipes can keep the event loop alive after the children are gone.
+  process.exit(passed === results.length ? 0 : 1);
 }

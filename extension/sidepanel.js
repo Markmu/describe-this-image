@@ -2,15 +2,17 @@
 // text), so nothing carries over to another tab or page. Image bytes never leave this page
 // except in the upload the user starts.
 import { CONFIG } from "./config.js";
-import { detectUiLanguage, translate } from "./lib/i18n.js";
-import { LANGUAGES, ORDINARY_TYPES, SINGLE_TYPES, LANGUAGE_OUTPUTS, MAX_QUESTION_LENGTH, MAX_BATCH, MAX_IMAGE_BYTES, isSupportedType } from "./lib/languages.js";
+import { UI_LANGUAGES, isUiLanguage, detectUiLanguage, normalizeUiLanguage, browserLanguage, translate, errorText } from "./lib/i18n.js";
+import { LANGUAGES, ORDINARY_TYPES, SINGLE_TYPES, TASK_TYPES, LANGUAGE_OUTPUTS, MAX_QUESTION_LENGTH, MAX_BATCH, MAX_IMAGE_BYTES, isSupportedType, batchType } from "./lib/languages.js";
 import { classifyImages, groupImages, defaultSelection, fileNameFor, matchBySrc } from "./lib/scan.js";
 import { buildCsv, downloadCsv } from "./lib/csv.js";
 import { plan, resultKey, contentKeyOf, nextIdempotencyKey } from "./lib/plan.js";
 import { runQueue } from "./lib/queue.js";
+import { estimatePlan } from "./lib/estimate.js";
+import { placeMenu, menuWidth, MENU_MIN_WIDTH, MENU_UI_MIN_WIDTH, MENU_MAX_HEIGHT, MENU_UI_MAX_HEIGHT } from "./lib/menu.js";
 import { ApiError, getAuth, exchangeCode, revoke, session as fetchSession, estimate, createUpload, describe, putObject, requestHostPermission, hasStoragePermission, requestStoragePermission, authorizeUrl } from "./lib/api.js";
 import { STORAGE_HOST_PATTERNS } from "./config.js";
-import { collectRawImages, fetchImageAsDataURL } from "./lib/injected.js";
+import { collectRawImages, fetchImageAsDataURL, startPicker } from "./lib/injected.js";
 
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
@@ -20,23 +22,31 @@ const ICONS = {
   copy: "M8 8h12v13H8z M4 16H3V3h12v1",
   arrow: "M4 12h16m-6-6 6 6-6 6",
   pick: "M4 10V4h6m4 0h6v6M4 14v6h6m5-5 5 6m-9-10 9 3-5 2-2 4z",
+  chevron: "m6 9 6 6 6-6",
+  check: "m5 12 5 5 9-10",
 };
-const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+const icon = (name, className = "") => `<svg viewBox="0 0 24 24" aria-hidden="true"${className ? ` class="${className}"` : ""}><path d="${ICONS[name]}"/></svg>`;
 const RESTRICTED_PREFIXES = ["chrome://", "chrome-extension://", "https://chromewebstore.google.com/", "https://chrome.google.com/webstore/", "edge://", "about:", "view-source:", "devtools://", "brave://", "opera://"];
-const menuTitle = () => chrome.i18n.getMessage("contextMenuTitle");
 
 const state = {
-  ui: "zh", t: translate("zh"),
+  // The interface language is fixed by init() before the first render: a saved choice, else the browser's language.
+  ui: "en", t: translate("en"),
   session: null, authState: "unknown", // "in" | "out" | "expired"
   prefs: { type: "alt", language: "English" },
   tabId: null, tab: { url: null, restricted: false },
   mode: "single",
   tabs: new Map(), bytes: new Map(),
-  busy: false, connecting: false, permissionDenied: false, storageDenied: false, serviceError: null, pickingFor: null, toastTimer: null, estimateTimer: null,
+  busy: false, connecting: false, permissionDenied: false, storageDenied: false, serviceError: null, pickingFor: null, toastTimer: null,
+  // Open dropdown: { field: "type" | "language", active, search, searchAt }. The menu itself lives outside #content so re-renders cannot remove it.
+  menu: null,
+  // Estimate bookkeeping (see lib/estimate.js): the debounced timer, the key it will ask for, the request in flight and its sequence number.
+  estimateTimer: null, estimateScheduled: null, estimateRequest: null, estimateSeq: 0,
 };
 const t = (key, params) => state.t(key, params);
 const ts = () => state.tabs.get(state.tabId) ?? null;
 const creditsPerImage = () => state.session?.limits?.creditsPerImage ?? 10;
+const menuTitle = () => t("contextMenuTitle");
+const scanMenuTitle = () => t("contextMenuScan");
 
 function newTabState() {
   return { pageUrl: null, single: { image: null, pageError: null, fetchError: null, problem: null, question: "", key: null, lastError: null, controller: null }, batch: null, results: {} };
@@ -52,6 +62,11 @@ async function persist() {
   const stored = { pageUrl: current.pageUrl, results: current.results,
     single: { ...current.single, image: current.single.image ? { ...current.single.image, blob: undefined, dataUrl: current.single.image.from === "file" ? undefined : current.single.image.dataUrl } : null, controller: undefined },
     batch: current.batch ? { ...current.batch, selected: [...(current.batch.selected ?? [])], controller: undefined, overrides: undefined } : null };
+  // Chrome serializes session values as JSON. Errors are kept as kind/code (plus a fetch reason), so the text is
+  // worded in whatever interface language is active when it is shown.
+  const errorInfo = error => error instanceof Error ? { message: error.message, kind: error.kind, code: error.code, fetch: error.fetch ?? undefined } : error;
+  stored.single.lastError = errorInfo(stored.single.lastError);
+  if (stored.batch) stored.batch.error = errorInfo(stored.batch.error);
   await chrome.storage.session.set({ [stateKey(state.tabId)]: stored }).catch(() => {});
 }
 async function restore(tabId) {
@@ -85,6 +100,7 @@ async function currentTab() {
 async function switchTab(tab) {
   const previous = ts();
   if (previous && state.tabId !== tab?.id) await persist();
+  closeContentMenu(); // another tab's state is shown now; an output menu belongs to the view it was opened in
   state.tabId = tab?.id ?? null;
   state.tab = { url: tab?.url ?? null, restricted: isRestricted(tab?.url), file: isFileUrl(tab?.url), title: tab?.title ?? null };
   if (tab?.id) await restore(tab.id);
@@ -131,9 +147,7 @@ function fileToImage(file) {
   const url = URL.createObjectURL(file);
   return { key, fileKey: key, src: url, dataUrl: url, blob: file, type: file.type, size: file.size, alt: null, width: 0, height: 0, fileName: file.name, from: "file" };
 }
-function fetchErrorMessage(reason) {
-  return reason === "too-large" ? t("imageTooLarge") : reason === "type" ? t("imageType") : t("imageFetchFailed");
-}
+const fetchError = reason => ({ kind: "failed", fetch: reason });
 async function selectImage(image) {
   const current = tabState();
   current.single = { ...newTabState().single, image };
@@ -174,7 +188,7 @@ async function refreshSession() {
   } catch (error) {
     if (error instanceof ApiError && error.kind === "auth") { state.authState = "expired"; state.session = null; }
     else if (error instanceof ApiError && error.kind === "permission") { state.authState = "out"; state.session = null; state.permissionDenied = true; }
-    else { state.authState = state.session ? "in" : "out"; state.serviceError = error?.message ?? t("serviceUnavailable"); }
+    else { state.authState = state.session ? "in" : "out"; state.serviceError = error ?? Object.assign(new Error(t("serviceUnavailable")), { kind: "failed" }); }
   }
 }
 async function ensureSignedIn() {
@@ -192,17 +206,33 @@ async function ensureStoragePermission() {
   return granted;
 }
 
-/** Server-side estimate; the button label and the Pro/insufficient states come from it. */
-async function refreshEstimate() {
+/** Server-side estimate; the button label and the Pro/insufficient states come from it. Requested only when
+ * the number of images that still need generating changes (lib/estimate.js) — never merely because the panel
+ * rendered. A response re-renders, so requesting on every render looped forever and rebuilt the controls.
+ * Responses are tied to the tab and the request that produced them: a late answer never lands in another
+ * tab's state and never overwrites a newer answer. */
+function refreshEstimate() {
   const current = ts();
   if (state.authState !== "in" || state.busy || state.mode !== "batch" || !current?.batch?.scanned) return;
+  const next = estimatePlan({ planned: batchPlan(), estimate: current.batch.estimate, pending: state.estimateRequest, scheduled: state.estimateScheduled });
+  if (next.action === "clear") { current.batch.estimate = null; render(); return; }
+  if (next.action !== "request") return;
   clearTimeout(state.estimateTimer);
+  state.estimateScheduled = next.key;
   state.estimateTimer = setTimeout(async () => {
+    state.estimateTimer = null;
+    state.estimateScheduled = null;
     if (state.mode !== "batch" || state.busy || !ts()?.batch?.scanned) return;
-    const planned = batchPlan();
-    if (!planned.chosen.length) { if (ts()?.batch) ts().batch.estimate = null; render(); return; }
-    try { const est = await estimate(Math.max(1, planned.need.length), true); if (ts()?.batch) ts().batch.estimate = est; }
-    catch { /* the run itself reports balance and Pro problems */ }
+    const tabId = state.tabId;
+    const seq = ++state.estimateSeq;
+    state.estimateRequest = { key: next.key, seq };
+    let result;
+    try { result = { ...await estimate(next.count, true), key: next.key }; }
+    catch { result = { key: next.key, failed: true }; } // the run itself reports balance and Pro problems
+    if (state.estimateRequest?.seq !== seq) return; // superseded by a request for another count
+    state.estimateRequest = null;
+    if (state.tabId !== tabId || !ts()?.batch?.scanned) return; // the user moved to another tab; this tab asks again when it is shown
+    ts().batch.estimate = result;
     render();
   }, 350);
 }
@@ -216,13 +246,16 @@ async function generateSingle() {
   const question = current.single.question ?? "";
   current.single.problem = questionProblem(type, question);
   if (current.single.problem || !image) { render(); return; }
-  if (!(await ensureStoragePermission())) return; // inside the click gesture, before any network call
-  if (!(await ensureSignedIn())) { render(); return; }
+  // The lock is taken synchronously, before the first await: a second click while the permission request or the
+  // sign-in check is still pending starts nothing (two generations sharing one idempotency key would race on the
+  // website). Every early return below passes through the finally, which releases it.
+  state.busy = true;
   const controller = new AbortController();
   current.single.controller = controller;
-  state.busy = true;
   render();
   try {
+    if (!(await ensureStoragePermission())) return; // inside the click gesture, before any network call
+    if (!(await ensureSignedIn())) return;
     Object.assign(current.single, { problem: null, lastError: null });
     const est = await estimate(1, false);
     if (!est.sufficient) throw new ApiError(t("insufficient"), { kind: "balance", code: "QUOTA_EXCEEDED" });
@@ -231,7 +264,7 @@ async function generateSingle() {
     current.results[resultKey(contentKeyOf(image), language, type, question)] = result;
   } catch (error) {
     current.single.key = nextIdempotencyKey(current.single.key, error);
-    current.single.lastError = error?.kind === "fetch" ? { message: fetchErrorMessage(error.reason), kind: "failed" } : error;
+    current.single.lastError = error?.kind === "fetch" ? fetchError(error.reason) : error;
   } finally {
     state.busy = false; current.single.controller = null;
     await persist();
@@ -242,13 +275,17 @@ async function generateSingle() {
 // ---------- page images flow ----------
 async function scanPage({ auto = false } = {}) {
   const current = ts();
-  if (!current) return null;
-  current.batch = { ...(current.batch ?? {}), scanning: true, error: null };
+  if (!current || current.batch?.scanning || state.busy) return null;
+  closeContentMenu(); // the list is replaced by the new scan
+  current.batch = { ...(current.batch ?? {}), scanning: true, pageError: null, error: null };
   render();
   let collected;
-  try { collected = await runInTab({ func: collectRawImages }); }
+  try {
+    collected = await runInTab({ func: collectRawImages });
+    if (!Array.isArray(collected?.raw)) throw new PageAccessError("unknown");
+  }
   catch (error) {
-    current.batch = { ...(current.batch ?? {}), scanning: false, scanned: false, error: error.kind ?? "unknown" };
+    current.batch = { ...(current.batch ?? {}), scanning: false, scanned: false, pageError: error.kind ?? "unknown" };
     render();
     return null;
   }
@@ -274,16 +311,19 @@ function batchPlan() {
   const { type, language } = state.prefs;
   const empty = { chosen: [], reuse: [], need: [], credits: 0, creditsPerImage: creditsPerImage(), allReused: false };
   if (!current?.batch?.groups) return empty;
-  return plan({ items: current.batch.groups, selected: current.batch.selected, results: current.results, type: ORDINARY_TYPES.includes(type) ? type : "alt", language, question: "", creditsPerImage: creditsPerImage() });
+  return plan({ items: current.batch.groups, selected: current.batch.selected, results: current.results, type: batchType(type), language, question: "", creditsPerImage: creditsPerImage() });
 }
-const rowKey = (group, override) => resultKey(override ? contentKeyOf(override) : group.key, state.prefs.language, ORDINARY_TYPES.includes(state.prefs.type) ? state.prefs.type : "alt", "");
+const rowKey = (group, override) => resultKey(override ? contentKeyOf(override) : group.key, state.prefs.language, batchType(state.prefs.type), "");
 function imageFor(group) {
   const override = ts().batch.overrides?.[group.key];
   return override ?? { key: group.key, src: group.src, fileName: group.occurrences[0].fileName };
 }
 async function generateRow(group, { batch = true, controller } = {}) {
   const current = ts();
-  const { type, language } = state.prefs;
+  // Page-images mode offers only the four shared types. A task remembered from single-image mode (Q&A, prompt, OCR)
+  // is shown as ALT and must also be sent as an ordinary generation: a batch Q&A request without a question is refused (400).
+  const type = batchType(state.prefs.type);
+  const { language } = state.prefs;
   current.batch.keys ??= {};
   current.batch.keys[group.key] ??= crypto.randomUUID();
   const override = current.batch.overrides?.[group.key];
@@ -302,11 +342,11 @@ async function runBatch({ onlyFailed = false } = {}) {
   const planned = batchPlan();
   const items = onlyFailed ? planned.chosen.filter(group => ["failed", "cancelled"].includes(current.batch.rows[group.key]?.status)) : planned.need;
   if (!items.length) { current.batch.view = "results"; render(); return; }
-  if (!(await ensureStoragePermission())) return; // inside the click gesture, before any network call
-  if (!(await ensureSignedIn())) { render(); return; }
+  state.busy = true; // synchronous lock before any await, as in generateSingle
   const controller = new AbortController();
-  state.busy = true;
   try {
+    if (!(await ensureStoragePermission())) return; // inside the click gesture, before any network call
+    if (!(await ensureSignedIn())) return;
     Object.assign(current.batch, { running: true, stopped: false, summary: null, error: null, view: "results", controller, runTotal: items.length, runKeys: items.map(group => group.key) });
     // Every queued item gets its row up front so progress reads "done / total" from the start.
     for (const group of items) if (!current.batch.rows[group.key] || current.batch.rows[group.key].status !== "done") current.batch.rows[group.key] = { status: "pending" };
@@ -336,10 +376,10 @@ async function retryRow(key) {
   const group = current?.batch?.groups.find(item => item.key === key);
   if (!group || state.busy || current.batch.rows[key]?.status === "blocked") return;
   if (current.results[rowKey(group, current.batch.overrides?.[key])]) { current.batch.rows[key] = { status: "done" }; render(); return; }
-  if (!(await ensureStoragePermission())) return; // inside the click gesture, before any network call
-  if (!(await ensureSignedIn())) { render(); return; }
-  state.busy = true;
+  state.busy = true; // synchronous lock before any await, as in generateSingle
   try {
+    if (!(await ensureStoragePermission())) return; // inside the click gesture, before any network call
+    if (!(await ensureSignedIn())) return;
     Object.assign(current.batch.rows, { [key]: { status: "running" } });
     current.batch.view = "results";
     render();
@@ -349,7 +389,7 @@ async function retryRow(key) {
     await generateRow(group);
     current.batch.rows[key] = { status: "done" };
   } catch (error) {
-    current.batch.rows[key] = { status: error?.kind === "blocked" ? "blocked" : "failed", error: error?.kind === "fetch" ? { message: fetchErrorMessage(error.reason), kind: "failed", fetch: true } : error };
+    current.batch.rows[key] = { status: error?.kind === "blocked" ? "blocked" : "failed", error: error?.kind === "fetch" ? fetchError(error.reason) : error };
   } finally { state.busy = false; await persist(); render(); }
 }
 
@@ -386,15 +426,26 @@ function renderHeader() {
   const usage = state.session?.usage;
   const label = state.authState === "in" && typeof usage?.remaining === "number"
     ? `${usage.isPro ? t("proCredits", { n: usage.remaining }) : t("credits", { n: usage.remaining })}` : "";
-  $("account").innerHTML = `<button type="button" class="link" data-action="toggle-ui" title="${esc(t("toggleUi"))}">${esc(t("toggleUi"))}</button>` +
-    (state.authState === "in"
-      ? `${state.session?.account?.name ? `<span>${esc(state.session.account.name)}</span>` : ""}<b>${esc(label)}</b><button type="button" data-action="logout">${esc(t("logout"))}</button>`
-      : `<b>${esc(state.authState === "expired" ? t("sessionExpired") : t("loggedOut"))}</b>`);
+  $("account").innerHTML = (state.authState === "in"
+    ? `${state.session?.account?.name ? `<span>${esc(state.session.account.name)}</span>` : ""}<b>${esc(label)}</b><button type="button" data-action="logout">${esc(t("logout"))}</button>`
+    : `<b>${esc(state.authState === "expired" ? t("sessionExpired") : t("loggedOut"))}</b>`);
   for (const [id, mode, name] of [["tab-single", "single", "tabSingle"], ["tab-batch", "batch", "tabBatch"]]) {
     $(id).innerHTML = `${icon(mode === "single" ? "one" : "many")} ${esc(t(name))}`;
     $(id).setAttribute("aria-selected", String(state.mode === mode));
   }
-  document.documentElement.lang = state.ui === "zh" ? "zh-CN" : "en";
+  $("tabs").setAttribute("aria-label", t("modes"));
+}
+/** The interface-language chip: native name of the current language, its tag for fonts and screen readers, and a label in the current language. */
+function renderUiLanguage() {
+  const current = UI_LANGUAGES.find(language => language.code === state.ui) ?? UI_LANGUAGES[0];
+  const button = $("ui-language");
+  const name = button.querySelector("span");
+  name.textContent = current.name;
+  name.lang = current.tag;
+  const label = `${t("uiLanguage")}: ${current.name}`;
+  button.setAttribute("aria-label", label);
+  button.title = label;
+  document.documentElement.lang = current.tag;
 }
 function renderBanner() {
   const current = ts();
@@ -402,10 +453,10 @@ function renderBanner() {
   if (state.authState === "expired") parts.push({ kind: "info", text: t("sessionExpired"), action: "connect", label: t("relogin") });
   if (state.permissionDenied) parts.push({ kind: "error", text: t("permissionDenied"), action: "connect", label: t("connectButton") });
   if (state.storageDenied) parts.push({ kind: "error", text: `${t("storageDenied")} ${t("storagePermission", { host: STORAGE_HOST_PATTERNS[0].replace(/^https:\/\//, "").replace(/\/\*$/, "") })}`, action: "grant-storage", label: t("grantStorage") });
-  if (state.serviceError) parts.push({ kind: "error", text: state.serviceError });
-  if (current?.batch?.error && !state.busy) {
+  if (state.serviceError) parts.push({ kind: "error", text: errorText(state.serviceError, t) });
+  if (state.mode === "batch" && current?.batch?.scanned && current.batch.error && !state.busy) {
     const { error } = current.batch;
-    parts.push({ kind: "error", text: error?.message ?? t("serviceUnavailable"), action: error?.kind === "pro" ? "plans" : null, label: error?.kind === "pro" ? t("viewPlans") : null });
+    parts.push({ kind: "error", text: errorText(error, t), action: error?.kind === "pro" ? "plans" : null, label: error?.kind === "pro" ? t("viewPlans") : null });
   }
   const node = $("banner");
   if (!parts.length) { node.hidden = true; node.innerHTML = ""; return; }
@@ -413,12 +464,173 @@ function renderBanner() {
   node.className = `banner ${parts[0].kind}`;
   node.innerHTML = parts.map(part => `<span>${esc(part.text)}</span>${part.action ? `<button type="button" data-action="${part.action}">${esc(part.label)}</button>` : ""}`).join("");
 }
-function fields({ types = SINGLE_TYPES, value = state.prefs.type } = {}) {
-  return `<div class="fields"><label>${esc(t("outputType"))}<select data-field="type">${types.map(type => `<option value="${type}" ${type === value ? "selected" : ""}>${esc(typeName(type))}</option>`).join("")}</select></label>
-    <label>${esc(t("outputLanguage"))}<select data-field="language">${languages().map(language => `<option value="${esc(language.output)}" ${language.output === state.prefs.language ? "selected" : ""}>${esc(language.name)}</option>`).join("")}</select></label></div>`;
+// ---------- dropdowns ----------
+// Output type and output language follow the site's select: a paper trigger with a chevron and a
+// listbox below it, styled like the site's language menu. The listbox lives in #menu-layer at the
+// body level, not inside #content, so the re-renders that follow an estimate response or a choice
+// cannot remove it; render() re-attaches it to the new trigger and keeps focus there.
+// The interface language (field "ui") uses the same listbox from a static chip in the footer.
+const optionId = index => `dropdown-option-${index}`;
+const typesFor = () => (state.mode === "batch" ? ORDINARY_TYPES : SINGLE_TYPES);
+const prefsValue = field => (field === "ui" ? state.ui : field === "type" ? (typesFor().includes(state.prefs.type) ? state.prefs.type : "alt") : state.prefs.language);
+function dropdownOptions(field) {
+  if (field === "ui") return UI_LANGUAGES.map((language, index) => ({ value: language.code, label: language.name, lang: language.tag, note: language.code === state.ui ? "" : language.tag, heading: index === 0 ? t("uiLanguage") : undefined }));
+  if (field === "type") return typesFor().map(type => ({ value: type, label: typeName(type), task: TASK_TYPES.includes(type) }));
+  return languages().map(language => ({ value: language.output, label: language.name, lang: LANGUAGES.find(item => item.output === language.output)?.tag, note: language.name === language.output ? "" : language.output }));
 }
-function accessCard(kind) {
+function fields() {
+  return `<div class="fields">${dropdown("type", "start")}${dropdown("language", "end")}</div>`;
+}
+function dropdown(field, align) {
+  const options = dropdownOptions(field);
+  const current = prefsValue(field);
+  const open = state.menu?.field === field;
+  return `<div class="dropdown" data-align="${align}"><span class="dropdown-label" id="${field}-label">${esc(t(field === "type" ? "outputType" : "outputLanguage"))}</span>
+    <button type="button" class="dropdown-trigger" role="combobox" aria-labelledby="${field}-label" aria-haspopup="listbox" aria-expanded="${open}" data-dropdown="${field}" data-value="${esc(current)}"${open ? ` aria-controls="dropdown-list" aria-activedescendant="${optionId(state.menu.active)}"` : ""}><span>${esc(options.find(option => option.value === current)?.label ?? current)}</span>${icon("chevron", "chevron")}</button></div>`;
+}
+function optionsHtml(options, value, active) {
+  let shownTasks = false;
+  return options.map((option, index) => {
+    const heading = option.heading ?? (option.task && !shownTasks ? t("typeTasks") : "");
+    if (option.task) shownTasks = true;
+    return `${heading ? `<div class="dropdown-heading" role="presentation">${esc(heading)}</div>` : ""}<div class="dropdown-option${index === active ? " active" : ""}" id="${optionId(index)}" role="option" aria-selected="${option.value === value}" data-index="${index}" data-value="${esc(option.value)}"><span class="dropdown-option-text"${option.lang ? ` lang="${esc(option.lang)}"` : ""}><span class="dropdown-option-name">${esc(option.label)}</span>${option.note ? `<small>${esc(option.note)}</small>` : ""}</span>${option.value === value ? icon("check", "check") : ""}</div>`;
+  }).join("");
+}
+/** Fills (and positions) the menu. The node is reused while the menu is open, so the open animation plays once and a re-render after an estimate response is invisible. */
+function renderMenu() {
+  const layer = $("menu-layer");
+  const menu = state.menu;
+  const trigger = menu && document.querySelector(`[data-dropdown="${menu.field}"]`);
+  if (!menu || !trigger) { layer.replaceChildren(); return; }
+  const options = dropdownOptions(menu.field);
+  const value = prefsValue(menu.field);
+  const align = trigger.dataset.align ?? "start";
+  const minWidth = menu.field === "ui" ? MENU_UI_MIN_WIDTH : MENU_MIN_WIDTH;
+  const maxHeight = menu.field === "ui" ? MENU_UI_MAX_HEIGHT : MENU_MAX_HEIGHT;
+  let node = layer.firstElementChild;
+  if (!node) {
+    node = document.createElement("div");
+    node.className = "dropdown-menu"; node.id = "dropdown-list"; node.setAttribute("role", "listbox");
+    node.dataset.menu = menu.field;
+    layer.replaceChildren(node);
+  }
+  node.dataset.align = align;
+  node.setAttribute("aria-labelledby", menu.field === "ui" ? "ui-language" : `${menu.field}-label`);
+  // The options are rebuilt only when something shown in them changed (value, active row, language, mode): a re-render
+  // caused by an estimate response or a session refresh leaves the open listbox's content untouched.
+  const signature = JSON.stringify([menu.field, value, menu.active, state.ui, state.mode, options.map(option => option.label + option.note).join("\u0001")]);
+  if (node.dataset.signature !== signature) { node.innerHTML = optionsHtml(options, value, menu.active); node.dataset.signature = signature; }
+  // Measure the content first so the menu flips above the trigger when it does not fit below.
+  const box = trigger.getBoundingClientRect();
+  const viewport = { width: innerWidth, height: innerHeight };
+  Object.assign(node.style, { width: `${menuWidth({ trigger: box, viewport, minWidth })}px`, maxHeight: "none", top: "0", bottom: "auto" });
+  const wanted = node.scrollHeight + 2;
+  const { left, top, bottom, width, maxHeight: room, above } = placeMenu({ trigger: box, viewport, align, menuHeight: wanted, minWidth, maxHeight });
+  node.dataset.above = String(above);
+  Object.assign(node.style, { left: `${left}px`, top: top === null ? "auto" : `${top}px`, bottom: bottom === null ? "auto" : `${bottom}px`, width: `${width}px`, maxHeight: `${room}px` });
+  trigger.setAttribute("aria-activedescendant", optionId(menu.active));
+  const activeOption = node.querySelector(".active");
+  if (activeOption) {
+    if (activeOption.offsetTop < node.scrollTop) node.scrollTop = activeOption.offsetTop;
+    else if (activeOption.offsetTop + activeOption.offsetHeight > node.scrollTop + node.clientHeight) node.scrollTop = activeOption.offsetTop + activeOption.offsetHeight - node.clientHeight;
+  }
+}
+function openMenu(field) {
+  if (state.menu?.field === field) return;
+  closeMenu({ focus: false });
+  const options = dropdownOptions(field);
+  state.menu = { field, active: Math.max(0, options.findIndex(option => option.value === prefsValue(field))), search: "", searchAt: 0 };
+  const trigger = document.querySelector(`[data-dropdown="${field}"]`);
+  trigger.setAttribute("aria-expanded", "true");
+  trigger.setAttribute("aria-controls", "dropdown-list");
+  trigger.focus({ preventScroll: true });
+  renderMenu();
+}
+/** Closes the open menu unless it is the interface-language menu, which belongs to no tab, mode or view. */
+function closeContentMenu(options) {
+  if (state.menu?.field !== "ui") closeMenu(options);
+}
+function closeMenu({ focus = true } = {}) {
+  const menu = state.menu;
+  state.menu = null;
+  $("menu-layer").replaceChildren();
+  const trigger = menu && document.querySelector(`[data-dropdown="${menu.field}"]`);
+  if (!trigger) return;
+  trigger.setAttribute("aria-expanded", "false");
+  trigger.removeAttribute("aria-controls");
+  trigger.removeAttribute("aria-activedescendant");
+  if (focus) trigger.focus({ preventScroll: true });
+}
+function setActive(index) {
+  if (!state.menu) return;
+  state.menu.active = index;
+  renderMenu();
+}
+function chooseOption(field, value) {
+  if (!dropdownOptions(field).some(option => option.value === value)) return;
+  if (field === "ui") setUiLanguage(value);
+  else {
+    const current = ts();
+    if (!current) return;
+    state.prefs[field] = value;
+    if (field === "type") current.single.key = null;
+    chrome.storage.local.set({ prefs: state.prefs });
+  }
+  closeMenu(); // focus returns to the trigger; render() then moves it to the rebuilt trigger
+  render();
+}
+/** Switches every string in the panel. Only the wording changes: images, results, the typed question, selections and the output language stay as they are. */
+function setUiLanguage(code) {
+  if (code === state.ui || !isUiLanguage(code)) return;
+  state.ui = code;
+  state.t = translate(code);
+  // Keep the in-memory preferences in step: a later output-type or output-language change saves { ...state.prefs },
+  // and a stale ui value written back there would bounce the panel to the old language through storage.onChanged.
+  state.prefs = { ...state.prefs, ui: code };
+  chrome.storage.local.set({ prefs: state.prefs });
+}
+/** After a re-render: keep an open menu attached to its rebuilt trigger, or close it when its control is gone. */
+function syncMenu() {
+  const menu = state.menu;
+  if (!menu) return;
+  const trigger = document.querySelector(`[data-dropdown="${menu.field}"]`);
+  if (!trigger) { closeMenu({ focus: false }); return; }
+  trigger.setAttribute("aria-expanded", "true");
+  trigger.setAttribute("aria-controls", "dropdown-list");
+  renderMenu();
+}
+function onTriggerKey(event) {
+  const trigger = event.target.closest("[data-dropdown]");
+  if (!trigger) return;
+  const field = trigger.dataset.dropdown;
+  const open = state.menu?.field === field;
+  if (event.key === "Escape") { if (open) { event.preventDefault(); event.stopPropagation(); closeMenu(); } return; }
+  if (event.key === "Tab") { if (open) closeMenu({ focus: false }); return; } // focus moves on naturally
+  if (["ArrowDown", "ArrowUp", "Home", "End", "Enter", " "].includes(event.key)) {
+    event.preventDefault();
+    const options = dropdownOptions(field);
+    if (!options.length) return;
+    if (!open) { openMenu(field); if (event.key === "ArrowUp") setActive(options.length - 1); return; }
+    if (event.key === "Enter" || event.key === " ") return chooseOption(field, options[state.menu.active].value);
+    const last = options.length - 1;
+    setActive(event.key === "Home" ? 0 : event.key === "End" ? last : (state.menu.active + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length);
+    return;
+  }
+  if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    // Type-ahead: jump to the first option whose label (or English output name) starts with the typed text.
+    event.preventDefault();
+    if (!open) openMenu(field);
+    const now = Date.now();
+    const text = (now - state.menu.searchAt < 700 ? state.menu.search : "") + event.key.toLocaleLowerCase();
+    state.menu.search = text; state.menu.searchAt = now;
+    const match = dropdownOptions(field).findIndex(option => option.label.toLocaleLowerCase().startsWith(text) || option.note?.toLocaleLowerCase().startsWith(text));
+    if (match >= 0) setActive(match);
+  }
+}
+function accessCard(kind, batch = false) {
+  if (batch && kind === "no-access") return `<p>${esc(t("scanAccess", { menu: scanMenuTitle() }))}</p>`;
   if (kind === "restricted") return `<p>${esc(t("restrictedBody"))}`;
+  if (kind === "unknown") return `<p>${esc(t("pageReadFailed"))}</p>`;
   if (kind === "file") return `<p>${esc(t("fileAccessBody"))}`;
   if (kind === "no-access" || kind === "gone" || kind === "no-tab") return `<p>${esc(t("noAccessBody", { menu: menuTitle() }))}`;
   return "";
@@ -429,8 +641,9 @@ function renderSingle() {
   const { type } = state.prefs;
   const question = single.question ?? "";
   if (!single.image) {
-    return { content: `<div class="card"><h3>${esc(t("noImageTitle"))}</h3><p>${esc(t("noImageBody", { menu: menuTitle() }))}</p>${accessCard(single.pageError)}
-        <div class="buttons"><button type="button" class="outline" data-action="pick" ${state.busy ? "disabled" : ""}>${icon("pick")} ${esc(t("pick"))}</button><button type="button" class="outline" data-action="file">${esc(t("localFile"))}</button></div>
+    return { content: `<div class="card choose"><button type="button" class="finder" data-action="pick" aria-label="${esc(t("pickPage"))}" ${state.busy ? "disabled" : ""}>
+          <svg viewBox="0 0 160 102" aria-hidden="true"><path d="M10 26V9h18M132 9h18v17M10 76v17h18m104 0h18V76"/><circle cx="103" cy="35" r="13" fill="var(--green)" stroke="none"/><path d="M24 77 61 34l32 37 13-15 18 21H24Z" fill="var(--deep)"/><path d="M61 34 82 77M93 71l5 6"/><path fill="var(--ink)" d="m112 64 25 12-11 2-4 11z"/></svg></button><h3>${esc(t("noImageTitle"))}</h3><p>${esc(t("noImageBody", { menu: menuTitle() }))}</p>${accessCard(single.pageError)}
+        <div class="buttons"><button type="button" class="primary" data-action="pick" ${state.busy ? "disabled" : ""}>${icon("pick")} ${esc(t("pickPage"))}</button><button type="button" class="outline" data-action="file">${esc(t("localFile"))}</button></div>
         <p class="sub" style="margin-top:10px">${esc(t("pickHint"))}</p></div>`, action: "" };
   }
   const image = single.image;
@@ -440,8 +653,8 @@ function renderSingle() {
     <span class="row" style="gap:12px"><button type="button" class="link" data-action="pick" ${state.busy ? "disabled" : ""}>${icon("pick")} ${esc(t("pick"))}</button><button type="button" class="link" data-action="file">${esc(t("localFile"))}</button></span></div>
     ${fields()}${type === "qa" ? `<label>${esc(t("question"))}<input type="text" data-field="question" maxlength="${MAX_QUESTION_LENGTH}" value="${esc(question)}" placeholder="${esc(t("questionPlaceholder"))}"></label><p class="sub">${question.length} / ${MAX_QUESTION_LENGTH}</p>` : ""}`;
   if (single.problem) content += `<div class="banner error" style="margin:12px 0 0"><span>${esc(single.problem)}</span></div>`;
-  if (single.fetchError) content += `<div class="banner error" style="margin:12px 0 0"><span>${esc(fetchErrorMessage(single.fetchError))}</span></div>`;
-  if (single.lastError) content += `<div class="banner error" style="margin:12px 0 0"><span>${esc(single.lastError.message ?? t("serviceUnavailable"))}</span>${["ambiguous", "in-progress"].includes(single.lastError.kind) ? "" : ""}</div>`;
+  if (single.fetchError) content += `<div class="banner error" style="margin:12px 0 0"><span>${esc(errorText(fetchError(single.fetchError), t))}</span></div>`;
+  if (single.lastError) content += `<div class="banner error" style="margin:12px 0 0"><span>${esc(errorText(single.lastError, t))}</span></div>`;
   content += `<div class="box"><div class="row"><b>${esc(typeName(type))}</b><small>${result ? esc(t("chars", { n: (result.kind === "outputs" ? result.outputs[type] : result.text).length })) : ""}</small></div>`;
   if (result) {
     content += `<textarea data-field="result" aria-label="${esc(t("editLabel"))}">${esc(result.kind === "outputs" ? result.outputs[type] : result.text)}</textarea>`;
@@ -452,20 +665,22 @@ function renderSingle() {
   let action;
   if (state.busy) action = `<button type="button" class="primary" disabled>${esc(t("generating"))}</button>`;
   else if (result) action = `<button type="button" class="primary" data-action="copy-single">${icon("copy")} ${esc(t("copying"))}</button>`;
-  else action = `<button type="button" class="primary" data-action="generate-single" ${single.fetchError ? "disabled" : ""}>${esc(type === "qa" ? t("submitQuestion") : t("generate", { type: typeName(type) }))}　·　${creditsPerImage()} ${esc(credits())} ${icon("arrow")}</button>`;
+  else action = `<button type="button" class="primary" data-action="generate-single" ${single.fetchError ? "disabled" : ""}>${esc(generateLabel(type))}<span class="price">${creditsPerImage()} ${esc(credits())}</span>${icon("arrow")}</button>`;
   return { content, action };
 }
+/** The Generate button names the chosen type; the three tasks read as their own actions. */
+const generateLabel = type => type === "qa" ? t("submitQuestion") : type === "prompt" ? t("generatePrompt") : type === "ocr" ? t("typeOcr") : t("generate", { type: typeName(type) });
 function renderBatch() {
   const current = ts();
   const batch = current.batch;
   if (!batch?.scanned) {
-    const kind = batch?.error ?? (state.tab.restricted ? "restricted" : null);
+    // Older panels stored page access codes in the API error field.
+    const kind = batch?.pageError ?? (typeof batch?.error === "string" ? batch.error : null) ?? (state.tab.restricted ? "restricted" : null);
     const title = kind === "restricted" ? t("restrictedTitle") : ["no-access", "gone", "no-tab"].includes(kind) ? t("noAccessTitle") : t("tabBatch");
-    return { content: `<div class="card"><h3>${esc(title)}</h3><p>${esc(t("host", { host: state.tab.url ? safeHost(state.tab.url) : "" }))}</p>${accessCard(kind)}
-        <div class="buttons"><button type="button" class="outline" data-action="scan" ${state.busy ? "disabled" : ""}>${esc(batch?.scanning ? t("scanning") : t("scan"))}</button></div></div>`, action: "" };
+    return { content: `<div class="card"><h3>${esc(title)}</h3>${state.tab.url && safeHost(state.tab.url) ? `<p>${esc(t("host", { host: safeHost(state.tab.url) }))}</p>` : ""}${accessCard(kind, true)}
+        <div class="buttons"><button type="button" class="primary" data-action="scan" ${state.busy ? "disabled" : ""}>${esc(batch?.scanning ? t("scanning") : t("scan"))}</button></div></div>`, action: "" };
   }
   if (batch.view === "results" || state.busy || Object.keys(batch.rows ?? {}).length) return renderBatchResults();
-  const type = ORDINARY_TYPES.includes(state.prefs.type) ? state.prefs.type : "alt";
   const planned = batchPlan();
   const visible = batch.groups.filter(group => !batch.onlyMissing || group.altState === "missing");
   const allVisibleSelected = visible.length > 0 && visible.every(group => batch.selected.has(group.key));
@@ -485,7 +700,7 @@ function renderBatch() {
         <img src="${esc(batch.overrides?.[group.key]?.dataUrl ?? group.src)}" alt="" loading="lazy" data-action="expand" class="expandable"><div><b>${esc(group.occurrences[0].fileName)}</b><small>${group.width} × ${group.height}</small>${positions}</div>
         <span class="badge alt-${group.altState}">${esc(badge)}${group.occurrences.length > 1 ? " · " + esc(t("occurrences", { n: group.occurrences.length })) : ""}</span></label>`;
     }).join("");
-    content += `<p class="sub line">${esc(t("emptyAltNote"))}</p>${fields({ types: ORDINARY_TYPES, value: type })}${planned.reuse.length ? `<p class="sub">${esc(t("reuseNote", { n: planned.reuse.length }))}</p>` : ""}`;
+    content += `<p class="sub line">${esc(t("emptyAltNote"))}</p>${fields()}${planned.reuse.length ? `<p class="sub">${esc(t("reuseNote", { n: planned.reuse.length }))}</p>` : ""}`;
     if (batch.selected.size > MAX_BATCH) content += `<div class="banner error" style="margin:8px 0">${esc(t("tooMany", { max: MAX_BATCH, n: batch.selected.size }))}</div>`;
   }
   let action = "";
@@ -494,14 +709,13 @@ function renderBatch() {
     if (est && !est.canBatch) action = `<button type="button" class="primary" disabled>${esc(t("needPro"))}</button>`;
     else if (est && !est.sufficient) action = `<button type="button" class="primary" disabled>${esc(t("insufficient"))}</button>`;
     else if (planned.allReused) action = `<button type="button" class="primary" data-action="view-results">${esc(t("viewResults"))} ${icon("arrow")}</button>`;
-    else action = `<button type="button" class="primary" data-action="run-batch" ${batch.selected.size > MAX_BATCH ? "disabled" : ""}>${esc(t("generateBatch", { n: planned.need.length }))}　·　${planned.credits} ${esc(credits())} ${icon("arrow")}</button>`;
+    else action = `<button type="button" class="primary" data-action="run-batch" ${batch.selected.size > MAX_BATCH ? "disabled" : ""}>${esc(t(planned.need.length === 1 ? "generateOne" : "generateBatch", { n: planned.need.length }))}<span class="price">${planned.credits} ${esc(credits())}</span>${icon("arrow")}</button>`;
   }
   return { content, action };
 }
 function renderBatchResults() {
   const current = ts();
   const batch = current.batch;
-  const type = ORDINARY_TYPES.includes(state.prefs.type) ? state.prefs.type : "alt";
   const rows = Object.values(batch.rows ?? {});
   const count = status => rows.filter(row => row.status === status).length;
   const counts = { done: count("done"), failed: count("failed"), blocked: count("blocked"), cancelled: count("cancelled") };
@@ -514,7 +728,7 @@ function renderBatchResults() {
     content += `<div class="row"><h2>${esc(t("done", { n: counts.done }))}</h2><button type="button" class="link" data-action="back">${esc(t("back"))}</button></div>`;
     if (batch.stopped && counts.cancelled) content += `<p class="sub">${esc(t("stopped", { done: counts.done, n: counts.cancelled }))} <button type="button" class="link" data-action="continue-batch">${esc(t("continueRun", { n: counts.cancelled }))}</button></p>`;
     if (counts.failed + counts.blocked > 0 && counts.done > 0) content += `<div class="banner info" style="margin:8px 0">${esc(t("partial", { done: counts.done, failed: counts.failed + counts.blocked }))}</div>`;
-    content += `<p class="sub">${esc(t("csvNote", { lang: state.prefs.language }))}</p>${fields({ types: ORDINARY_TYPES, value: type })}`;
+    content += `<p class="sub">${esc(t("csvNote", { lang: state.prefs.language }))}</p>${fields()}`;
   }
   const shown = batch.groups.filter(group => batch.rows[group.key] && (batch.running || batch.rows[group.key].status !== "pending" || batch.runKeys?.includes(group.key)));
   content += shown.map(group => {
@@ -526,7 +740,7 @@ function renderBatchResults() {
     else if (row.status === "blocked") body = `<p class="status blocked">${esc(t("blocked"))} · ${esc(t("blockedRow"))}</p>`;
     else if (row.status === "failed") {
       const retryLabel = ["ambiguous", "in-progress"].includes(row.error?.kind) ? t("retrySame") : t("retry");
-      body = `<p class="status failed">${esc(t("failed"))} · ${esc(row.error?.message ?? "")}</p><div class="tools"><button type="button" class="link" data-action="retry-row" data-key="${esc(group.key)}">${esc(retryLabel)}</button>${row.error?.fetch ? `<button type="button" class="link" data-action="row-file" data-key="${esc(group.key)}">${esc(t("chooseFile"))}</button>` : ""}</div>`;
+      body = `<p class="status failed">${esc(t("failed"))} · ${esc(errorText(row.error, t))}</p><div class="tools"><button type="button" class="link" data-action="retry-row" data-key="${esc(group.key)}">${esc(retryLabel)}</button>${row.error?.fetch ? `<button type="button" class="link" data-action="row-file" data-key="${esc(group.key)}">${esc(t("chooseFile"))}</button>` : ""}</div>`;
     } else if (row.status === "cancelled") body = `<p class="status">${esc(t("cancelled"))}</p>`;
     else body = `<p class="status">${esc(t("pending"))}</p>`;
     return `<div class="result"><img src="${esc(batch.overrides?.[group.key]?.dataUrl ?? group.src)}" alt="" loading="lazy"><div><b>${esc(group.occurrences[0].fileName)}</b>${body}</div></div>`;
@@ -538,22 +752,42 @@ function renderBatchResults() {
 }
 function safeHost(url) { try { return new URL(url).host; } catch { return ""; } }
 function renderConnect() {
-  return `<div class="card"><h3>${esc(t("connectTitle"))}</h3><p>${esc(t("connectBody"))}</p>
-    <div class="buttons"><button type="button" class="primary" data-action="connect" ${state.connecting ? "disabled" : ""}>${esc(state.connecting ? t("connecting") : t("connectButton"))}</button></div>
+  return `<div class="card connect"><img class="cover" src="assets/landscape.jpg" alt=""><h3>${esc(t("connectTitle"))}</h3><p>${esc(t("connectBody"))}</p>
+    <div class="buttons"><button type="button" class="primary" data-action="connect" ${state.connecting ? "disabled" : ""}>${esc(state.connecting ? t("connecting") : t("connectButton"))} ${icon("arrow")}</button></div>
     <details style="margin-top:12px"><summary class="link">${esc(t("pasteCode"))}</summary><p class="sub">${esc(t("pasteCodeHint"))}</p>
     <input type="text" id="paste-input" placeholder="${esc(t("pastePlaceholder"))}" autocomplete="off" spellcheck="false"><div class="buttons"><button type="button" class="outline" data-action="exchange">${esc(t("exchange"))}</button></div></details></div>`;
 }
+/** The focused control inside #content/#action, by stable identity, so a re-render can give focus back to its rebuilt twin. */
+function focusIdentity(node) {
+  if (!node || node === document.body || !$("content").contains(node) && !$("action").contains(node)) return null;
+  if (node.dataset.dropdown) return { dropdown: node.dataset.dropdown };
+  if (node.dataset.field) return { field: node.dataset.field, value: node.value };
+  if (node.dataset.action) return { action: node.dataset.action, key: node.dataset.key ?? "", twin: [...document.querySelectorAll(`[data-action="${node.dataset.action}"]`)].indexOf(node) };
+  return null;
+}
+function refocus(identity) {
+  if (!identity) return;
+  const selector = identity.dropdown ? `[data-dropdown="${identity.dropdown}"]` : identity.field ? `[data-field="${identity.field}"]` : `[data-action="${identity.action}"]${identity.key ? `[data-key="${CSS.escape(identity.key)}"]` : ""}`;
+  const candidates = [...document.querySelectorAll(selector)];
+  const node = identity.field ? candidates.find(candidate => candidate.value === identity.value) : identity.dropdown ? candidates[0] : candidates[identity.twin] ?? candidates[0];
+  node?.focus({ preventScroll: true });
+}
 function render() {
   if (state.tabId) tabState(); // a "tab cleared" notice can arrive before the state is re-created
+  const focused = focusIdentity(document.activeElement);
+  document.body.classList.toggle("disconnected", state.authState === "out");
   renderHeader();
+  renderUiLanguage();
   renderBanner();
   $("hint").textContent = t("privacy");
-  if (state.authState === "unknown") { $("content").innerHTML = `<p class="sub">…</p>`; $("action").innerHTML = ""; return; }
-  if (state.authState === "out") { $("content").innerHTML = renderConnect(); $("action").innerHTML = ""; return; }
+  if (state.authState === "unknown") { closeContentMenu({ focus: false }); $("content").innerHTML = `<p class="sub">…</p>`; $("action").innerHTML = ""; return; }
+  if (state.authState === "out") { closeContentMenu({ focus: false }); $("content").innerHTML = renderConnect(); $("action").innerHTML = ""; return; }
   const view = state.mode === "single" ? renderSingle() : renderBatch();
   $("content").innerHTML = view.content;
   $("action").innerHTML = view.action;
-  void refreshEstimate();
+  refocus(focused);
+  syncMenu(); // an open dropdown survives the rebuild: its listbox was never inside #content
+  refreshEstimate();
 }
 
 // ---------- actions ----------
@@ -566,10 +800,16 @@ async function connect() {
     await chrome.tabs.create({ url: authorizeUrl(pendingAuth.state) });
   } finally { state.connecting = false; render(); }
 }
+/** Estimates answer for one account's balance and plan; a different account (sign-in or sign-out) must ask again. */
+function clearEstimates() {
+  state.estimateSeq++; state.estimateRequest = null; state.estimateScheduled = null; clearTimeout(state.estimateTimer); state.estimateTimer = null;
+  for (const current of state.tabs.values()) if (current.batch?.estimate) current.batch.estimate = null;
+}
 async function acceptTokens(data) {
   const session = { account: data.account ?? null, usage: data.usage ?? null, limits: data.limits ?? null, languages: data.languages ?? null, generationAvailable: data.generationAvailable ?? true };
   state.session = { ...session, ...(await fetchSession().catch(() => null)) };
   state.authState = "in"; state.serviceError = null;
+  clearEstimates();
   await chrome.storage.session.remove(["pendingAuth", "pendingCode"]);
   toast(t("connected"));
   render();
@@ -578,7 +818,7 @@ async function exchangePasted() {
   const code = $("paste-input")?.value.trim();
   if (!code) return;
   try { await acceptTokens(await exchangeCode(code)); }
-  catch (error) { toast(error instanceof ApiError ? error.message : t("invalidCode")); }
+  catch (error) { toast(errorText(error, t)); }
 }
 async function pickFile() {
   const input = $("file-input");
@@ -606,16 +846,15 @@ async function pickFile() {
 async function handleAction(action, target) {
   const current = ts();
   switch (action) {
-    case "toggle-ui": state.ui = state.ui === "zh" ? "en" : "zh"; state.t = translate(state.ui); chrome.storage.local.set({ prefs: { ...state.prefs, ui: state.ui } }); render(); break;
-    case "mode-single": state.mode = "single"; render(); break;
-    case "mode-batch": state.mode = "batch"; if (!current?.batch && !state.busy) await scanPage({ auto: true }); else render(); break;
+    case "mode-single": closeContentMenu({ focus: false }); state.mode = "single"; render(); break;
+    case "mode-batch": closeContentMenu({ focus: false }); state.mode = "batch"; if (!current?.batch && !state.busy) await scanPage({ auto: true }); else render(); break;
     case "connect": await connect(); break;
     case "exchange": await exchangePasted(); break;
-    case "logout": try { await revoke(); } catch { /* already invalid */ } state.authState = "out"; state.session = null; render(); break;
+    case "logout": try { await revoke(); } catch { /* already invalid */ } clearEstimates(); state.authState = "out"; state.session = null; render(); break;
     case "plans": await chrome.tabs.create({ url: `${CONFIG.SITE_ORIGIN}/pricing` }); break;
     case "grant-storage": await ensureStoragePermission(); break;
     case "pick":
-      try { await runInTab({ files: ["content/pick.js"] }); toast(t("pickHint")); }
+      try { await runInTab({ func: startPicker, args: [t("pickTip")] }); toast(t("pickHint")); }
       catch (error) { if (current) { current.single.pageError = error.kind; render(); } }
       break;
     case "file": state.pickingFor = target.dataset.key ?? null; await pickFile(); break;
@@ -648,24 +887,45 @@ async function handleAction(action, target) {
     case "expand": target.classList.toggle("expanded"); break;
   }
 }
-for (const id of ["content", "action", "banner", "account"]) $(id).addEventListener("click", event => {
+// Each container is listed once and none contains another, so one click reaches exactly one listener (the footer
+// bar holds only the interface-language chip; #action inside the footer has its own listener).
+for (const id of ["content", "action", "banner", "account", "footer-bar"]) $(id).addEventListener("click", event => {
+  const trigger = event.target.closest("[data-dropdown]");
+  if (trigger) {
+    // Keyboard activation is handled on keydown; the click the browser synthesizes for Enter/Space is cancelled there and on keyup.
+    event.preventDefault();
+    if (state.menu?.field === trigger.dataset.dropdown) closeMenu(); else openMenu(trigger.dataset.dropdown);
+    return;
+  }
   const target = event.target.closest("[data-action]");
   if (!target) return;
   event.preventDefault();
   void handleAction(target.dataset.action, target);
 });
+$("menu-layer").addEventListener("pointerdown", event => { if (event.target.closest("[role=option]")) event.preventDefault(); }); // choosing must not move focus off the trigger
+$("menu-layer").addEventListener("pointermove", event => {
+  const option = event.target.closest("[role=option]");
+  if (option && state.menu && state.menu.active !== Number(option.dataset.index)) setActive(Number(option.dataset.index));
+});
+$("menu-layer").addEventListener("click", event => {
+  const option = event.target.closest("[role=option]");
+  if (option && state.menu) { event.preventDefault(); chooseOption(state.menu.field, option.dataset.value); }
+});
+document.addEventListener("pointerdown", event => {
+  if (state.menu && !event.target.closest?.("[data-dropdown]") && !event.target.closest?.("#menu-layer")) closeMenu({ focus: false });
+});
+document.addEventListener("keydown", onTriggerKey);
+document.addEventListener("keyup", event => { if (event.key === " " && event.target.closest?.("[data-dropdown]")) event.preventDefault(); }); // Space activates a button on keyup
+// The menu is positioned against its trigger, which moves when the panel scrolls or resizes.
+document.addEventListener("scroll", () => { if (state.menu) renderMenu(); }, true);
+window.addEventListener("resize", () => { if (state.menu) renderMenu(); });
 $("tab-single").addEventListener("click", () => handleAction("mode-single"));
 $("tab-batch").addEventListener("click", () => handleAction("mode-batch"));
 document.addEventListener("change", event => {
   const field = event.target.dataset?.field;
   const current = ts();
   if (!field || !current) return;
-  if (field === "type" || field === "language") {
-    state.prefs[field] = event.target.value;
-    if (field === "type") current.single.key = null;
-    chrome.storage.local.set({ prefs: state.prefs });
-    render();
-  } else if (field === "question") { current.single.question = event.target.value; render(); }
+  if (field === "question") { current.single.question = event.target.value; render(); }
   else if (field === "onlyMissing") { current.batch.onlyMissing = event.target.checked; render(); }
   else if (field === "selected") {
     if (event.target.checked) { if (current.batch.selected.size < MAX_BATCH) current.batch.selected.add(event.target.value); }
@@ -700,6 +960,7 @@ async function processSelection(tabId) {
   await chrome.storage.session.remove(key);
   if (selection.kind === "scan") { state.mode = "batch"; await scanPage({ auto: true }); return; }
   if (selection.kind === "picked" && !selection.result?.ok) return; // Esc, timeout or restart: nothing is selected or sent.
+  closeContentMenu({ focus: false }); // a new image is shown
   state.mode = "single";
   const current = tabState();
   try {
@@ -720,7 +981,8 @@ async function processSelection(tabId) {
 async function init() {
   const stored = await chrome.storage.local.get(["prefs"]);
   if (stored.prefs) state.prefs = { ...state.prefs, ...stored.prefs };
-  state.ui = stored.prefs?.ui ?? detectUiLanguage();
+  // A saved choice wins (legacy "zh" / "en" values included); anything unusable falls back to the browser's language.
+  state.ui = normalizeUiLanguage(stored.prefs?.ui) ?? detectUiLanguage(browserLanguage());
   state.t = translate(state.ui);
   await refreshSession();
   await switchTab(await currentTab());
@@ -733,7 +995,10 @@ async function init() {
 chrome.tabs.onActivated.addListener(async ({ tabId }) => {
   if (isExtensionPage(location.href) && new URLSearchParams(location.search).get("tabId")) return; // test harness: tab is fixed
   const tab = await chrome.tabs.get(tabId).catch(() => null);
-  if (tab) await switchTab(tab);
+  if (tab) {
+    await switchTab(tab);
+    await processSelection(tab.id);
+  }
 });
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (tabId !== state.tabId) return;
@@ -742,12 +1007,26 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "session" && changes[`selection:${state.tabId}`]) void processSelection(state.tabId);
   if (area === "local" && changes.auth) void refreshSession().then(render);
+  // Another panel window switched the interface language: follow it.
+  if (area === "local" && changes.prefs) {
+    const ui = normalizeUiLanguage(changes.prefs.newValue?.ui);
+    if (ui && ui !== state.ui) { state.ui = ui; state.t = translate(ui); state.prefs = { ...state.prefs, ui }; render(); }
+  }
 });
 chrome.runtime.onMessage.addListener(message => {
+  if (message?.type === "dti:toolbar" && message.tabId === state.tabId && !state.busy) {
+    const current = ts();
+    if (state.mode === "batch" && current?.batch?.pageError === "no-access") {
+      void scanPage({ auto: true });
+    } else if (state.mode === "single" && current?.single.pageError === "no-access") {
+      current.single.pageError = null;
+      render();
+    }
+  }
   if (message?.type === "dti:selection" && message.tabId === state.tabId) void processSelection(state.tabId);
   if (message?.type === "dti:tab-cleared" && message.tabId === state.tabId) { resetTab(state.tabId); tabState(); render(); }
 });
 void init();
 
 // Test hook: the harness drives the panel through the same functions the UI uses.
-globalThis.__dti = { state, scanPage, runBatch, generateSingle, retryRow, csvRows, render, processSelection, switchTab, refreshSession, rowText };
+globalThis.__dti = { state, scanPage, runBatch, generateSingle, retryRow, csvRows, render, processSelection, switchTab, refreshSession, refreshEstimate, openMenu, closeMenu, chooseOption, setUiLanguage, rowText };
