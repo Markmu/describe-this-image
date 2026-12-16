@@ -131,7 +131,8 @@ test("persistent billing and usage integration",{skip:!database},async t=>{
     const ownerId = "user:" + userId;
     const id = "welcome:" + ownerId;
     await transaction(async db => {
-      await grantCredits(db, { id, ownerId, kind: "welcome", amount: 20, startsAt: new Date() });
+      const { rows: [clock] } = await db.query("SELECT now() AS now");
+      await grantCredits(db, { id, ownerId, kind: "welcome", amount: 20, startsAt: clock.now });
       await db.query("UPDATE credit_grants SET remaining=10 WHERE id=$1", [id]);
     });
     const statuses = await Promise.all([getUsageStatus({ userId }), getUsageStatus({ userId })]);
