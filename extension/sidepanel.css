@@ -9,11 +9,12 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body { margin: 0; display: flex; flex-direction: column; color: var(--ink); background: var(--paper); font: 14px/1.55 "Libre Franklin", -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif; }
-button, input, select, textarea { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 button { border: 0; background: none; padding: 0; cursor: pointer; }
 button:hover { color: var(--accent); }
 button:disabled { opacity: .5; cursor: default; }
-summary:focus-visible, button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
+summary:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
+.dropdown-trigger:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; box-shadow: 0 0 0 2px var(--paper); }
 svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; vertical-align: -4px; }
 header, .row, .action { display: flex; align-items: center; gap: 10px; }
 .row { justify-content: space-between; }
@@ -50,7 +51,33 @@ p { margin: 0 0 8px; }
 .link:hover { text-decoration: underline; }
 .fields { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: 10px; margin: 14px 0; }
 label, .title { font-size: 13px; font-weight: 550; display: block; }
-select, textarea, input[type="text"], input[type="password"] { width: 100%; padding: 8px 10px; background: var(--soft); border: 1px solid transparent;  margin-top: 5px; font-weight: 400; font-size: 14px; }
+textarea, input[type="text"], input[type="password"] { width: 100%; padding: 8px 10px; background: var(--soft); border: 1px solid transparent;  margin-top: 5px; font-weight: 400; font-size: 14px; }
+/* Dropdowns (output type, output language): the site's select — a paper trigger with a chevron, ink border
+   while open, and a paper-white listbox with a green check on the chosen option. The listbox sits in
+   #menu-layer at body level, so re-renders of #content never remove an open menu. */
+.dropdown { min-width: 0; }
+.dropdown-label { display: block; font-size: 13px; font-weight: 550; margin-bottom: 5px; }
+.dropdown-trigger { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 8px 10px 8px 12px; background: var(--soft); color: var(--ink); border: 1px solid var(--line); border-radius: 2px; font-size: 14px; font-weight: 450; text-align: left; transition: background .18s, border-color .18s; }
+.dropdown-trigger > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dropdown-trigger:hover:not(:disabled) { background: #f8f6f0; border-color: var(--muted); color: var(--ink); }
+.dropdown-trigger[aria-expanded=true] { background: #f8f6f0; border-color: var(--ink); }
+.dropdown-trigger:disabled { opacity: .45; cursor: default; }
+.dropdown-trigger .chevron { width: 15px; height: 15px; color: var(--muted); transition: transform .2s; }
+.dropdown-trigger[aria-expanded=true] .chevron { transform: rotate(180deg); }
+.menu-layer { position: fixed; inset: 0; z-index: 100; pointer-events: none; }
+.dropdown-menu { position: absolute; pointer-events: auto; display: flex; flex-direction: column; padding: 5px; background: #f8f6f0; border: 1px solid var(--line); border-radius: 3px; box-shadow: 0 12px 32px #1a1a1a1a; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; animation: menu-open .16s; transform-origin: top left; }
+.dropdown-menu[data-align=end] { transform-origin: top right; }
+.dropdown-menu[data-above=true] { transform-origin: bottom left; }
+.dropdown-menu[data-above=true][data-align=end] { transform-origin: bottom right; }
+.dropdown-option { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; padding: 7px 10px; font-size: 14px; cursor: pointer; border-radius: 1px; }
+.dropdown-option.active { background: var(--deep); box-shadow: inset 0 0 0 1px #1a1a1a45; }
+.dropdown-option[aria-selected=true] { background: var(--paper); }
+.dropdown-option[aria-selected=true].active { background: var(--deep); }
+.dropdown-option[aria-selected=true] .check { color: #127c2d; stroke-width: 2; }
+.dropdown-option-text { min-width: 0; overflow-wrap: anywhere; }
+.dropdown-option-text small { display: block; font-size: 11px; line-height: 1.3; }
+.dropdown-heading { padding: 8px 10px 4px; margin-top: 4px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+@keyframes menu-open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 textarea { resize: vertical; min-height: 110px; line-height: 1.7; }
 .primary, .outline {  padding: 11px 10px; flex: 1; font-weight: 550; display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 44px; }
 .primary { background:var(--green); color:var(--ink); text-align:left; }
@@ -113,7 +140,8 @@ progress { width: 100%; accent-color: var(--green); }
 .alt-missing { background:var(--deep); padding:3px 5px; }
 .line small { min-width:0; }
 .banner { overflow-wrap:anywhere; flex-wrap:wrap; max-height:28vh; overflow:auto; }
-button,select,input,textarea { min-width:0; border-radius:0; }
+button,input,textarea { min-width:0; border-radius:0; }
+.dropdown-trigger { border-radius:2px; }
 button,summary { transition:background .16s,color .16s; }
 button svg { flex:none; }
 .link { color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
@@ -126,4 +154,4 @@ button svg { flex:none; }
   .fields { grid-template-columns:minmax(0,1fr); }
   .primary { font-size:13px; }
 }
-@media (prefers-reduced-motion:reduce) { * { transition:none; } }
+@media (prefers-reduced-motion:reduce) { * { transition:none; animation:none; } }

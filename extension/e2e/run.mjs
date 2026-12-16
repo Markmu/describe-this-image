@@ -220,7 +220,7 @@ try {
     assert(checked.length === 2 && checked.every(v => /landscape|portrait/.test(v)), `default selection ${JSON.stringify(checked)}`);
     assert(/空 ALT 可能代表装饰图/.test(body) && /已有 ALT/.test(body) && /空 ALT/.test(body), "alt badges and hint");
     assert(/复用本次会话的 1 张结果/.test(body), "reuse note");
-    assert(/批量生成 1 张\s*·\s*10 积分/.test(await panel.textContent('[data-action="run-batch"]')), await panel.textContent('[data-action="run-batch"]'));
+    assert(/批量生成 1 张\s*10 积分/.test(await panel.textContent('[data-action="run-batch"]')), await panel.textContent('[data-action="run-batch"]'));
     await shot("S5-batch-defaults");
   });
 
@@ -243,7 +243,7 @@ try {
     await gallery.reload(); await gallery.waitForLoadState("networkidle");
     await panel.click("#tab-batch");
     await panel.waitForSelector('[data-action="run-batch"]', { timeout: 15000 });
-    assert(/批量生成 2 张\s*·\s*20 积分/.test(await panel.textContent('[data-action="run-batch"]')), await panel.textContent('[data-action="run-batch"]'));
+    assert(/批量生成 2 张\s*20 积分/.test(await panel.textContent('[data-action="run-batch"]')), await panel.textContent('[data-action="run-batch"]'));
     await panel.click('[data-action="run-batch"]');
     await panel.waitForSelector('[data-action="stop"]', { timeout: 15000 });
     await shot("S7-batch-running");
@@ -276,7 +276,7 @@ try {
     await panel.evaluate(() => { const current = __dti.state.tabs.get(__dti.state.tabId); current.batch.selected.clear(); return __dti.render(); });
     const first4 = await panel.$$eval('input[data-field="selected"]', nodes => nodes.slice(0, 4).map(n => n.value));
     for (const key of first4) await panel.check(`input[data-field="selected"][value=${JSON.stringify(key)}]`);
-    assert(/批量生成 4 张\s*·\s*40 积分/.test(await panel.textContent('[data-action="run-batch"]')), await panel.textContent('[data-action="run-batch"]'));
+    assert(/批量生成 4 张\s*40 积分/.test(await panel.textContent('[data-action="run-batch"]')), await panel.textContent('[data-action="run-batch"]'));
     await panel.click('[data-action="run-batch"]');
     await bodyHas(/生成中 · 1 \/ 4/, 60000);
     await panel.click('[data-action="stop"]');
@@ -510,21 +510,25 @@ try {
   });
 
   await scenario("S20", "UI ships in Chinese and English; the chosen type and language are remembered across reloads", async () => {
+    // Signed out, the mode tabs are hidden (1.0.4); the connect card carries the UI language.
     await panel.click('[data-action="toggle-ui"]');
-    await bodyHas(/Page images/, 5000);
+    await bodyHas(/Connect account/, 5000);
     await shot("S20-english");
     await panel.click('[data-action="toggle-ui"]');
-    await bodyHas(/页面图片/, 5000);
+    await bodyHas(/连接账户/, 5000);
     await connect();
     await panel.click("#tab-batch");
-    await panel.waitForSelector('select[data-field="type"]', { timeout: 15000 });
-    await panel.selectOption('select[data-field="type"]', "short");
-    await panel.selectOption('select[data-field="language"]', "Chinese");
+    await panel.waitForSelector('[data-dropdown="type"]', { timeout: 15000 });
+    // The dropdowns are the site-style comboboxes: open the trigger, click the option.
+    await panel.click('[data-dropdown="type"]');
+    await panel.click('#dropdown-list [role="option"][data-value="short"]');
+    await panel.click('[data-dropdown="language"]');
+    await panel.click('#dropdown-list [role="option"][data-value="Chinese"]');
     await panel.reload();
     await panel.waitForSelector("#tab-batch", { timeout: 15000 });
     await panel.click("#tab-batch");
-    await panel.waitForSelector('select[data-field="type"]', { timeout: 15000 });
-    assert(await panel.inputValue('select[data-field="type"]') === "short" && await panel.inputValue('select[data-field="language"]') === "Chinese", "preferences persisted");
+    await panel.waitForSelector('[data-dropdown="type"]', { timeout: 15000 });
+    assert(await panel.getAttribute('[data-dropdown="type"]', "data-value") === "short" && await panel.getAttribute('[data-dropdown="language"]', "data-value") === "Chinese", "preferences persisted");
     await shot("S20-preferences");
   });
 } finally {

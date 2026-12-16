@@ -3,11 +3,13 @@
 // except in the upload the user starts.
 import { CONFIG } from "./config.js";
 import { detectUiLanguage, translate } from "./lib/i18n.js";
-import { LANGUAGES, ORDINARY_TYPES, SINGLE_TYPES, LANGUAGE_OUTPUTS, MAX_QUESTION_LENGTH, MAX_BATCH, MAX_IMAGE_BYTES, isSupportedType } from "./lib/languages.js";
+import { LANGUAGES, ORDINARY_TYPES, SINGLE_TYPES, TASK_TYPES, LANGUAGE_OUTPUTS, MAX_QUESTION_LENGTH, MAX_BATCH, MAX_IMAGE_BYTES, isSupportedType } from "./lib/languages.js";
 import { classifyImages, groupImages, defaultSelection, fileNameFor, matchBySrc } from "./lib/scan.js";
 import { buildCsv, downloadCsv } from "./lib/csv.js";
 import { plan, resultKey, contentKeyOf, nextIdempotencyKey } from "./lib/plan.js";
 import { runQueue } from "./lib/queue.js";
+import { estimatePlan } from "./lib/estimate.js";
+import { placeMenu, menuWidth } from "./lib/menu.js";
 import { ApiError, getAuth, exchangeCode, revoke, session as fetchSession, estimate, createUpload, describe, putObject, requestHostPermission, hasStoragePermission, requestStoragePermission, authorizeUrl } from "./lib/api.js";
 import { STORAGE_HOST_PATTERNS } from "./config.js";
 import { collectRawImages, fetchImageAsDataURL } from "./lib/injected.js";
@@ -20,8 +22,10 @@ const ICONS = {
   copy: "M8 8h12v13H8z M4 16H3V3h12v1",
   arrow: "M4 12h16m-6-6 6 6-6 6",
   pick: "M4 10V4h6m4 0h6v6M4 14v6h6m5-5 5 6m-9-10 9 3-5 2-2 4z",
+  chevron: "m6 9 6 6 6-6",
+  check: "m5 12 5 5 9-10",
 };
-const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+const icon = (name, className = "") => `<svg viewBox="0 0 24 24" aria-hidden="true"${className ? ` class="${className}"` : ""}><path d="${ICONS[name]}"/></svg>`;
 const RESTRICTED_PREFIXES = ["chrome://", "chrome-extension://", "https://chromewebstore.google.com/", "https://chrome.google.com/webstore/", "edge://", "about:", "view-source:", "devtools://", "brave://", "opera://"];
 const menuTitle = () => chrome.i18n.getMessage("contextMenuTitle");
 
@@ -32,7 +36,11 @@ const state = {
   tabId: null, tab: { url: null, restricted: false },
   mode: "single",
   tabs: new Map(), bytes: new Map(),
-  busy: false, connecting: false, permissionDenied: false, storageDenied: false, serviceError: null, pickingFor: null, toastTimer: null, estimateTimer: null,
+  busy: false, connecting: false, permissionDenied: false, storageDenied: false, serviceError: null, pickingFor: null, toastTimer: null,
+  // Open dropdown: { field: "type" | "language", active, search, searchAt }. The menu itself lives outside #content so re-renders cannot remove it.
+  menu: null,
+  // Estimate bookkeeping (see lib/estimate.js): the debounced timer, the key it will ask for, the request in flight and its sequence number.
+  estimateTimer: null, estimateScheduled: null, estimateRequest: null, estimateSeq: 0,
 };
 const t = (key, params) => state.t(key, params);
 const ts = () => state.tabs.get(state.tabId) ?? null;
@@ -89,6 +97,7 @@ async function currentTab() {
 async function switchTab(tab) {
   const previous = ts();
   if (previous && state.tabId !== tab?.id) await persist();
+  closeMenu(); // another tab's state is shown now; a menu belongs to the view it was opened in
   state.tabId = tab?.id ?? null;
   state.tab = { url: tab?.url ?? null, restricted: isRestricted(tab?.url), file: isFileUrl(tab?.url), title: tab?.title ?? null };
   if (tab?.id) await restore(tab.id);
@@ -196,17 +205,33 @@ async function ensureStoragePermission() {
   return granted;
 }
 
-/** Server-side estimate; the button label and the Pro/insufficient states come from it. */
-async function refreshEstimate() {
+/** Server-side estimate; the button label and the Pro/insufficient states come from it. Requested only when
+ * the number of images that still need generating changes (lib/estimate.js) — never merely because the panel
+ * rendered. A response re-renders, so requesting on every render looped forever and rebuilt the controls.
+ * Responses are tied to the tab and the request that produced them: a late answer never lands in another
+ * tab's state and never overwrites a newer answer. */
+function refreshEstimate() {
   const current = ts();
   if (state.authState !== "in" || state.busy || state.mode !== "batch" || !current?.batch?.scanned) return;
+  const next = estimatePlan({ planned: batchPlan(), estimate: current.batch.estimate, pending: state.estimateRequest, scheduled: state.estimateScheduled });
+  if (next.action === "clear") { current.batch.estimate = null; render(); return; }
+  if (next.action !== "request") return;
   clearTimeout(state.estimateTimer);
+  state.estimateScheduled = next.key;
   state.estimateTimer = setTimeout(async () => {
+    state.estimateTimer = null;
+    state.estimateScheduled = null;
     if (state.mode !== "batch" || state.busy || !ts()?.batch?.scanned) return;
-    const planned = batchPlan();
-    if (!planned.chosen.length) { if (ts()?.batch) ts().batch.estimate = null; render(); return; }
-    try { const est = await estimate(Math.max(1, planned.need.length), true); if (ts()?.batch) ts().batch.estimate = est; }
-    catch { /* the run itself reports balance and Pro problems */ }
+    const tabId = state.tabId;
+    const seq = ++state.estimateSeq;
+    state.estimateRequest = { key: next.key, seq };
+    let result;
+    try { result = { ...await estimate(next.count, true), key: next.key }; }
+    catch { result = { key: next.key, failed: true }; } // the run itself reports balance and Pro problems
+    if (state.estimateRequest?.seq !== seq) return; // superseded by a request for another count
+    state.estimateRequest = null;
+    if (state.tabId !== tabId || !ts()?.batch?.scanned) return; // the user moved to another tab; this tab asks again when it is shown
+    ts().batch.estimate = result;
     render();
   }, 350);
 }
@@ -247,6 +272,7 @@ async function generateSingle() {
 async function scanPage({ auto = false } = {}) {
   const current = ts();
   if (!current || current.batch?.scanning || state.busy) return null;
+  closeMenu(); // the list is replaced by the new scan
   current.batch = { ...(current.batch ?? {}), scanning: true, pageError: null, error: null };
   render();
   let collected;
@@ -420,9 +446,142 @@ function renderBanner() {
   node.className = `banner ${parts[0].kind}`;
   node.innerHTML = parts.map(part => `<span>${esc(part.text)}</span>${part.action ? `<button type="button" data-action="${part.action}">${esc(part.label)}</button>` : ""}`).join("");
 }
-function fields({ types = SINGLE_TYPES, value = state.prefs.type } = {}) {
-  return `<div class="fields"><label>${esc(t("outputType"))}<select data-field="type">${types.map(type => `<option value="${type}" ${type === value ? "selected" : ""}>${esc(typeName(type))}</option>`).join("")}</select></label>
-    <label>${esc(t("outputLanguage"))}<select data-field="language">${languages().map(language => `<option value="${esc(language.output)}" ${language.output === state.prefs.language ? "selected" : ""}>${esc(language.name)}</option>`).join("")}</select></label></div>`;
+// ---------- dropdowns ----------
+// Output type and output language follow the site's select: a paper trigger with a chevron and a
+// listbox below it, styled like the site's language menu. The listbox lives in #menu-layer at the
+// body level, not inside #content, so the re-renders that follow an estimate response or a choice
+// cannot remove it; render() re-attaches it to the new trigger and keeps focus there.
+const optionId = index => `dropdown-option-${index}`;
+const typesFor = () => (state.mode === "batch" ? ORDINARY_TYPES : SINGLE_TYPES);
+const prefsValue = field => (field === "type" ? (typesFor().includes(state.prefs.type) ? state.prefs.type : "alt") : state.prefs.language);
+function dropdownOptions(field) {
+  if (field === "type") return typesFor().map(type => ({ value: type, label: typeName(type), task: TASK_TYPES.includes(type) }));
+  return languages().map(language => ({ value: language.output, label: language.name, note: language.name === language.output ? "" : language.output }));
+}
+function fields() {
+  return `<div class="fields">${dropdown("type", "start")}${dropdown("language", "end")}</div>`;
+}
+function dropdown(field, align) {
+  const options = dropdownOptions(field);
+  const current = prefsValue(field);
+  const open = state.menu?.field === field;
+  return `<div class="dropdown" data-align="${align}"><span class="dropdown-label" id="${field}-label">${esc(t(field === "type" ? "outputType" : "outputLanguage"))}</span>
+    <button type="button" class="dropdown-trigger" role="combobox" aria-labelledby="${field}-label" aria-haspopup="listbox" aria-expanded="${open}" data-dropdown="${field}" data-value="${esc(current)}"${open ? ` aria-controls="dropdown-list" aria-activedescendant="${optionId(state.menu.active)}"` : ""}><span>${esc(options.find(option => option.value === current)?.label ?? current)}</span>${icon("chevron", "chevron")}</button></div>`;
+}
+function optionsHtml(options, value, active) {
+  let shownTasks = false;
+  return options.map((option, index) => {
+    const heading = option.task && !shownTasks ? `<div class="dropdown-heading" role="presentation">${esc(t("typeTasks"))}</div>` : "";
+    if (option.task) shownTasks = true;
+    return `${heading}<div class="dropdown-option${index === active ? " active" : ""}" id="${optionId(index)}" role="option" aria-selected="${option.value === value}" data-index="${index}" data-value="${esc(option.value)}"><span class="dropdown-option-text">${esc(option.label)}${option.note ? `<small>${esc(option.note)}</small>` : ""}</span>${option.value === value ? icon("check", "check") : ""}</div>`;
+  }).join("");
+}
+/** Fills (and positions) the menu. The node is reused while the menu is open, so the open animation plays once and a re-render after an estimate response is invisible. */
+function renderMenu() {
+  const layer = $("menu-layer");
+  const menu = state.menu;
+  const trigger = menu && document.querySelector(`[data-dropdown="${menu.field}"]`);
+  if (!menu || !trigger) { layer.replaceChildren(); return; }
+  const options = dropdownOptions(menu.field);
+  const value = prefsValue(menu.field);
+  const align = trigger.closest(".dropdown").dataset.align;
+  let node = layer.firstElementChild;
+  if (!node) {
+    node = document.createElement("div");
+    node.className = "dropdown-menu"; node.id = "dropdown-list"; node.setAttribute("role", "listbox");
+    layer.replaceChildren(node);
+  }
+  node.dataset.align = align;
+  node.setAttribute("aria-labelledby", `${menu.field}-label`);
+  node.innerHTML = optionsHtml(options, value, menu.active);
+  // Measure the content first so the menu flips above the trigger when it does not fit below.
+  const box = trigger.getBoundingClientRect();
+  const viewport = { width: innerWidth, height: innerHeight };
+  Object.assign(node.style, { width: `${menuWidth({ trigger: box, viewport })}px`, maxHeight: "none", top: "0", bottom: "auto" });
+  const wanted = node.scrollHeight + 2;
+  const { left, top, bottom, width, maxHeight, above } = placeMenu({ trigger: box, viewport, align, menuHeight: wanted });
+  node.dataset.above = String(above);
+  Object.assign(node.style, { left: `${left}px`, top: top === null ? "auto" : `${top}px`, bottom: bottom === null ? "auto" : `${bottom}px`, width: `${width}px`, maxHeight: `${maxHeight}px` });
+  trigger.setAttribute("aria-activedescendant", optionId(menu.active));
+  const activeOption = node.querySelector(".active");
+  if (activeOption) {
+    if (activeOption.offsetTop < node.scrollTop) node.scrollTop = activeOption.offsetTop;
+    else if (activeOption.offsetTop + activeOption.offsetHeight > node.scrollTop + node.clientHeight) node.scrollTop = activeOption.offsetTop + activeOption.offsetHeight - node.clientHeight;
+  }
+}
+function openMenu(field) {
+  if (state.menu?.field === field) return;
+  closeMenu({ focus: false });
+  const options = dropdownOptions(field);
+  state.menu = { field, active: Math.max(0, options.findIndex(option => option.value === prefsValue(field))), search: "", searchAt: 0 };
+  const trigger = document.querySelector(`[data-dropdown="${field}"]`);
+  trigger.setAttribute("aria-expanded", "true");
+  trigger.setAttribute("aria-controls", "dropdown-list");
+  trigger.focus({ preventScroll: true });
+  renderMenu();
+}
+function closeMenu({ focus = true } = {}) {
+  const menu = state.menu;
+  state.menu = null;
+  $("menu-layer").replaceChildren();
+  const trigger = menu && document.querySelector(`[data-dropdown="${menu.field}"]`);
+  if (!trigger) return;
+  trigger.setAttribute("aria-expanded", "false");
+  trigger.removeAttribute("aria-controls");
+  trigger.removeAttribute("aria-activedescendant");
+  if (focus) trigger.focus({ preventScroll: true });
+}
+function setActive(index) {
+  if (!state.menu) return;
+  state.menu.active = index;
+  renderMenu();
+}
+function chooseOption(field, value) {
+  const current = ts();
+  if (!current || !dropdownOptions(field).some(option => option.value === value)) return;
+  state.prefs[field] = value;
+  if (field === "type") current.single.key = null;
+  chrome.storage.local.set({ prefs: state.prefs });
+  closeMenu(); // focus returns to the trigger; render() then moves it to the rebuilt trigger
+  render();
+}
+/** After a re-render: keep an open menu attached to its rebuilt trigger, or close it when its control is gone. */
+function syncMenu() {
+  const menu = state.menu;
+  if (!menu) return;
+  const trigger = document.querySelector(`[data-dropdown="${menu.field}"]`);
+  if (!trigger) { closeMenu({ focus: false }); return; }
+  trigger.setAttribute("aria-expanded", "true");
+  trigger.setAttribute("aria-controls", "dropdown-list");
+  renderMenu();
+}
+function onTriggerKey(event) {
+  const trigger = event.target.closest("[data-dropdown]");
+  if (!trigger) return;
+  const field = trigger.dataset.dropdown;
+  const open = state.menu?.field === field;
+  if (event.key === "Escape") { if (open) { event.preventDefault(); event.stopPropagation(); closeMenu(); } return; }
+  if (event.key === "Tab") { if (open) closeMenu({ focus: false }); return; } // focus moves on naturally
+  if (["ArrowDown", "ArrowUp", "Home", "End", "Enter", " "].includes(event.key)) {
+    event.preventDefault();
+    const options = dropdownOptions(field);
+    if (!options.length) return;
+    if (!open) { openMenu(field); if (event.key === "ArrowUp") setActive(options.length - 1); return; }
+    if (event.key === "Enter" || event.key === " ") return chooseOption(field, options[state.menu.active].value);
+    const last = options.length - 1;
+    setActive(event.key === "Home" ? 0 : event.key === "End" ? last : (state.menu.active + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length);
+    return;
+  }
+  if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    // Type-ahead: jump to the first option whose label (or English output name) starts with the typed text.
+    event.preventDefault();
+    if (!open) openMenu(field);
+    const now = Date.now();
+    const text = (now - state.menu.searchAt < 700 ? state.menu.search : "") + event.key.toLocaleLowerCase();
+    state.menu.search = text; state.menu.searchAt = now;
+    const match = dropdownOptions(field).findIndex(option => option.label.toLocaleLowerCase().startsWith(text) || option.note?.toLocaleLowerCase().startsWith(text));
+    if (match >= 0) setActive(match);
+  }
 }
 function accessCard(kind, batch = false) {
   if (batch && kind === "no-access") return `<p>${esc(t("scanAccess", { menu: chrome.i18n.getMessage("contextMenuScan") }))}</p>`;
@@ -476,7 +635,6 @@ function renderBatch() {
         <div class="buttons"><button type="button" class="primary" data-action="scan" ${state.busy ? "disabled" : ""}>${esc(batch?.scanning ? t("scanning") : t("scan"))}</button></div></div>`, action: "" };
   }
   if (batch.view === "results" || state.busy || Object.keys(batch.rows ?? {}).length) return renderBatchResults();
-  const type = ORDINARY_TYPES.includes(state.prefs.type) ? state.prefs.type : "alt";
   const planned = batchPlan();
   const visible = batch.groups.filter(group => !batch.onlyMissing || group.altState === "missing");
   const allVisibleSelected = visible.length > 0 && visible.every(group => batch.selected.has(group.key));
@@ -496,7 +654,7 @@ function renderBatch() {
         <img src="${esc(batch.overrides?.[group.key]?.dataUrl ?? group.src)}" alt="" loading="lazy" data-action="expand" class="expandable"><div><b>${esc(group.occurrences[0].fileName)}</b><small>${group.width} × ${group.height}</small>${positions}</div>
         <span class="badge alt-${group.altState}">${esc(badge)}${group.occurrences.length > 1 ? " · " + esc(t("occurrences", { n: group.occurrences.length })) : ""}</span></label>`;
     }).join("");
-    content += `<p class="sub line">${esc(t("emptyAltNote"))}</p>${fields({ types: ORDINARY_TYPES, value: type })}${planned.reuse.length ? `<p class="sub">${esc(t("reuseNote", { n: planned.reuse.length }))}</p>` : ""}`;
+    content += `<p class="sub line">${esc(t("emptyAltNote"))}</p>${fields()}${planned.reuse.length ? `<p class="sub">${esc(t("reuseNote", { n: planned.reuse.length }))}</p>` : ""}`;
     if (batch.selected.size > MAX_BATCH) content += `<div class="banner error" style="margin:8px 0">${esc(t("tooMany", { max: MAX_BATCH, n: batch.selected.size }))}</div>`;
   }
   let action = "";
@@ -512,7 +670,6 @@ function renderBatch() {
 function renderBatchResults() {
   const current = ts();
   const batch = current.batch;
-  const type = ORDINARY_TYPES.includes(state.prefs.type) ? state.prefs.type : "alt";
   const rows = Object.values(batch.rows ?? {});
   const count = status => rows.filter(row => row.status === status).length;
   const counts = { done: count("done"), failed: count("failed"), blocked: count("blocked"), cancelled: count("cancelled") };
@@ -525,7 +682,7 @@ function renderBatchResults() {
     content += `<div class="row"><h2>${esc(t("done", { n: counts.done }))}</h2><button type="button" class="link" data-action="back">${esc(t("back"))}</button></div>`;
     if (batch.stopped && counts.cancelled) content += `<p class="sub">${esc(t("stopped", { done: counts.done, n: counts.cancelled }))} <button type="button" class="link" data-action="continue-batch">${esc(t("continueRun", { n: counts.cancelled }))}</button></p>`;
     if (counts.failed + counts.blocked > 0 && counts.done > 0) content += `<div class="banner info" style="margin:8px 0">${esc(t("partial", { done: counts.done, failed: counts.failed + counts.blocked }))}</div>`;
-    content += `<p class="sub">${esc(t("csvNote", { lang: state.prefs.language }))}</p>${fields({ types: ORDINARY_TYPES, value: type })}`;
+    content += `<p class="sub">${esc(t("csvNote", { lang: state.prefs.language }))}</p>${fields()}`;
   }
   const shown = batch.groups.filter(group => batch.rows[group.key] && (batch.running || batch.rows[group.key].status !== "pending" || batch.runKeys?.includes(group.key)));
   content += shown.map(group => {
@@ -554,18 +711,36 @@ function renderConnect() {
     <details style="margin-top:12px"><summary class="link">${esc(t("pasteCode"))}</summary><p class="sub">${esc(t("pasteCodeHint"))}</p>
     <input type="text" id="paste-input" placeholder="${esc(t("pastePlaceholder"))}" autocomplete="off" spellcheck="false"><div class="buttons"><button type="button" class="outline" data-action="exchange">${esc(t("exchange"))}</button></div></details></div>`;
 }
+/** The focused control inside #content/#action, by stable identity, so a re-render can give focus back to its rebuilt twin. */
+function focusIdentity(node) {
+  if (!node || node === document.body || !$("content").contains(node) && !$("action").contains(node)) return null;
+  if (node.dataset.dropdown) return { dropdown: node.dataset.dropdown };
+  if (node.dataset.field) return { field: node.dataset.field, value: node.value };
+  if (node.dataset.action) return { action: node.dataset.action, key: node.dataset.key ?? "", twin: [...document.querySelectorAll(`[data-action="${node.dataset.action}"]`)].indexOf(node) };
+  return null;
+}
+function refocus(identity) {
+  if (!identity) return;
+  const selector = identity.dropdown ? `[data-dropdown="${identity.dropdown}"]` : identity.field ? `[data-field="${identity.field}"]` : `[data-action="${identity.action}"]${identity.key ? `[data-key="${CSS.escape(identity.key)}"]` : ""}`;
+  const candidates = [...document.querySelectorAll(selector)];
+  const node = identity.field ? candidates.find(candidate => candidate.value === identity.value) : identity.dropdown ? candidates[0] : candidates[identity.twin] ?? candidates[0];
+  node?.focus({ preventScroll: true });
+}
 function render() {
   if (state.tabId) tabState(); // a "tab cleared" notice can arrive before the state is re-created
+  const focused = focusIdentity(document.activeElement);
   document.body.classList.toggle("disconnected", state.authState === "out");
   renderHeader();
   renderBanner();
   $("hint").textContent = t("privacy");
-  if (state.authState === "unknown") { $("content").innerHTML = `<p class="sub">…</p>`; $("action").innerHTML = ""; return; }
-  if (state.authState === "out") { $("content").innerHTML = renderConnect(); $("action").innerHTML = ""; return; }
+  if (state.authState === "unknown") { closeMenu({ focus: false }); $("content").innerHTML = `<p class="sub">…</p>`; $("action").innerHTML = ""; return; }
+  if (state.authState === "out") { closeMenu({ focus: false }); $("content").innerHTML = renderConnect(); $("action").innerHTML = ""; return; }
   const view = state.mode === "single" ? renderSingle() : renderBatch();
   $("content").innerHTML = view.content;
   $("action").innerHTML = view.action;
-  void refreshEstimate();
+  refocus(focused);
+  syncMenu(); // an open dropdown survives the rebuild: its listbox was never inside #content
+  refreshEstimate();
 }
 
 // ---------- actions ----------
@@ -578,10 +753,16 @@ async function connect() {
     await chrome.tabs.create({ url: authorizeUrl(pendingAuth.state) });
   } finally { state.connecting = false; render(); }
 }
+/** Estimates answer for one account's balance and plan; a different account (sign-in or sign-out) must ask again. */
+function clearEstimates() {
+  state.estimateSeq++; state.estimateRequest = null; state.estimateScheduled = null; clearTimeout(state.estimateTimer); state.estimateTimer = null;
+  for (const current of state.tabs.values()) if (current.batch?.estimate) current.batch.estimate = null;
+}
 async function acceptTokens(data) {
   const session = { account: data.account ?? null, usage: data.usage ?? null, limits: data.limits ?? null, languages: data.languages ?? null, generationAvailable: data.generationAvailable ?? true };
   state.session = { ...session, ...(await fetchSession().catch(() => null)) };
   state.authState = "in"; state.serviceError = null;
+  clearEstimates();
   await chrome.storage.session.remove(["pendingAuth", "pendingCode"]);
   toast(t("connected"));
   render();
@@ -619,11 +800,11 @@ async function handleAction(action, target) {
   const current = ts();
   switch (action) {
     case "toggle-ui": state.ui = state.ui === "zh" ? "en" : "zh"; state.t = translate(state.ui); chrome.storage.local.set({ prefs: { ...state.prefs, ui: state.ui } }); render(); break;
-    case "mode-single": state.mode = "single"; render(); break;
-    case "mode-batch": state.mode = "batch"; if (!current?.batch && !state.busy) await scanPage({ auto: true }); else render(); break;
+    case "mode-single": closeMenu({ focus: false }); state.mode = "single"; render(); break;
+    case "mode-batch": closeMenu({ focus: false }); state.mode = "batch"; if (!current?.batch && !state.busy) await scanPage({ auto: true }); else render(); break;
     case "connect": await connect(); break;
     case "exchange": await exchangePasted(); break;
-    case "logout": try { await revoke(); } catch { /* already invalid */ } state.authState = "out"; state.session = null; render(); break;
+    case "logout": try { await revoke(); } catch { /* already invalid */ } clearEstimates(); state.authState = "out"; state.session = null; render(); break;
     case "plans": await chrome.tabs.create({ url: `${CONFIG.SITE_ORIGIN}/pricing` }); break;
     case "grant-storage": await ensureStoragePermission(); break;
     case "pick":
@@ -661,23 +842,42 @@ async function handleAction(action, target) {
   }
 }
 for (const id of ["content", "action", "banner", "account"]) $(id).addEventListener("click", event => {
+  const trigger = event.target.closest("[data-dropdown]");
+  if (trigger) {
+    // Keyboard activation is handled on keydown; the click the browser synthesizes for Enter/Space is cancelled there and on keyup.
+    event.preventDefault();
+    if (state.menu?.field === trigger.dataset.dropdown) closeMenu(); else openMenu(trigger.dataset.dropdown);
+    return;
+  }
   const target = event.target.closest("[data-action]");
   if (!target) return;
   event.preventDefault();
   void handleAction(target.dataset.action, target);
 });
+$("menu-layer").addEventListener("pointerdown", event => { if (event.target.closest("[role=option]")) event.preventDefault(); }); // choosing must not move focus off the trigger
+$("menu-layer").addEventListener("pointermove", event => {
+  const option = event.target.closest("[role=option]");
+  if (option && state.menu && state.menu.active !== Number(option.dataset.index)) setActive(Number(option.dataset.index));
+});
+$("menu-layer").addEventListener("click", event => {
+  const option = event.target.closest("[role=option]");
+  if (option && state.menu) { event.preventDefault(); chooseOption(state.menu.field, option.dataset.value); }
+});
+document.addEventListener("pointerdown", event => {
+  if (state.menu && !event.target.closest?.("[data-dropdown]") && !event.target.closest?.("#menu-layer")) closeMenu({ focus: false });
+});
+document.addEventListener("keydown", onTriggerKey);
+document.addEventListener("keyup", event => { if (event.key === " " && event.target.closest?.("[data-dropdown]")) event.preventDefault(); }); // Space activates a button on keyup
+// The menu is positioned against its trigger, which moves when the panel scrolls or resizes.
+document.addEventListener("scroll", () => { if (state.menu) renderMenu(); }, true);
+window.addEventListener("resize", () => { if (state.menu) renderMenu(); });
 $("tab-single").addEventListener("click", () => handleAction("mode-single"));
 $("tab-batch").addEventListener("click", () => handleAction("mode-batch"));
 document.addEventListener("change", event => {
   const field = event.target.dataset?.field;
   const current = ts();
   if (!field || !current) return;
-  if (field === "type" || field === "language") {
-    state.prefs[field] = event.target.value;
-    if (field === "type") current.single.key = null;
-    chrome.storage.local.set({ prefs: state.prefs });
-    render();
-  } else if (field === "question") { current.single.question = event.target.value; render(); }
+  if (field === "question") { current.single.question = event.target.value; render(); }
   else if (field === "onlyMissing") { current.batch.onlyMissing = event.target.checked; render(); }
   else if (field === "selected") {
     if (event.target.checked) { if (current.batch.selected.size < MAX_BATCH) current.batch.selected.add(event.target.value); }
@@ -712,6 +912,7 @@ async function processSelection(tabId) {
   await chrome.storage.session.remove(key);
   if (selection.kind === "scan") { state.mode = "batch"; await scanPage({ auto: true }); return; }
   if (selection.kind === "picked" && !selection.result?.ok) return; // Esc, timeout or restart: nothing is selected or sent.
+  closeMenu({ focus: false }); // a new image is shown
   state.mode = "single";
   const current = tabState();
   try {
@@ -774,4 +975,4 @@ chrome.runtime.onMessage.addListener(message => {
 void init();
 
 // Test hook: the harness drives the panel through the same functions the UI uses.
-globalThis.__dti = { state, scanPage, runBatch, generateSingle, retryRow, csvRows, render, processSelection, switchTab, refreshSession, rowText };
+globalThis.__dti = { state, scanPage, runBatch, generateSingle, retryRow, csvRows, render, processSelection, switchTab, refreshSession, refreshEstimate, openMenu, closeMenu, chooseOption, rowText };
