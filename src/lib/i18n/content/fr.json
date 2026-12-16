@@ -141,7 +141,7 @@
       },
       {
         "kind": "p",
-        "text": "L’activation d’un compte Google inclut 50 crédits de bienvenue par compte et une image gratuite par jour. Chaque description d’image complétée utilise 10 crédits. Lorsque vous avez besoin de préparer un ensemble d’images, le générateur d’descriptions d’images IA par lots offre une file d’attente et une exportation CSV avec la version Pro."
+        "text": "L’activation d’un compte Google inclut 50 crédits de bienvenue par compte et une image gratuite par jour. Chaque description d’image complétée utilise 10 crédits. Lorsque vous avez besoin de préparer un ensemble d’images, le générateur d’descriptions d’images IA par lots offre une file d’attente et une exportation CSV pour chaque compte connecté, payées avec les mêmes crédits."
       },
       {
         "kind": "h2",
@@ -193,7 +193,7 @@
       },
       {
         "kind": "p",
-        "text": "Pro inclut le traitement par lots et l'exportation au format CSV. Vous pouvez ajouter jusqu'à 50 images à une file d'attente ; chaque génération effectuée utilise 10 crédits. Examinez les descriptions générées avant de les importer sur votre site web."
+        "text": "Oui. Connectez-vous avec Google et ouvrez le générateur de descriptions d’images par lots : tout compte connecté peut mettre jusqu’à 50 images en file d’attente et exporter en CSV, dès que ses crédits couvrent le lot. Chaque génération effectuée utilise 10 crédits. Examinez les descriptions générées avant de les importer sur votre site web."
       }
     ]
   },
@@ -1433,11 +1433,11 @@
   },
   "/image-description-generator": {
     "title": "Générateur de descriptions d'images par lot (Batch AI)",
-    "description": "Utiliser un générateur de descriptions d'images IA pour décrire jusqu'à 50 images par lot avec la version Pro. Exporter le texte alternatif, les légendes, les descriptions détaillées et le texte pour les réseaux sociaux au format CSV.",
+    "description": "Utiliser un générateur de descriptions d’images IA pour décrire jusqu’à 50 images par lot avec n’importe quel compte connecté. Exporter le texte alternatif, les légendes, les descriptions détaillées et le texte pour les réseaux sociaux au format CSV.",
     "blocks": [
       {
         "kind": "p",
-        "text": "Utilisez le générateur de descriptions d'images IA avec Pro pour décrire jusqu'à 50 images par lot. Choisissez une langue et exportez tous les quatre formats au format CSV. 10 crédits par image complétée."
+        "text": "Connectez-vous avec Google pour décrire jusqu’à 50 images par lot avec n’importe quel compte. Choisissez une langue et exportez tous les quatre formats au format CSV. 10 crédits par image complétée, prélevés sur vos crédits."
       },
       {
         "kind": "h2",
@@ -1445,7 +1445,7 @@
       },
       {
         "kind": "p",
-        "text": "La queue de produits avec « product.jpg » et « landscape.jpg » utilise 20 crédits lorsque les deux sont terminés. Chaque ligne associe un nom de fichier à sa langue et quatre descriptions. La prévisualisation affiche l'horloge dans la première ligne."
+        "text": "Une file d’attente avec « product.jpg » et « landscape.jpg » utilise 20 crédits lorsque les deux sont terminés. Chaque ligne associe un nom de fichier à sa langue et quatre descriptions. La prévisualisation affiche l'horloge dans la première ligne."
       },
       {
         "kind": "p",
@@ -1517,7 +1517,7 @@
       },
       {
         "kind": "p",
-        "text": "L'accès prioritaire et les crédits disponibles sont des vérifications distinctes. Vérifiez que votre abonnement est actif et que le solde couvre la file d'attente. Si une requête échoue et que le traitement s'arrête, examinez le message et les statuts des images restantes avant de reprendre. Les images terminées restent dans la file d'attente pour l'exportation."
+        "text": "Connectez-vous et vérifiez que votre solde de crédits couvre la file d’attente. Aucun abonnement n’est nécessaire pour un lot. Si une requête échoue et que le traitement s’arrête, examinez le message et les statuts des images restantes avant de reprendre. Les images terminées restent dans la file d’attente pour l’exportation."
       },
       {
         "kind": "p",
@@ -1589,7 +1589,7 @@
       },
       {
         "kind": "p",
-        "text": "Oui. La génération par lots et l'exportation au format CSV sont des fonctionnalités réservées aux utilisateurs Pro. Pour une seule image, utilisez l'outil sur la page d'accueil, qui propose trois descriptions invitées sans avoir besoin de s'inscrire."
+        "text": "Non. La génération par lots et l’exportation au format CSV sont disponibles pour chaque compte connecté disposant de suffisamment de crédits, y compris les crédits de bienvenue et quotidiens. Pro est un crédit mensuel pour un travail d’images régulier. Pour une seule image sans compte, utilisez l’outil sur la page d’accueil, qui propose trois descriptions invitées."
       },
       {
         "kind": "summary",
@@ -2441,7 +2441,7 @@
       },
       {
         "kind": "p",
-        "text": "Deux dossiers de fournisseurs peuvent chacun contenir IMG_001.jpg. Avant de téléverser, combinez le code de l'article, la variante et la vue dans le nom de fichier. Enregistrez une liste des noms attendus. Exécutez un petit groupe avec l'outil de lot Pro et exportez les lignes complètes au format CSV."
+        "text": "Deux dossiers de fournisseurs peuvent chacun contenir IMG_001.jpg. Avant de téléverser, combinez le code de l'article, la variante et la vue dans le nom de fichier. Enregistrez une liste des noms attendus. Exécutez un petit groupe avec l’outil de lot et exportez les lignes complètes au format CSV."
       },
       {
         "kind": "blockquote",

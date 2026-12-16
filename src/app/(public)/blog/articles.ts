@@ -510,7 +510,7 @@ export const articles: Article[] = [
     sections: [
       {
         heading: "Prepare filenames for batch image descriptions",
-        body: "Two supplier folders can each contain IMG_001.jpg. Before uploading, combine the item code, variant and view in the filename. Save a list of the expected names. Run a small group through the Pro batch tool and export the completed rows as CSV.",
+        body: "Two supplier folders can each contain IMG_001.jpg. Before uploading, combine the item code, variant and view in the filename. Save a list of the expected names. Run a small group through the batch tool and export the completed rows as CSV.",
         example: "B17-sand-front.jpg\nB17-sand-pocket.jpg\nB17-navy-front.jpg",
       },
       {

@@ -141,7 +141,7 @@
       },
       {
         "kind": "p",
-        "text": "Ein Google-Login beinhaltet 50 Willkommenscredits pro Konto und ein kostenloses Bild pro Tag. Jede erstellte Bildbeschreibung verbraucht 10 Credits. Wenn Sie eine Reihe von Bildern vorbereiten möchten, bietet der Batch-KI-Bildbeschreibunggenerator eine Warteschlange und die CSV-Exportfunktion mit Pro."
+        "text": "Ein Google-Login beinhaltet 50 Willkommenscredits pro Konto und ein kostenloses Bild pro Tag. Jede erstellte Bildbeschreibung verbraucht 10 Credits. Wenn Sie eine Reihe von Bildern vorbereiten möchten, bietet der Batch-KI-Bildbeschreibunggenerator eine Warteschlange und CSV-Export für jedes angemeldete Konto, bezahlt mit denselben Credits."
       },
       {
         "kind": "h2",
@@ -193,7 +193,7 @@
       },
       {
         "kind": "p",
-        "text": "Pro bietet Batch-Verarbeitung und CSV-Export. Sie können bis zu 50 Bilder in eine Warteschlange einfügen; jede erfolgreiche Bildgenerierung verbraucht 10 Credits. Überprüfen Sie die erstellten Beschreibungen, bevor Sie sie in Ihre Website importieren."
+        "text": "Ja. Melden Sie sich mit Google an und öffnen Sie den KI-Bildbeschreibungsgenerator für Stapel: Jedes angemeldete Konto kann bis zu 50 Bilder in eine Warteschlange stellen und als CSV exportieren, sofern seine Credits ausreichen. Jede erfolgreiche Bildgenerierung verbraucht 10 Credits. Überprüfen Sie die erstellten Beschreibungen, bevor Sie sie in Ihre Website importieren."
       }
     ]
   },
@@ -1433,11 +1433,11 @@
   },
   "/image-description-generator": {
     "title": "Batch-AI Bildbeschreibung Generator",
-    "description": "Verwenden Sie den KI-Bildbeschreibungsprogramm, um bis zu 50 Bilder pro Charge mit Pro zu beschreiben. Exportieren Sie Alt-Texte, Bildunterschriften, detaillierte Beschreibungen und Social-Media-Texte in eine CSV-Datei.",
+    "description": "Verwenden Sie den KI-Bildbeschreibungsgenerator, um bis zu 50 Bilder pro Charge mit jedem angemeldeten Konto zu beschreiben. Exportieren Sie Alt-Texte, Bildunterschriften, detaillierte Beschreibungen und Social-Media-Texte in eine CSV-Datei.",
     "blocks": [
       {
         "kind": "p",
-        "text": "Nutzen Sie den KI-Bildbeschreibungstool Pro, um bis zu 50 Bilder pro Durchgang zu beschreiben. Wählen Sie eine Sprache und exportieren Sie alle vier Formate als CSV. 10 Credits pro erstelltem Bild."
+        "text": "Melden Sie sich mit Google an, um mit jedem Konto bis zu 50 Bilder pro Durchgang zu beschreiben. Wählen Sie eine Sprache und exportieren Sie alle vier Formate als CSV. 10 Credits pro fertiggestelltem Bild, abgezogen von Ihrem Guthaben."
       },
       {
         "kind": "h2",
@@ -1445,7 +1445,7 @@
       },
       {
         "kind": "p",
-        "text": "Eine Pro-Queue mit \"product.jpg\" und \"landscape.jpg\" verbraucht 20 Credits, wenn beide Dateien fertig sind. Jede Zeile enthält einen Dateinamen, die zugehörige Sprache und vier Beschreibungen. Der Vorschaubereich zeigt die Uhr in der ersten Zeile."
+        "text": "Eine Warteschlange mit \"product.jpg\" und \"landscape.jpg\" verbraucht 20 Credits, wenn beide Dateien fertig sind. Jede Zeile enthält einen Dateinamen, die zugehörige Sprache und vier Beschreibungen. Der Vorschaubereich zeigt die Uhr in der ersten Zeile."
       },
       {
         "kind": "p",
@@ -1517,7 +1517,7 @@
       },
       {
         "kind": "p",
-        "text": "Vor dem Zugriff und bei verfügbaren Guthabenskontrollen sind separate Überprüfungen erforderlich. Stellen Sie sicher, dass Ihr Abonnement aktiv ist und dass das Guthaben ausreichend für die Warteschlange ist. Wenn eine Anfrage fehlschlägt und die Verarbeitung stoppt, überprüfen Sie die Meldung und den Status der verbleibenden Bilder, bevor Sie fortfahren. Fertiggestellte Bilder bleiben in der Warteschlange für die Auslieferung."
+        "text": "Melden Sie sich an und stellen Sie sicher, dass Ihr Credit-Guthaben für die Warteschlange ausreicht. Für einen Stapel ist kein Abo nötig. Wenn eine Anfrage fehlschlägt und die Verarbeitung stoppt, überprüfen Sie die Meldung und den Status der verbleibenden Bilder, bevor Sie fortfahren. Fertiggestellte Bilder bleiben in der Warteschlange für die Auslieferung."
       },
       {
         "kind": "p",
@@ -1589,7 +1589,7 @@
       },
       {
         "kind": "p",
-        "text": "Ja. Die Erstellung von Batches und die CSV-Exportfunktion sind Premium-Features. Für ein einzelnes Bild nutzen Sie das Werkzeug auf der Startseite – es bietet drei Gästedeskriptionen, ohne dass Sie sich registrieren müssen."
+        "text": "Nein. Stapelverarbeitung und CSV-Export stehen jedem angemeldeten Konto mit ausreichend Credits zur Verfügung, auch mit Willkommens- und Tagescredits. Pro ist ein monatliches Credit-Guthaben für regelmäßige Bildarbeit. Für ein einzelnes Bild ohne Konto nutzen Sie das Werkzeug auf der Startseite – es bietet drei Gästedeskriptionen, ohne dass Sie sich registrieren müssen."
       },
       {
         "kind": "summary",
@@ -2441,7 +2441,7 @@
       },
       {
         "kind": "p",
-        "text": "Zwei Angebotsordner können jeweils die Datei IMG_001.jpg enthalten. Bevor Sie hochladen, kombinieren Sie den Artikelcode, die Variante und die Ansicht im Dateinamen. Erstellen Sie eine Liste der erwarteten Dateinamen. Führen Sie eine kleine Testgruppe mit dem Pro-Batch-Tool durch und exportieren Sie die vollständigen Zeilen als CSV."
+        "text": "Zwei Angebotsordner können jeweils die Datei IMG_001.jpg enthalten. Bevor Sie hochladen, kombinieren Sie den Artikelcode, die Variante und die Ansicht im Dateinamen. Erstellen Sie eine Liste der erwarteten Dateinamen. Führen Sie eine kleine Testgruppe mit dem Batch-Tool durch und exportieren Sie die vollständigen Zeilen als CSV."
       },
       {
         "kind": "blockquote",

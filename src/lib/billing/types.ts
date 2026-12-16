@@ -34,7 +34,7 @@ export const PLAN_OFFERS: Record<ActiveOfferId, PlanOffer> = {
     billingPeriod: "monthly",
     credits: PRO_MONTH_CREDITS,
     creditsLabel: `${PRO_MONTH_CREDITS.toLocaleString("en-US")} credits / month`,
-    description: "Monthly subscription with batch processing & CSV export.",
+    description: "Monthly subscription with a monthly credit allowance for regular image work.",
   },
   "pro-year": {
     id: "pro-year",

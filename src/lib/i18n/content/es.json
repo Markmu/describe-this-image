@@ -141,7 +141,7 @@
       },
       {
         "kind": "p",
-        "text": "El inicio de sesión en una cuenta de Google incluye 50 créditos de bienvenida por cuenta y una imagen gratuita por día. Cada descripción de imagen completada utiliza 10 créditos. Cuando necesites preparar un conjunto de imágenes, el generador de descripciones de imágenes de IA por lotes ofrece una cola y exportación CSV con Pro."
+        "text": "El inicio de sesión en una cuenta de Google incluye 50 créditos de bienvenida por cuenta y una imagen gratuita por día. Cada descripción de imagen completada utiliza 10 créditos. Cuando necesites preparar un conjunto de imágenes, el generador de descripciones de imágenes de IA por lotes ofrece una cola y exportación CSV para cualquier cuenta con sesión iniciada, pagadas con los mismos créditos."
       },
       {
         "kind": "h2",
@@ -193,7 +193,7 @@
       },
       {
         "kind": "p",
-        "text": "Pro incluye procesamiento por lotes y exportación a CSV. Agrupa hasta 50 imágenes; cada generación completada utiliza 10 créditos. Revise las descripciones generadas antes de importarlas a su sitio web."
+        "text": "Sí. Inicia sesión con Google y abre el generador de descripciones de imágenes por lotes: cualquier cuenta con sesión iniciada puede poner en cola hasta 50 imágenes y exportar a CSV, siempre que sus créditos cubran el lote. Cada generación completada utiliza 10 créditos. Revise las descripciones generadas antes de importarlas a su sitio web."
       }
     ]
   },
@@ -1433,11 +1433,11 @@
   },
   "/image-description-generator": {
     "title": "Generador automático de descripciones de imágenes de Batch AI",
-    "description": "Utilice el generador de descripciones de imágenes de IA para describir hasta 50 imágenes por lote con la función Pro. Exporte el texto alternativo, leyendas, descripciones detalladas y texto para redes sociales en formato CSV.",
+    "description": "Utilice el generador de descripciones de imágenes de IA para describir hasta 50 imágenes por lote con cualquier cuenta con sesión iniciada. Exporte el texto alternativo, leyendas, descripciones detalladas y texto para redes sociales en formato CSV.",
     "blocks": [
       {
         "kind": "p",
-        "text": "Utiliza el generador de descripciones de imágenes con Pro para describir hasta 50 imágenes por lote. Selecciona un idioma y exporta los cuatro formatos a CSV. 10 créditos por imagen completada."
+        "text": "Inicia sesión con Google para describir hasta 50 imágenes por lote con cualquier cuenta. Selecciona un idioma y exporta los cuatro formatos a CSV. 10 créditos por imagen completada, descontados de tus créditos."
       },
       {
         "kind": "h2",
@@ -1445,7 +1445,7 @@
       },
       {
         "kind": "p",
-        "text": "Una cola de prioridad con “product.jpg” y “landscape.jpg” utiliza 20 créditos cuando ambos se completan. Cada fila asocia un nombre de archivo con su idioma y cuatro descripciones. La vista previa muestra el reloj en la primera fila."
+        "text": "Una cola con “product.jpg” y “landscape.jpg” utiliza 20 créditos cuando ambos se completan. Cada fila asocia un nombre de archivo con su idioma y cuatro descripciones. La vista previa muestra el reloj en la primera fila."
       },
       {
         "kind": "p",
@@ -1517,7 +1517,7 @@
       },
       {
         "kind": "p",
-        "text": "El acceso y los créditos disponibles son dos comprobaciones separadas. Verifique que su suscripción esté activa y que el saldo cubra la cola. Si una solicitud falla y el procesamiento se detiene, revise el mensaje y los estados de las imágenes restantes antes de continuar. Las imágenes completadas permanecen en la cola para su exportación."
+        "text": "Inicia sesión y comprueba que tu saldo de créditos cubra la cola. No necesitas ninguna suscripción para procesar un lote. Si una solicitud falla y el procesamiento se detiene, revise el mensaje y los estados de las imágenes restantes antes de continuar. Las imágenes completadas permanecen en la cola para su exportación."
       },
       {
         "kind": "p",
@@ -1589,7 +1589,7 @@
       },
       {
         "kind": "p",
-        "text": "Sí. La generación por lotes y la exportación a CSV son funciones exclusivas de Pro. Para una sola imagen, utilice la herramienta de la página de inicio, que ofrece tres descripciones de invitado sin necesidad de registrarse."
+        "text": "No. La generación por lotes y la exportación a CSV están disponibles para cualquier cuenta con sesión iniciada que tenga créditos suficientes, incluidos los créditos de bienvenida y diarios. Pro es un crédito mensual para trabajar con imágenes de forma habitual. Para una sola imagen sin cuenta, utilice la herramienta de la página de inicio, que ofrece tres descripciones de invitado."
       },
       {
         "kind": "summary",
@@ -2441,7 +2441,7 @@
       },
       {
         "kind": "p",
-        "text": "Dos carpetas de proveedores pueden contener cada una IMG_001.jpg. Antes de subir los archivos, combine el código del producto, la variante y la vista en el nombre del archivo. Guarde una lista de los nombres esperados. Realice una prueba con un pequeño grupo utilizando la herramienta de lote de Pro y exporte las filas completas como CSV."
+        "text": "Dos carpetas de proveedores pueden contener cada una IMG_001.jpg. Antes de subir los archivos, combine el código del producto, la variante y la vista en el nombre del archivo. Guarde una lista de los nombres esperados. Realice una prueba con un pequeño grupo utilizando la herramienta de lote y exporte las filas completas como CSV."
       },
       {
         "kind": "blockquote",

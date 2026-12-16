@@ -76,7 +76,8 @@ export function LocalPlans({ lang, ui }: { lang: Translation; ui: Labels }) {
                 <li>
                   {ui.detailed} · {ui.short} · {ui.alt} · {ui.social}
                 </li>
-                {pro && <li>{t.batch} · CSV</li>}
+                {/* Batches and CSV export come with every account; Pro differs by its monthly credits. */}
+                <li>{t.batch} · CSV</li>
                 {id === "free" && <li>{ui.offer}</li>}
               </ul>
             </article>

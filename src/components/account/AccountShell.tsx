@@ -35,9 +35,9 @@ export function AccessDetails({ billing, compact = false }: { billing: BillingSu
         <div><dt>{subscription.hasAccess ? "Paid access until" : subscription.statusLabel === "Expired" ? "Paid period ended" : "Recorded paid-through date"}</dt><dd><time dateTime={subscription.paidThrough}>{accountDate(subscription.paidThrough)}</time></dd></div>
       </dl>
       <p className="account-help">{subscription.hasAccess
-        ? subscription.status === "active" ? "Batch processing and CSV export are included during your paid period." : "Renewal is canceled. Batch processing and CSV export remain available until your paid period ends."
+        ? subscription.status === "active" ? "Your monthly Pro credits are included during your paid period." : "Renewal is canceled. Your Pro credits remain available until your paid period ends."
         : subscription.statusLabel === "Expired" ? "Your paid period has ended. Purchased credits keep their own expiry terms." : "Payment status needs confirmation. Open the billing portal to review your subscription."}</p>
-    </> : <p className="account-help">{compact ? "Single-image descriptions. A Starter Pack adds credits; Pro adds batch processing and CSV export." : "Starter Pack purchases are credit packs, with no recurring subscription."}</p>}
+    </> : <p className="account-help">{compact ? "Batch descriptions and CSV export come with every signed-in account. A Starter Pack adds credits; Pro adds monthly credits." : "Starter Pack purchases are credit packs, with no recurring subscription."}</p>}
     {compact && <Link href="/account/billing" className="account-text-link">Manage billing<ArrowUpRight size={15} aria-hidden="true" /></Link>}
   </>;
 }

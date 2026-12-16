@@ -69,7 +69,7 @@ export function AuthorizeExtension({ client, state, userName }: { client: string
     <h1 className="text-3xl font-semibold">Connect the Chrome extension</h1>
     <p className="text-zinc-600">The Describe This Image extension asks for access to {userName}. With your permission it can:</p>
     <ul className="list-disc space-y-1 pl-6 text-zinc-700">
-      <li>Generate image descriptions with your credits (10 credits per image, batch processing with an active Pro plan).</li>
+      <li>Generate image descriptions with your credits (10 credits per image, single images or batches of up to 50).</li>
       <li>Read your credit balance and Pro status.</li>
     </ul>
     <p className="text-sm text-zinc-500">It cannot read your browsing history or cookies, change your account or make purchases. When you start generation, the extension uploads your selected images to our private Cloudflare R2 storage for processing. See our <Link href="/privacy" className="underline">privacy policy</Link>.</p>

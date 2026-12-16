@@ -48,7 +48,7 @@ async function PlansContent() {
     </section>
     <AccountHistory key={JSON.stringify(history)} kind="credits" initial={history} />
     </div>
-    {canPurchase && <section id="more-credits" className="account-purchase" aria-labelledby="more-title"><div><h2 id="more-title">Need more credits?</h2><p>Starter Pack · {STARTER_PRICE} once for {accountNumber(STARTER_CREDITS)} credits.<br />{STARTER_IMAGES} image descriptions, with no expiry.</p><p className="account-help">For batch processing and CSV export, choose Pro.</p></div>
+    {canPurchase && <section id="more-credits" className="account-purchase" aria-labelledby="more-title"><div><h2 id="more-title">Need more credits?</h2><p>Starter Pack · {STARTER_PRICE} once for {accountNumber(STARTER_CREDITS)} credits.<br />{STARTER_IMAGES} image descriptions, with no expiry.</p><p className="account-help">Batch processing and CSV export work with any credits, including this pack.</p></div>
       <div className="account-purchase-actions"><PricingCheckoutButton offerId="starter" label="Buy Starter Pack" returnTo="/account/plans" className="account-button account-button-primary" /><Link className="account-text-link" href="/pricing">Explore Pro plans<ArrowUpRight size={15} aria-hidden="true" /></Link></div>
     </section>}
   </div>;

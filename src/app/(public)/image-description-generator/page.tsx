@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { ArrowUpRight, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import { DescriptionExample } from "@/components/DescriptionExample";
 import { JsonLd } from "@/components/JsonLd";
 import { PageIntro } from "@/components/PageIntro";
 import { SAMPLE_IMAGES } from "@/data/samples";
 import { descriptionCsv } from "@/lib/image-input";
-import { CREDITS_PER_IMAGE, PRO_MONTH_PRICE_CENTS, PRO_YEAR_PRICE_CENTS } from "@/lib/plans";
+import { CREDITS_PER_IMAGE, PRO_MONTH_PRICE_CENTS, PRO_YEAR_PRICE_CENTS, STARTER_PRICE_CENTS } from "@/lib/plans";
 import { publicPageMetadata, publicPages, publicPageUrl } from "@/lib/public-pages";
 import { BatchWorkspace } from "./BatchWorkspace";
 
@@ -22,7 +22,7 @@ export const metadata = publicPageMetadata(path);
 
 const questions = [
   ["How many images can I upload?", "You can queue up to 50 images. Each file can be up to 10 MB and 40 megapixels. The supported formats are JPG, PNG, WebP and GIF. The tool describes the first frame of a GIF."],
-  ["Do I need a Pro plan?", "Yes. Batch generation and CSV export are Pro features. For one image, use the homepage tool. It offers three guest descriptions without signing in."],
+  ["Do I need a Pro plan?", `No. Batch generation and CSV export are available to every signed-in account with enough credits, including welcome and daily credits. Pro is a monthly credit allowance for regular image work. For one image without an account, use the homepage tool, which offers three guest descriptions.`],
   ["How are credits charged?", `Each image that completes uses ${CREDITS_PER_IMAGE} credits and returns four formats. Adding or removing a file in the queue uses zero credits. If the safety check blocks an image, it uses zero credits and the queue moves on.`],
   ["What goes into the CSV?", "The export contains one row for each completed image. Its columns are File name, Language, Alt text, Caption, Detailed description and Social caption. Pending, failed and blocked items are excluded."],
   ["Can a batch include multiple output languages?", "Choose one output language for the images you submit in a run. For a separate language version of the same files, start another run and save the exports under different names."],
@@ -32,10 +32,7 @@ export default function BatchGeneratorPage() {
   return (
     <main id="main-content" className="reading-page batch-page">
       <PageIntro title="Batch AI image description generator" compact>
-        <p>Use the AI image description generator with Pro to describe up to 50 images per batch. Choose a language and export all four formats to CSV. {CREDITS_PER_IMAGE} credits per completed image.</p>
-        <Link href="/pricing" className="design-text-link">
-          Explore Pro plans <ArrowUpRight size={18} aria-hidden="true" />
-        </Link>
+        <p>Sign in with Google to describe up to 50 images per batch with any account. Choose a language and export all four formats to CSV. {CREDITS_PER_IMAGE} credits per completed image, paid from your credits.</p>
       </PageIntro>
 
       <BatchWorkspace />
@@ -43,7 +40,7 @@ export default function BatchGeneratorPage() {
       <div className="description-content">
         <section aria-labelledby="batch-example-title">
           <h2 id="batch-example-title">From the queue to a CSV</h2>
-          <p>A Pro queue with <code>product.jpg</code> and <code>landscape.jpg</code> uses {queue.length * CREDITS_PER_IMAGE} credits when both finish. Each row pairs one filename with its language and four descriptions. The preview shows the watch in the first row.</p>
+          <p>A queue with <code>product.jpg</code> and <code>landscape.jpg</code> uses {queue.length * CREDITS_PER_IMAGE} credits when both finish. Each row pairs one filename with its language and four descriptions. The preview shows the watch in the first row.</p>
           <p>Need one field for a single photo? Try the <Link href="/alt-text-generator">alt text generator</Link> or the <Link href="/image-caption-generator">caption generator</Link>.</p>
           <a
             href={`data:text/csv;charset=utf-8,${encodeURIComponent(sampleCsv)}`}
@@ -71,7 +68,7 @@ export default function BatchGeneratorPage() {
             <div>
               <p>Select the language used on the destination page or in the catalog. Keep the original filenames stable if you are preparing versions for several markets. The Language column helps distinguish the exported descriptions when the two files have matching names.</p>
               <p>Multiply the number of images you plan to complete by {CREDITS_PER_IMAGE}. A run with 12 completed images uses {12 * CREDITS_PER_IMAGE} credits. A full run of 50 completed images uses {50 * CREDITS_PER_IMAGE}. That charge covers all four outputs for each image.</p>
-              <p>Pro access and available credits are separate checks. Confirm that your subscription is active and that the balance covers the queue. If a request fails and processing stops, review the message and the statuses of the remaining images before resuming. Completed images stay in the queue for export.</p>
+              <p>Sign in and confirm that your credit balance covers the queue. No subscription is needed for a batch. If a request fails and processing stops, review the message and the statuses of the remaining images before resuming. Completed images stay in the queue for export.</p>
               <p>If a status reads <strong>blocked</strong>, remove the image or leave it out of the batch. If a status reads <strong>error</strong>, read the message and address the cause before selecting <strong>Generate descriptions</strong> again. The tool retries errored images and processes pending ones. Keep the remaining credit balance in mind when you add replacement images or start the next set.</p>
             </div>
           </div>
@@ -123,8 +120,11 @@ export default function BatchGeneratorPage() {
         applicationCategory: "BusinessApplication",
         operatingSystem: "Any",
         browserRequirements: "Requires a browser with JavaScript enabled",
-        isAccessibleForFree: false,
+        // Batches are paid from credits, so the tool is free to start with a signed-in account.
+        isAccessibleForFree: true,
         offers: [
+          { "@type": "Offer", name: "Free account", price: "0", priceCurrency: "USD", url: publicPageUrl("/pricing") },
+          { "@type": "Offer", name: "Starter Pack", price: STARTER_PRICE_CENTS / 100, priceCurrency: "USD", url: publicPageUrl("/pricing") },
           { "@type": "Offer", name: "Pro Monthly", price: PRO_MONTH_PRICE_CENTS / 100, priceCurrency: "USD", url: publicPageUrl("/pricing") },
           { "@type": "Offer", name: "Pro Annual", price: PRO_YEAR_PRICE_CENTS / 100, priceCurrency: "USD", url: publicPageUrl("/pricing") },
         ],

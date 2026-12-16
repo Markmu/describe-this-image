@@ -141,7 +141,7 @@
       },
       {
         "kind": "p",
-        "text": "L'accesso a un account Google include 50 crediti di benvenuto per account e un'immagine gratuita al giorno. Ogni descrizione di immagine completata consuma 10 crediti. Quando si desidera creare un set di immagini, il generatore automatico di descrizioni di immagini in batch offre una coda e l'esportazione CSV con la versione Pro."
+        "text": "L'accesso a un account Google include 50 crediti di benvenuto per account e un'immagine gratuita al giorno. Ogni descrizione di immagine completata consuma 10 crediti. Quando si desidera creare un set di immagini, il generatore automatico di descrizioni di immagini in batch offre una coda e l’esportazione CSV per ogni account connesso, pagate con gli stessi crediti."
       },
       {
         "kind": "h2",
@@ -193,7 +193,7 @@
       },
       {
         "kind": "p",
-        "text": "Pro include l'elaborazione in batch e l'esportazione in formato CSV. È possibile creare una coda fino a 50 immagini; ogni generazione completata consuma 10 crediti. Esamina le descrizioni generate prima di importarli sul tuo sito web."
+        "text": "Sì. Accedi con Google e apri il generatore di descrizioni di immagini in batch: qualsiasi account connesso può mettere in coda fino a 50 immagini ed esportare in CSV, purché i suoi crediti coprano il lotto. Ogni generazione completata consuma 10 crediti. Esamina le descrizioni generate prima di importarle sul tuo sito web."
       }
     ]
   },
@@ -1433,11 +1433,11 @@
   },
   "/image-description-generator": {
     "title": "Generatore automatico di descrizioni di immagini di Batch AI",
-    "description": "Utilizzare il generatore di descrizioni di immagini basato sull'IA per descrivere fino a 50 immagini per lotto con la versione Pro. Esportare il testo alternativo, i didascalie, le descrizioni dettagliate e i testi per i social media in formato CSV.",
+    "description": "Utilizzare il generatore di descrizioni di immagini basato sull’IA per descrivere fino a 50 immagini per lotto con qualsiasi account connesso. Esportare il testo alternativo, le didascalie, le descrizioni dettagliate e i testi per i social media in formato CSV.",
     "blocks": [
       {
         "kind": "p",
-        "text": "Utilizza il generatore di descrizioni per immagini basato sull'IA con Pro per descrivere fino a 50 immagini per lotto. Seleziona una lingua ed esporta tutti e quattro i formati in formato CSV. 10 crediti per ogni immagine completata."
+        "text": "Accedi con Google per descrivere fino a 50 immagini per lotto con qualsiasi account. Seleziona una lingua ed esporta tutti e quattro i formati in formato CSV. 10 crediti per ogni immagine completata, detratti dai tuoi crediti."
       },
       {
         "kind": "h2",
@@ -1445,7 +1445,7 @@
       },
       {
         "kind": "p",
-        "text": "Una coda di priorità con \"product.jpg\" e \"landscape.jpg\" consuma 20 crediti quando entrambi i file vengono completati. Ogni riga associa un nome di file alla sua lingua e quattro descrizioni. La anteprima mostra l'orologio nella prima riga."
+        "text": "Una coda con \"product.jpg\" e \"landscape.jpg\" consuma 20 crediti quando entrambi i file vengono completati. Ogni riga associa un nome di file alla sua lingua e quattro descrizioni. La anteprima mostra l'orologio nella prima riga."
       },
       {
         "kind": "p",
@@ -1517,7 +1517,7 @@
       },
       {
         "kind": "p",
-        "text": "L'accesso prioritario e i crediti disponibili sono controlli separati. Verificare che la vostra sottoscrizione sia attiva e che il saldo copra la coda. Se una richiesta fallisce e l'elaborazione si interrompe, controllare il messaggio e lo stato delle immagini rimanenti prima di riprendere. Le immagini completate rimangono nella coda per l'esportazione."
+        "text": "Accedi e verifica che il saldo dei crediti copra la coda. Per un lotto non serve alcun abbonamento. Se una richiesta fallisce e l’elaborazione si interrompe, controlla il messaggio e lo stato delle immagini rimanenti prima di riprendere. Le immagini completate rimangono nella coda per l’esportazione."
       },
       {
         "kind": "p",
@@ -1589,7 +1589,7 @@
       },
       {
         "kind": "p",
-        "text": "Sì. La generazione di lotti e l'esportazione in formato CSV sono funzionalità riservate agli utenti Pro. Per un'unica immagine, utilizzare lo strumento sulla homepage, che offre tre descrizioni predefinite senza bisogno di registrazione."
+        "text": "No. La generazione di lotti e l’esportazione in formato CSV sono disponibili per ogni account connesso con crediti sufficienti, inclusi i crediti di benvenuto e quelli giornalieri. Pro è una quota mensile di crediti per chi lavora con le immagini regolarmente. Per un’unica immagine senza account, usa lo strumento sulla homepage, che offre tre descrizioni per gli ospiti senza bisogno di registrazione."
       },
       {
         "kind": "summary",
@@ -2441,7 +2441,7 @@
       },
       {
         "kind": "p",
-        "text": "Due cartelle fornitore possono contenere ciascuna IMG_001.jpg. Prima di caricare, combinare il codice articolo, la variante e la visualizzazione nel nome del file. Salvare un elenco dei nomi previsti. Eseguire un piccolo gruppo utilizzando lo strumento batch di Pro ed esportare le righe completate in formato CSV."
+        "text": "Due cartelle fornitore possono contenere ciascuna IMG_001.jpg. Prima di caricare, combinare il codice articolo, la variante e la visualizzazione nel nome del file. Salvare un elenco dei nomi previsti. Eseguire un piccolo gruppo utilizzando lo strumento batch ed esportare le righe completate in formato CSV."
       },
       {
         "kind": "blockquote",
