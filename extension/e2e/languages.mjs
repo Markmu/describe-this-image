@@ -434,7 +434,7 @@ try {
     await panel.setViewportSize({ width: 1280, height: 900 });
   });
 
-  await scenario("L5", "Error states are worded in the active language and re-worded when it changes: permission, upload, Pro, balance, network, blocked, a failed generation; an unknown server message passes through", async () => {
+  await scenario("L5", "Error states are worded in the active language and re-worded when it changes: permission, upload, balance, network, blocked, a failed generation; no Pro gate or plans prompt in any language; an unknown server message passes through", async () => {
     await chooseUi("zh");
     await panel.click("#tab-batch");
     await bodyHas(/页面图片 · 4/);
@@ -449,12 +449,12 @@ try {
       if (code === "ru") await snap("errors-ru-permissions");
     }
     await setState({ storageDenied: false, permissionDenied: false });
-    // Rows and errors stored as kind/code: a failed row (network), a blocked row, a Pro-gated batch, an insufficient balance.
+    // Rows and errors stored as kind/code: a failed row (network), a blocked row, an insufficient balance (the only batch gate since 1.0.7).
     await panel.evaluate(() => {
       const batch = __dti.state.tabs.get(__dti.state.tabId).batch;
       const [a, b, c] = batch.groups.map(group => group.key);
       batch.view = "results"; batch.rows = { [a]: { status: "failed", error: { kind: "ambiguous", code: "NETWORK", message: "Network request failed." } }, [b]: { status: "blocked", error: { kind: "blocked", code: "CONTENT_BLOCKED", message: "Choose another image." } }, [c]: { status: "cancelled" } };
-      batch.error = { kind: "pro", code: "PRO_REQUIRED", message: "Batch generation requires an active Pro plan." };
+      batch.error = { kind: "balance", code: "QUOTA_EXCEEDED", message: "You have insufficient credits for this request." };
       __dti.render();
     });
     for (const code of CODES) {
@@ -462,7 +462,10 @@ try {
       const m = MESSAGES[code];
       const body = await text();
       assert(body.includes(`${m.failed} · ${m.networkError}`) && body.includes(`${m.blocked} · ${m.blockedRow}`) && body.includes(m.cancelled), `${code}: rows "${body.slice(0, 200)}"`);
-      assert((await panel.textContent("#banner")).includes(m.needPro) && (await panel.textContent('#banner [data-action="plans"]')) === m.viewPlans, `${code}: Pro banner "${await panel.textContent("#banner")}"`);
+      const banner = await panel.textContent("#banner");
+      assert(banner.includes(m.insufficient) && !/\bPro\b/.test(banner), `${code}: balance banner "${banner}"`);
+      assert(!Object.hasOwn(m, "needPro") && !Object.hasOwn(m, "viewPlans"), `${code}: no Pro-gate strings in the table`);
+      assert((await panel.$$('#banner [data-action="plans"]')).length === 0, `${code}: no plans or upgrade prompt`);
       assert((await panel.$$eval(".result [data-action='retry-row']", nodes => nodes.map(n => n.textContent))).every(t => t === m.retrySame), `${code}: retry label`);
       if (["de", "ja"].includes(code)) await snap(`errors-${code}-rows`);
     }

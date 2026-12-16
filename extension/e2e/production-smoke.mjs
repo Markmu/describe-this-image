@@ -6,7 +6,7 @@
 //                                                      to allow the two Chrome prompts, sign in with Google
 //                                                      and click Authorize in the visible window, then runs
 //                                                      the authenticated checks (one minimal generation,
-//                                                      Pro gating or one batch with CSV, idempotent replay,
+//                                                      one batch with CSV export, idempotent replay,
 //                                                      logout revocation). Needs the local gallery on :8787.
 import { execFileSync } from "node:child_process";
 import { mkdir, rm, writeFile } from "node:fs/promises";
@@ -158,21 +158,15 @@ try {
       await shot("P5-single-generated");
       record("P5b", `Generated one image on production: balance ${before} → ${after}; result "${text.slice(0, 60)}…"`, true);
     });
-    await scenario("P6", "Batch: Pro gating (non-Pro) or one batch with CSV export (Pro), reusing the single result so at most one new generation", async () => {
+    await scenario("P6", "Batch: one batch with CSV export on any signed-in account (1.0.7: no Pro gate), reusing the single result so at most one new generation", async () => {
       await panel.bringToFront();
       await panel.click("#tab-batch");
       await panel.waitForFunction(() => /页面图片 · 4/.test(document.body.innerText), null, { timeout: 20000 });
       const pro = await panel.evaluate(() => __dti.state.session.usage.isPro);
-      if (!pro) {
-        await panel.waitForSelector('button.primary[disabled]', { timeout: 20000 });
-        assert(/批量生成需要 Pro 订阅/.test(await panel.textContent("button.primary")), await panel.textContent("button.primary"));
-        await shot("P6-pro-required");
-        record("P6b", "Non-Pro account: batch gated by the server estimate", true);
-        return;
-      }
       const before = await panel.evaluate(() => __dti.state.session.usage.remaining);
       const uploadsBefore = uploads.length;
-      assert(/批量生成 1 张\s*·\s*10 积分/.test(await panel.textContent('[data-action="run-batch"]')), await panel.textContent('[data-action="run-batch"]'));
+      await panel.waitForSelector('[data-action="run-batch"]', { timeout: 20000 });
+      assert(/批量生成 1 张\s*10 积分/.test(await panel.textContent('[data-action="run-batch"]')), await panel.textContent('[data-action="run-batch"]'));
       await Promise.race([panel.click('[data-action="run-batch"]'), sleep(8000)]);
       await panel.waitForFunction(() => /完成 2 张/.test(document.body.innerText), null, { timeout: 240000 });
       assert(uploads.length === uploadsBefore + 1, `one new upload for the reused batch: ${JSON.stringify(uploads.slice(uploadsBefore))}`);
@@ -184,7 +178,7 @@ try {
       const lines = (await (await import("node:fs/promises")).readFile(file, "utf8")).slice(1).split("\r\n");
       assert(lines.length === 3 && lines[1].startsWith('"landscape.jpg","[missing]","English","') && lines[2].startsWith('"portrait.jpg","[missing]","English","'), lines.join("\n").slice(0, 200));
       await shot("P6-batch-done");
-      record("P6b", `Pro batch of 2 with one reused result: balance ${before} → ${after}; CSV keeps both rows`, true);
+      record("P6b", `Account is ${pro ? "Pro" : "not Pro"}: batch of 2 with one reused result, balance ${before} → ${after}; CSV keeps both rows`, true);
     });
     await scenario("P7", "Idempotent replay on production: the same key returns the stored result, no second charge", async () => {
       const key = await panel.evaluate(() => __dti.state.tabs.get(__dti.state.tabId).single.key);

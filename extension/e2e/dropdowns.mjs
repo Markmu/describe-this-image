@@ -407,25 +407,29 @@ try {
     await shot("D8-after-rescan");
   });
 
-  await scenario("D9", "Estimate-driven disabled state (non-Pro): the account change asks again, the button is disabled, the dropdowns still work", async () => {
+  await scenario("D9", "Signed-in non-Pro account (1.0.7): the account change asks again, the batch button is enabled with the estimate, no Pro gate, the dropdowns still work", async () => {
     const start = estimates.length;
     await panel.click('[data-action="logout"]');
     await panel.waitForSelector('[data-action="connect"]');
     await setSession(users.basic);
     await connect();
     await chipHas(/\d+ 积分/);
+    assert(!/Pro ·/.test(await panel.textContent("#account")), "a non-Pro account");
     await panel.click("#tab-batch");
     await bodyHas(/页面图片 · 4/);
     await waitAnswers(1, start);
-    await panel.waitForSelector("button.primary[disabled]", { timeout: 15000 });
-    assert(/批量生成需要 Pro 订阅/.test(await panel.textContent("button.primary")), await panel.textContent("button.primary"));
-    assert((await batchState()).estimate?.canBatch === false, "fresh answer for the new account");
+    await panel.waitForSelector('[data-action="run-batch"]', { timeout: 15000 });
+    assert(/批量生成 2 张\s*20 积分/.test(await panel.textContent('[data-action="run-batch"]')), await panel.textContent('[data-action="run-batch"]'));
+    assert((await panel.$$("button.primary[disabled]")).length === 0, "the batch button is enabled: no Pro gate");
+    assert(!/需要 Pro|Pro 订阅/.test(await text()), `no Pro wording: ${await text()}`);
+    const state = await batchState();
+    assert(state.estimate?.canBatch === true && state.estimate?.sufficient === true && state.estimate?.isPro === false, `fresh answer for the new account ${JSON.stringify(state.estimate)}`);
     await settle(1500);
     assert(estimates.length - start === 1, `one request after the account change: ${estimates.length - start}`);
     await choose("type", "detailed");
-    assert(await triggerValue("type") === "detailed" && await triggerText("type") === "详细描述", "type still selectable while gated");
+    assert(await triggerValue("type") === "detailed" && await triggerText("type") === "详细描述", "type still selectable");
     await open("type");
-    await snap("D9-non-pro-type-menu");
+    await snap("D9-non-pro-enabled-type-menu");
     await panel.keyboard.press("Escape");
     await choose("type", "alt");
   });

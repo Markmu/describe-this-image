@@ -9,6 +9,12 @@ exact storage host `https://a62e889995897548ce54349d872bcc96.r2.cloudflarestorag
 *optional* host permissions requested on demand (site: when connecting an account; storage: on the
 first Generate click), so no host permission is granted at install time.
 
+**Batch access (1.0.7).** Page-images mode (batches of up to 50) and CSV export are open to every signed-in account
+with enough credits: welcome, daily, Starter or Pro. The panel no longer intercepts `estimate.canBatch`, shows no
+Pro requirement and no plans prompt; the only thing that disables Generate is an insufficient balance
+(`QUOTA_EXCEEDED`, nothing charged). The website's `PRO_REQUIRED` gate is retired: `usage.canBatch` is true for
+any signed-in account, and a signed-out visitor is asked to sign in (`LOGIN_REQUIRED`), never to subscribe.
+
 | Path | Role |
 | --- | --- |
 | `background.js` | Service worker: context menus (titles follow the chosen interface language), per-tab selection mailbox, tab isolation, authorization code hand-over (`externally_connectable`). |
@@ -19,7 +25,7 @@ first Generate click), so no host permission is granted at install time.
 | `lib/api.js` | Bearer-token API client with single-flight refresh and failure classification. |
 | `scripts/build-local.mjs` | Writes a localhost build to `.local/` for development and the harness. |
 | `scripts/pack.mjs` | Packages the loadable folder: copies it to `--out` and writes a ZIP with `--zip` (dev files and secrets are refused). `--store` builds the Chrome Web Store upload, the same package without the manifest `key`; see *Packaging* below. |
-| `e2e/` | Playwright harness: `node extension/e2e/run.mjs` (offline provider stubs), `REAL_PROVIDERS=1` (real providers through a local CORS relay) or `DIRECT_UPLOAD=1` (direct upload to the real bucket under the storage host permission, no relay). `prompt-test.mjs` drives the real permission prompt, which must be accepted manually. `production-smoke.mjs` checks the live site: unattended (no login, no credits) or `--assisted`, which waits for a person to complete Google sign-in and then runs one minimal generation, Pro gating or one batch with CSV, idempotent replay and logout revocation. `dropdowns.mjs` (no generation) covers the output-type/output-language dropdowns and the estimate request count, with artificial latency on the estimate endpoint. `languages.mjs` covers the interface languages: first-use detection in one fresh profile per browser language, touch, the selector (keyboard, mouse, geometry), all 11 languages switched through on the connect screen, single-image and page-images views at 380 px and 320 px, persistence and legacy preferences, state kept across a switch, error states, generation states and toasts, stability during async re-renders, and that a later output change never bounces the language. |
+| `e2e/` | Playwright harness: `node extension/e2e/run.mjs` (offline provider stubs), `REAL_PROVIDERS=1` (real providers through a local CORS relay) or `DIRECT_UPLOAD=1` (direct upload to the real bucket under the storage host permission, no relay). `prompt-test.mjs` drives the real permission prompt, which must be accepted manually. `production-smoke.mjs` checks the live site: unattended (no login, no credits) or `--assisted`, which waits for a person to complete Google sign-in and then runs one minimal generation, one batch with CSV export, idempotent replay and logout revocation. `dropdowns.mjs` (no generation) covers the output-type/output-language dropdowns and the estimate request count, with artificial latency on the estimate endpoint. `languages.mjs` covers the interface languages: first-use detection in one fresh profile per browser language, touch, the selector (keyboard, mouse, geometry), all 11 languages switched through on the connect screen, single-image and page-images views at 380 px and 320 px, persistence and legacy preferences, state kept across a switch, error states, generation states and toasts, stability during async re-renders, and that a later output change never bounces the language. |
 
 Server side (same repository): `src/lib/extension/`, `src/app/api/extension/`, `src/app/(private)/extension/authorize/`,
 migration `010_extension_grants.sql`, env `CHROME_EXTENSION_IDS`. No bucket CORS change is needed:
@@ -34,8 +40,8 @@ Both packages come from this folder and differ only in the packaged `manifest.js
 
 | Command | Use | `key` in the packaged `manifest.json` | Extension ID |
 | --- | --- | --- | --- |
-| `pnpm pack:extension` (`node extension/scripts/pack.mjs`) | Unpacked installs and the test ZIP (for example `Describe-This-Image-Chrome-v1.0.6.zip`) | kept | pinned: `hdihappfehblojnnenpbeieniclbkjag` |
-| `pnpm pack:store` (`node extension/scripts/pack.mjs --store`) | Chrome Web Store upload (for example `Describe-This-Image-Chrome-1.0.6-store.zip`) | removed | assigned by the store: `kcgocmpfphfmpagfdndaejmppalmhhig` |
+| `pnpm pack:extension` (`node extension/scripts/pack.mjs`) | Unpacked installs and the test ZIP (for example `Describe-This-Image-Chrome-v1.0.7.zip`) | kept | pinned: `hdihappfehblojnnenpbeieniclbkjag` |
+| `pnpm pack:store` (`node extension/scripts/pack.mjs --store`) | Chrome Web Store upload (for example `Describe-This-Image-Chrome-1.0.7-store.zip`) | removed | assigned by the store: `kcgocmpfphfmpagfdndaejmppalmhhig` |
 
 The store rejects a manifest that contains `key` ("清单文件中不得包含 key 字段"), so `--store` strips it and
 nothing else: same files, version, permissions, `optional_host_permissions`, locales and code, and the same
@@ -43,7 +49,7 @@ manifest fields in the same order. The default build, `.local/` builds and this 
 key, so unpacked installs keep the same ID. `--out` is wiped and `--zip` replaces the file at that path, so give a
 store build its own destinations and never build it over the unpacked folder:
 
-    pnpm pack:store --out /tmp/dti-store/extension --zip ~/Downloads/DTI-Chrome-v1/Describe-This-Image-Chrome-1.0.6-store.zip
+    pnpm pack:store --out /tmp/dti-store/extension --zip ~/Downloads/DTI-Chrome-v1/Describe-This-Image-Chrome-1.0.7-store.zip
 
 `tests/pack.test.js` builds both packages and checks that the store ZIP is the default one with only the key
 removed.

@@ -103,7 +103,7 @@ try {
   for (let i = 0; i < 120; i++) { try { if ((await fetch(`${ORIGIN}/api/auth/config`)).ok) break; } catch { /* starting */ } await sleep(1000); if (i === 119) throw new Error("next dev did not start"); }
   const setup = execFileSync(process.execPath, ["--env-file=.env.local", "--import", "tsx", "extension/e2e/setup-db.mts", suffix], { cwd: ROOT }).toString();
   const fixture = JSON.parse(setup.slice(setup.indexOf("{"))).summary;
-  assert(fixture.basic.remaining === 60 && fixture.pro.canBatch && fixture.poor.remaining === 10, `fixtures ${JSON.stringify(fixture)}`);
+  assert(fixture.basic.remaining === 60 && fixture.basic.isPro === false && fixture.basic.canBatch && fixture.pro.canBatch && fixture.poor.remaining === 10, `fixtures ${JSON.stringify(fixture)}`);
 
   browser = await chromium.launchPersistentContext(path.join(EVIDENCE, "profile"), {
     executablePath: CHROME_PATH, headless: false, viewport: { width: 1280, height: 900 }, locale: "zh-CN",
@@ -148,7 +148,7 @@ try {
   const bodyHas = (pattern, timeout = 30000) => panel.waitForFunction(source => new RegExp(source).test(document.body.innerText), pattern.source ?? pattern, { timeout });
   const chipHas = (pattern, timeout = 15000) => panel.waitForFunction(source => new RegExp(source).test(document.getElementById("account").innerText), pattern.source ?? pattern, { timeout });
   const setSession = async user => { await browser.clearCookies({ domain: "localhost" }); await browser.addCookies([await mintSessionCookie(env.AUTH_SECRET, user, { name: user === users.pro ? "E2E Pro" : "E2E Basic" })]); };
-  const STUB_ONLY = new Set(["S6", "S9", "S10", "S11", "S12", "S15", "S16", "S17", "S18", "S19", "S20"]);
+  const STUB_ONLY = new Set(["S6", "S6a", "S9", "S10", "S11", "S12", "S15", "S16", "S17", "S18", "S19", "S20"]);
   const DIRECT_ONLY = new Set(["S21"]);
   const scenario = async (id, title, run, timeoutMs = 360_000) => {
     if (REAL && STUB_ONLY.has(id)) { console.log(`· ${id} skipped in REAL_PROVIDERS mode`); return; }
@@ -234,16 +234,65 @@ try {
     await shot("S5-batch-defaults");
   });
 
-  await scenario("S6", "Non-Pro account: batch is gated by the server estimate (Pro required)", async () => {
+  await scenario("S6", "Non-Pro account with credits: the estimate is sufficient, no Pro gate; the batch runs (50 → 40), is recorded as a batch, and CSV exports it", async () => {
+    await panel.waitForSelector('[data-action="run-batch"]', { timeout: 15000 });
+    assert(/批量生成 1 张\s*10 积分/.test(await panel.textContent('[data-action="run-batch"]')), await panel.textContent('[data-action="run-batch"]'));
+    assert(!/需要 Pro/.test(await text()), `no Pro requirement shown: ${await text()}`);
+    assert((await panel.$$('button.primary[disabled]')).length === 0, "the batch button is enabled for a non-Pro account");
+    await panel.click('[data-action="run-batch"]');
+    await bodyHas(/完成 1 张/, 90000);
+    await chipHas(/40 积分/);
+    const rows = await dbQuery("SELECT r.batch, r.status FROM usage_reservations r JOIN description_history h ON h.id=r.id WHERE r.owner_id=$1 ORDER BY r.created_at, r.id", [`user:${users.basic}`]);
+    assert(JSON.stringify(rows) === JSON.stringify([{ batch: false, status: "completed" }, { batch: true, status: "completed" }]), JSON.stringify(rows));
+    const [download] = await Promise.all([panel.waitForEvent("download"), panel.click('[data-action="csv"]')]);
+    const file = path.join(EVIDENCE, "image-descriptions-non-pro.csv");
+    await download.saveAs(file);
+    const lines = (await readFile(file, "utf8")).slice(1).split("\r\n");
+    assert(lines.length === 2 && lines[0].startsWith('"File name",') && lines[1].startsWith('"landscape.jpg","[missing]","English","'), lines.join(" | ").slice(0, 240));
+    await shot("S6-non-pro-batch-done");
+  });
+
+  await scenario("S6a", "Insufficient balance on a non-Pro account: the batch button is disabled and an API batch is refused with QUOTA_EXCEEDED, nothing charged; one affordable image still runs", async () => {
+    await panel.click('[data-action="logout"]');
+    await panel.waitForSelector('[data-action="connect"]');
+    assert((await dbQuery("SELECT count(*)::int AS n FROM extension_grants WHERE user_id=$1 AND revoked_at IS NOT NULL", [users.basic]))[0].n === 1, "grant revoked");
+    await setSession(users.poor);
+    await connect();
+    await chipHas(/10 积分/);
+    const reserved = async () => (await dbQuery("SELECT count(*)::int AS n FROM usage_reservations WHERE owner_id=$1", [`user:${users.poor}`]))[0].n;
+    const startCount = await reserved();
+    // Two images need 20 credits; the account has 10. The server estimate disables the button and nothing is sent.
+    await panel.click("#tab-batch");
+    await bodyHas(/页面图片 · 4/, 15000);
     await panel.waitForSelector('button.primary[disabled]', { timeout: 15000 });
-    assert(/批量生成需要 Pro 订阅/.test(await panel.textContent("button.primary")), await panel.textContent("button.primary"));
-    await shot("S6-pro-required");
+    assert(/积分不足/.test(await panel.textContent("button.primary")), await panel.textContent("button.primary"));
+    assert(!/需要 Pro/.test(await text()), "the disabled state is about credits, not Pro");
+    assert(await reserved() === startCount, "nothing was reserved while the button was disabled");
+    // Deselect one image: 10 credits are enough for one, which then runs.
+    const checkedKeys = await panel.$$eval('input[data-field="selected"]:checked', nodes => nodes.map(n => n.value));
+    await panel.uncheck(`input[data-field="selected"][value=${JSON.stringify(checkedKeys[0])}]`);
+    await panel.waitForSelector('[data-action="run-batch"]', { timeout: 15000 });
+    await panel.click('[data-action="run-batch"]');
+    await bodyHas(/完成 1 张/, 90000);
+    await chipHas(/0 积分/);
+    assert(await reserved() === startCount + 1, "exactly one new reservation");
+    // The same rule at the API, with the balance now below the price of one image: a batch is refused before any charge.
+    const headers = await extHeaders();
+    const image = await readFile(path.join(ROOT, "public/images/editorial/infographic.jpg"));
+    const ticket = await (await fetch(`${ORIGIN}/api/extension/upload`, { method: "POST", headers, body: JSON.stringify({ type: "image/jpeg", size: image.length, batch: true }) })).json();
+    const put = await fetch(ticket.url.replace(/^https:\/\/[^/]+/, `http://127.0.0.1:${r2.port}`), { method: "PUT", headers: { ...ticket.headers, Origin: `chrome-extension://${EXT_ID}` }, body: image });
+    assert(put.ok, `PUT ${put.status}`);
+    const refused = await fetch(`${ORIGIN}/api/extension/describe`, { method: "POST", headers, body: JSON.stringify({ uploadToken: ticket.uploadToken, language: "English", batch: true, idempotencyKey: createHash("sha256").update(`e2e-poor-${suffix}`).digest("hex").slice(0, 32) }) });
+    const refusedData = await refused.json();
+    assert(refused.status === 429 && refusedData.code === "QUOTA_EXCEEDED", `${refused.status} ${JSON.stringify(refusedData)}`);
+    assert(await reserved() === startCount + 1, `the refused batch charged nothing (${startCount + 1} → ${await reserved()})`);
+    await shot("S6a-poor-one-image");
   });
 
   await scenario("S6b", "Logout revokes the grant; login as a Pro account shows Pro status", async () => {
     await panel.click('[data-action="logout"]');
     await panel.waitForSelector('[data-action="connect"]');
-    assert((await dbQuery("SELECT count(*)::int AS n FROM extension_grants WHERE user_id=$1 AND revoked_at IS NOT NULL", [users.basic]))[0].n === 1, "grant revoked");
+    assert((await dbQuery("SELECT count(*)::int AS n FROM extension_grants WHERE user_id=$1 AND revoked_at IS NOT NULL", [users.poor]))[0].n === 1, "grant revoked");
     await setSession(users.pro);
     await connect();
     await chipHas(/Pro · 60 积分/);
@@ -448,7 +497,7 @@ try {
     await panel.waitForFunction(() => /product\.jpg/.test(document.body.innerText) && !/无法读取/.test(document.body.innerText), null, { timeout: 10000 });
     await panel.click('[data-action="generate-single"]');
     await panel.waitForSelector('textarea[data-field="result"]', { timeout: 60000 });
-    await chipHas(/40 积分/);
+    await chipHas(/30 积分/);
     await shot("S15-local-file-generated");
   });
 
