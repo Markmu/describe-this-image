@@ -505,7 +505,7 @@ function renderBatch() {
     if (est && !est.canBatch) action = `<button type="button" class="primary" disabled>${esc(t("needPro"))}</button>`;
     else if (est && !est.sufficient) action = `<button type="button" class="primary" disabled>${esc(t("insufficient"))}</button>`;
     else if (planned.allReused) action = `<button type="button" class="primary" data-action="view-results">${esc(t("viewResults"))} ${icon("arrow")}</button>`;
-    else action = `<button type="button" class="primary" data-action="run-batch" ${batch.selected.size > MAX_BATCH ? "disabled" : ""}>${esc(t(planned.need.length === 1 && state.ui === "en" ? "generateOne" : "generateBatch", { n: planned.need.length }))}<span class="price">${planned.credits} ${esc(credits())}</span>${icon("arrow")}</button>`;
+    else action = `<button type="button" class="primary" data-action="run-batch" ${batch.selected.size > MAX_BATCH ? "disabled" : ""}>${esc(t(planned.need.length === 1 ? "generateOne" : "generateBatch", { n: planned.need.length }))}<span class="price">${planned.credits} ${esc(credits())}</span>${icon("arrow")}</button>`;
   }
   return { content, action };
 }
