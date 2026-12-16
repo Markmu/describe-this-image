@@ -16,7 +16,7 @@ first Generate click), so no host permission is granted at install time.
 | `lib/scan.js`, `lib/csv.js`, `lib/plan.js`, `lib/queue.js`, `lib/estimate.js`, `lib/menu.js` | Pure logic with unit tests in `tests/`: `estimate.js` decides when the batch estimate is (re)requested (keyed by the count that still needs generating, so a re-render never re-asks); `menu.js` places the dropdown menus; `languages.js` `batchType()` keeps a task remembered from single-image mode (Q&A, prompt, OCR) from being sent as a batch task. |
 | `lib/api.js` | Bearer-token API client with single-flight refresh and failure classification. |
 | `scripts/build-local.mjs` | Writes a localhost build to `.local/` for development and the harness. |
-| `scripts/pack.mjs` | Copies the loadable folder and writes a ZIP (dev files and secrets are refused). |
+| `scripts/pack.mjs` | Packages the loadable folder: copies it to `--out` and writes a ZIP with `--zip` (dev files and secrets are refused). `--store` builds the Chrome Web Store upload, the same package without the manifest `key`; see *Packaging* below. |
 | `e2e/` | Playwright harness: `node extension/e2e/run.mjs` (offline provider stubs), `REAL_PROVIDERS=1` (real providers through a local CORS relay) or `DIRECT_UPLOAD=1` (direct upload to the real bucket under the storage host permission, no relay). `prompt-test.mjs` drives the real permission prompt, which must be accepted manually. `production-smoke.mjs` checks the live site: unattended (no login, no credits) or `--assisted`, which waits for a person to complete Google sign-in and then runs one minimal generation, Pro gating or one batch with CSV, idempotent replay and logout revocation. `dropdowns.mjs` (no generation) covers the output-type/output-language dropdowns and the estimate request count, with artificial latency on the estimate endpoint. `languages.mjs` covers the interface languages: first-use detection in one fresh profile per browser language, touch, the selector (keyboard, mouse, geometry), all 11 languages switched through on the connect screen, single-image and page-images views at 380 px and 320 px, persistence and legacy preferences, state kept across a switch, error states, generation states and toasts, stability during async re-renders, and that a later output change never bounces the language. |
 
 Server side (same repository): `src/lib/extension/`, `src/app/api/extension/`, `src/app/(private)/extension/authorize/`,
@@ -25,5 +25,26 @@ the bucket's preflight for the extension origin is 403, but an actual PUT with t
 succeeds, and with the storage host permission Chrome sends no preflight (`DIRECT_UPLOAD=1`
 proves it: three PUTs to the real bucket host → 200, preflight 403 before and after).
 `lib/api.js` refuses any upload URL whose origin is not exactly the configured storage host.
+
+## Packaging
+
+Both packages come from this folder and differ only in the packaged `manifest.json`:
+
+| Command | Use | `key` in the packaged `manifest.json` | Extension ID |
+| --- | --- | --- | --- |
+| `pnpm pack:extension` (`node extension/scripts/pack.mjs`) | Unpacked installs and the test ZIP (for example `Describe-This-Image-Chrome-v1.0.6.zip`) | kept | pinned: `hdihappfehblojnnenpbeieniclbkjag` |
+| `pnpm pack:store` (`node extension/scripts/pack.mjs --store`) | Chrome Web Store upload (for example `Describe-This-Image-Chrome-1.0.6-store.zip`) | removed | assigned by the store after the upload |
+
+The store rejects a manifest that contains `key` ("清单文件中不得包含 key 字段"), so `--store` strips it and
+nothing else: same files, version, permissions, `optional_host_permissions`, locales and code, and the same
+manifest fields in the same order. The default build, `.local/` builds and this folder's `manifest.json` keep the
+key, so unpacked installs keep the same ID. `--out` is wiped and `--zip` replaces the file at that path, so give a
+store build its own destinations and never build it over the unpacked folder:
+
+    pnpm pack:store --out /tmp/dti-store/extension --zip ~/Downloads/DTI-Chrome-v1/Describe-This-Image-Chrome-1.0.6-store.zip
+
+`tests/pack.test.js` builds both packages and checks that the store ZIP is the default one with only the key
+removed. The ID the store assigns differs from the pinned one: add it to the site's `CHROME_EXTENSION_IDS`
+(comma-separated, so unpacked installs keep working) once the upload is done.
 
 Checks: `pnpm test:extension` (unit), `pnpm test`, `pnpm test:billing`, `pnpm lint`, `pnpm build`.
