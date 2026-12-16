@@ -109,7 +109,6 @@ export function errorText(error, t) {
   if (error.kind === "aborted") return t("cancelled");
   if (error.kind === "auth") return t("sessionExpired");
   if (error.kind === "permission") return t("permissionDenied");
-  if (error.kind === "pro") return t("needPro");
   if (error.kind === "balance") return t("insufficient");
   if (error.kind === "blocked") return t("blockedRow");
   if (error.kind === "rate") return t("rateLimited");

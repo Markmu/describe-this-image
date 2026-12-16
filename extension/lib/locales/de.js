@@ -36,7 +36,7 @@ const messages = {
   selectAll: "Alle auswählen", unselectAll: "Auswahl aufheben", host: "{host} · Erfassung erfolgt lokal und kostenlos", scanned: "Erfassung abgeschlossen · {n} Bilder", scanned_one: "Erfassung abgeschlossen · {n} Bild",
   skipped: "Übersprungen: {n} (nicht geladen {a} · ausgeblendet {b} · ohne Größe {c})", noImages: "Keine verarbeitbaren Bilder auf dieser Seite.",
   tooMany: "Höchstens {max} Bilder pro Stapel; {n} ausgewählt. Wähle einige ab.", tooManyAuto: "Mehr als {max} Bilder ohne Alt-Text; die ersten {max} wurden ausgewählt.",
-  needPro: "Die Stapelverarbeitung erfordert einen aktiven Pro-Tarif.", viewPlans: "Tarife ansehen", insufficient: "Zu wenig Guthaben",
+  insufficient: "Zu wenig Guthaben",
   generate: "{type} erstellen", generatePrompt: "Bildprompt erstellen", generateOne: "1 Bild erstellen", generateBatch: "{n} Bilder erstellen", generateBatch_one: "{n} Bild erstellen",
   viewResults: "Ergebnisse ansehen", submitQuestion: "Frage stellen",
   creditsSuffix: "{n} Credits", creditsSuffix_one: "{n} Credit", reuseNote: "Verwendet {n} Ergebnisse aus dieser Sitzung erneut; ohne zusätzliche Kosten.", reuseNote_one: "Verwendet {n} Ergebnis aus dieser Sitzung erneut; ohne zusätzliche Kosten.",

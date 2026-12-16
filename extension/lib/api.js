@@ -20,7 +20,6 @@ export class ApiError extends Error {
 export function classifyFailure({ status = 0, code } = {}) {
   if (status === 401) return "auth";
   if (code === "EXTENSION_ORIGIN_REJECTED") return "permission";
-  if (code === "PRO_REQUIRED") return "pro";
   if (code === "QUOTA_EXCEEDED") return "balance";
   if (code === "CONTENT_BLOCKED") return "blocked";
   if (code === "REQUEST_IN_PROGRESS") return "in-progress";

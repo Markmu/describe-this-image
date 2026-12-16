@@ -35,7 +35,7 @@ const messages = {
   selectAll: "모두 선택", unselectAll: "선택 해제", host: "{host} · 검사는 로컬에서 무료로 진행됩니다", scanned: "검사 완료 · 이미지 {n}장",
   skipped: "{n}장 건너뜀(미로드 {a} · 숨김 {b} · 크기 0 {c})", noImages: "이 페이지에 처리 가능한 이미지가 없습니다.",
   tooMany: "한 번에 최대 {max}장까지 처리할 수 있습니다. {n}장이 선택되었습니다. 일부 선택을 해제하세요.", tooManyAuto: "ALT 없는 이미지가 {max}장을 넘어 처음 {max}장을 선택했습니다.",
-  needPro: "일괄 생성에는 활성 Pro 플랜이 필요합니다.", viewPlans: "플랜 보기", insufficient: "크레딧 부족",
+  insufficient: "크레딧 부족",
   generate: "{type} 생성", generatePrompt: "이미지 프롬프트 생성", generateOne: "1장 일괄 생성", generateBatch: "{n}장 일괄 생성",
   viewResults: "결과 보기", submitQuestion: "질문 제출",
   creditsSuffix: "{n}크레딧", reuseNote: "이 세션의 결과 {n}개를 재사용합니다. 추가 요금은 없습니다.", reuseHintSingle: "한 번의 생성으로 네 가지 텍스트를 모두 받습니다. 유형을 바꿔도 크레딧이 차감되지 않습니다.",

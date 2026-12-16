@@ -4,6 +4,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { CreemGateway, verifyCreemSignature, validateCheckoutUrl } from "../providers/creem";
 import { getOrderOffer, PLAN_OFFERS } from "../types";
+import { STARTER_CREDITS } from "../../plans";
 import { monthBoundary, processCreemEvent } from "../events";
 import { getBillingPool, transaction } from "../db";
 import { createOrder, getOwnedOrder } from "../orders";
@@ -153,7 +154,8 @@ test("persistent billing and usage integration",{skip:!database},async t=>{
     assert.match(initial.resetsAt!, /T00:00:00.000Z$/);
     const first = await reserveUsage(input);
     await assert.rejects(reserveUsage(input), { code: "REQUEST_ALREADY_USED" });
-    await assert.rejects(reserveUsage({ ...input, requestId: randomUUID(), batch: true }), { code: "PRO_REQUIRED" });
+    // A non-Pro account may batch (no reservation here: this subtest tracks a single image's credits).
+    assert.equal((await getUsageStatus({ userId })).canBatch, true);
     assert.equal(first.remaining, 50);
     assert.equal((await getUsageStatus({ userId })).dailyRemaining, 0);
     await refundUsage(first.reservationId);
@@ -322,6 +324,66 @@ test("persistent billing and usage integration",{skip:!database},async t=>{
       await f.send(f.event("refund.created",{transaction:f.payment.id}));
       assert.equal((await getUsageStatus({userId:f.userId})).paidRemaining,0);
     } finally {f.restore();}
+  });
+  await t.test("batch is open to every signed-in account: a non-Pro user reserves and is charged, an insufficient balance is refused without a charge, and Pro keeps working",async()=>{
+    const ownerIdOf=(userId:string)=>`user:${userId}`;
+    const batchRows=(userId:string)=>pool.query("SELECT batch,units,status FROM usage_reservations WHERE owner_id=$1 ORDER BY created_at,id",[ownerIdOf(userId)]);
+    // A fresh non-Pro account: welcome + daily credits, no subscription.
+    const userId="test:"+randomUUID();
+    const before=await getUsageStatus({userId});
+    assert.equal(before.isPro,false);assert.equal(before.canBatch,true);assert.equal(before.remaining,60);
+    const first=await reserveUsage({userId,requestId:randomUUID(),batch:true});
+    assert.equal(first.remaining,50,"the batch reservation is charged like any other image");
+    assert.deepEqual((await batchRows(userId)).rows,[{batch:true,units:1,status:"reserved"}]);
+    await completeUsage(first.reservationId,{language:"English",outputs:{detailed:"d",short:"s",alt:"a",social:"c"}});
+    const history=await pool.query("SELECT batch FROM description_history WHERE id=$1",[first.reservationId]);
+    assert.equal(history.rows[0].batch,true,"history records the batch flag");
+    // Five more images exhaust the 50 remaining credits; a sixth is refused and nothing is charged.
+    const five=await reserveUsage({userId,requestId:randomUUID(),batch:true,units:5});
+    assert.equal(five.remaining,0);
+    await completeUsage(five.reservationId);
+    const broke=await getUsageStatus({userId});
+    assert.equal(broke.remaining,0);assert.equal(broke.canBatch,true,"no balance does not revoke batch access");
+    await assert.rejects(reserveUsage({userId,requestId:randomUUID(),batch:true}),{code:"QUOTA_EXCEEDED",status:429});
+    assert.equal((await getUsageStatus({userId})).remaining,0,"the refused batch charged nothing");
+    assert.equal((await batchRows(userId)).rows.length,2,"no reservation row for the refused batch");
+    // A balance below the price is refused the same way, whatever the plan. A first-seen account also receives its
+    // welcome and daily credits, so drain them first and leave a 5-credit paid grant.
+    const starter="test:"+randomUUID();
+    const drained=await reserveUsage({userId:starter,requestId:randomUUID(),batch:true,units:6});
+    await completeUsage(drained.reservationId);
+    await transaction(db=>grantCredits(db,{id:"purchase:"+randomUUID(),ownerId:ownerIdOf(starter),kind:"purchase",amount:5,startsAt:new Date(Date.now()-1000)}));
+    assert.equal((await getUsageStatus({userId:starter})).remaining,5);
+    await assert.rejects(reserveUsage({userId:starter,requestId:randomUUID(),batch:true}),{code:"QUOTA_EXCEEDED",status:429});
+    assert.equal((await getUsageStatus({userId:starter})).paidRemaining,5,"the refused batch charged nothing");
+    // A non-Pro account with enough credits batches; a Pro account is not asked for anything more.
+    const buyer="test:"+randomUUID();
+    await transaction(db=>grantCredits(db,{id:"purchase:"+randomUUID(),ownerId:ownerIdOf(buyer),kind:"purchase",amount:STARTER_CREDITS,startsAt:new Date(Date.now()-1000)}));
+    const buyerBefore=await getUsageStatus({userId:buyer});
+    assert.equal(buyerBefore.isPro,false);assert.equal(buyerBefore.paidRemaining,STARTER_CREDITS);
+    assert.equal((await reserveUsage({userId:buyer,requestId:randomUUID(),batch:true})).remaining,buyerBefore.remaining-10);
+    const f=await fixture("pro-month");
+    try {
+      await f.send(f.event("subscription.paid",f.subscription));
+      const pro=await getUsageStatus({userId:f.userId});
+      assert.equal(pro.isPro,true);assert.equal(pro.canBatch,true,"Pro batches exactly like any other signed-in account");
+      const reservation=await reserveUsage({userId:f.userId,requestId:randomUUID(),batch:true,units:3});
+      assert.equal(reservation.remaining,pro.remaining-30,"welcome, daily and subscription credits all pay for the batch");
+      await refundUsage(reservation.reservationId);
+    } finally {f.restore();}
+  });
+  await t.test("guests cannot batch: the refusal asks for a sign-in, never a Pro subscription, and rolls back",async()=>{
+    const guestSource=randomUUID().replaceAll("-","").repeat(2);
+    const guestId=randomUUID();
+    const guest=await getUsageStatus({guestId,guestSource});
+    assert.equal(guest.canBatch,false,"a guest identity may not batch");
+    await assert.rejects(reserveUsage({guestId,guestSource,requestId:randomUUID(),batch:true}),{code:"LOGIN_REQUIRED",status:401});
+    assert.equal((await getUsageStatus({guestId,guestSource})).remaining,30,"the refused guest batch charged nothing");
+    assert.equal((await pool.query("SELECT count(*)::int AS n FROM usage_reservations WHERE owner_id=$1",[`guest:${guestId}`])).rows[0].n,0,"no reservation row");
+    // A source whose very first call is a refused batch keeps its full trial: the claim rolled back with the refusal.
+    const freshSource=randomUUID().replaceAll("-","").repeat(2);
+    await assert.rejects(reserveUsage({guestId:randomUUID(),guestSource:freshSource,requestId:randomUUID(),batch:true}),{code:"LOGIN_REQUIRED",status:401});
+    assert.equal((await getUsageStatus({guestId:randomUUID(),guestSource:freshSource})).remaining,30);
   });
   await t.test("annual payment creates twelve monthly windows; checkout alone grants no Pro",async()=>{
     const f=await fixture("pro-year");

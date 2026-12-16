@@ -47,7 +47,7 @@ test("batch plan reuses a single-image result from the same tab: 2 selected, 1 t
 test("retry policy reuses the idempotency key only when the previous outcome is unknown", () => {
   const key = "3f2b9c1e-7a4d-4b0a-9c2f-1d5e6a7b8c9d";
   for (const kind of ["ambiguous", "in-progress", "aborted"]) assert.equal(nextIdempotencyKey(key, { kind }), key, kind);
-  for (const kind of ["failed", "blocked", "balance", "pro", "auth", "rate", "upload"]) assert.notEqual(nextIdempotencyKey(key, { kind }), key, kind);
+  for (const kind of ["failed", "blocked", "balance", "auth", "rate", "upload"]) assert.notEqual(nextIdempotencyKey(key, { kind }), key, kind);
   assert.notEqual(nextIdempotencyKey(key, null), key, "a fresh attempt after success gets a new key");
   assert.match(nextIdempotencyKey(null, { kind: "ambiguous" }), /^[0-9a-f-]{36}$/);
 });

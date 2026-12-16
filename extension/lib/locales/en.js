@@ -36,7 +36,7 @@ const messages = {
   selectAll: "Select all", unselectAll: "Deselect all", host: "{host} · scanning is local and free", scanned: "Scan complete · {n} images", scanned_one: "Scan complete · {n} image",
   skipped: "Skipped {n} (not loaded {a} · hidden {b} · zero size {c})", noImages: "No processable images on this page.",
   tooMany: "Up to {max} images per batch; {n} selected. Deselect some images.", tooManyAuto: "More than {max} images are missing alt; the first {max} were selected.",
-  needPro: "Batch generation requires an active Pro plan.", viewPlans: "View plans", insufficient: "Insufficient credits",
+  insufficient: "Insufficient credits",
   generate: "Generate {type}", generatePrompt: "Generate image prompt", generateOne: "Generate 1 image", generateBatch: "Generate {n} images", generateBatch_one: "Generate {n} image",
   viewResults: "View results", submitQuestion: "Ask question",
   creditsSuffix: "{n} credits", creditsSuffix_one: "{n} credit", reuseNote: "Reuses {n} results from this session; no extra charge.", reuseNote_one: "Reuses {n} result from this session; no extra charge.",

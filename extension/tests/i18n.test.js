@@ -119,7 +119,6 @@ test("error text is worded in the active language from the failure's kind or cod
   const cases = [
     [{ kind: "auth", message: "Not signed in." }, "sessionExpired"],
     [{ kind: "permission", code: "EXTENSION_ORIGIN_REJECTED", message: "x" }, "permissionDenied"],
-    [{ kind: "pro", code: "PRO_REQUIRED", message: "Batch generation requires an active Pro plan." }, "needPro"],
     [{ kind: "balance", code: "QUOTA_EXCEEDED", message: "Insufficient credits" }, "insufficient"],
     [{ kind: "blocked", code: "CONTENT_BLOCKED", message: "Choose another image." }, "blockedRow"],
     [{ kind: "rate", code: "RATE_LIMITED" }, "rateLimited"],
@@ -168,7 +167,24 @@ test("manifest _locales cover all eleven languages with a name and description; 
     if (folder !== "en") assert.notEqual(messages.extDescription.message, english.extDescription.message, `${folder}: description translated`);
     assert.ok(!/contextMenu|pickTip/.test(JSON.stringify(messages)), `${folder}: context menus and picker tip come from the bundled tables`);
   }
-  assert.equal(manifest.version, "1.0.6");
+  assert.equal(manifest.version, "1.0.7");
+});
+
+test("no interface language carries a Pro gate for batches (1.0.7): batches need sign-in and credits only", () => {
+  // The wording that told a signed-in account to buy Pro before batching is gone from every table, and no
+  // failure kind or code can select such wording again.
+  for (const [code, table] of Object.entries(MESSAGES)) {
+    assert.equal(Object.hasOwn(table, "needPro"), false, `${code}: needPro removed`);
+    assert.equal(Object.hasOwn(table, "viewPlans"), false, `${code}: viewPlans removed`);
+    const batchStrings = Object.entries(table).filter(([, value]) => /batch|Batch|lote|lot|バッチ|일괄|парт|批次|批量|Charge|Warteschlange|coda|fila|очередь|대기열|キュー|queue|佇列|队列/i.test(value));
+    for (const [key, value] of batchStrings) assert.ok(!/\bPro\b|Pro[版の計订訂閲]|\(Pro\)/.test(value), `${code}.${key}: batch wording still names Pro: ${value}`);
+  }
+  // "Pro" survives only as the plan label next to the balance, never as a requirement.
+  for (const [code, table] of Object.entries(MESSAGES)) {
+    const proKeys = Object.keys(table).filter(key => /\bPro\b/.test(table[key]));
+    assert.ok(proKeys.every(key => /^proCredits/.test(key)), `${code}: Pro appears only in proCredits (${proKeys})`);
+  }
+  assert.equal(errorText({ kind: "pro", code: "PRO_REQUIRED", message: "legacy" }, translate("en")), "legacy", "a legacy Pro failure is never re-worded as a Pro requirement");
 });
 
 test("the panel has no browser-locale strings left: the chip is static markup and every string comes from the bundled tables", () => {

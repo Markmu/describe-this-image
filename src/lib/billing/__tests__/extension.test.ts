@@ -93,16 +93,33 @@ test("CHROME_EXTENSION_IDS decides which builds may call: with only the store ID
   await assert.rejects(call(accessToken, `chrome-extension://${PINNED_ID}`), { code: "LOGIN_REQUIRED", status: 401 });
 });
 
-test("estimates apply the website price, balance and Pro rule", { skip: !database }, async () => {
+test("estimates apply the website price and the balance; batches are not tied to Pro (1.0.7)", { skip: !database }, async () => {
   const userId = `google:${randomUUID()}`;
   const status = await getUsageStatus({ userId });
+  assert.equal(status.isPro, false); assert.equal(status.canBatch, true, "a non-Pro signed-in account may batch");
   const one = await estimateExtension(userId, 1, false);
-  assert.equal(one.credits, 10); assert.equal(one.remaining, status.remaining); assert.equal(one.isPro, false); assert.equal(one.canBatch, false); assert.equal(one.sufficient, true);
+  assert.equal(one.credits, 10); assert.equal(one.remaining, status.remaining); assert.equal(one.isPro, false); assert.equal(one.canBatch, true); assert.equal(one.sufficient, true);
   const batch = await estimateExtension(userId, 2, true);
-  assert.equal(batch.credits, 20); assert.equal(batch.sufficient, false, "batches need Pro");
+  assert.equal(batch.credits, 20); assert.equal(batch.canBatch, true); assert.equal(batch.sufficient, true, "a non-Pro account with credits gets a sufficient batch estimate");
   const tooMany = await estimateExtension(userId, Math.ceil(status.remaining / 10) + 1, false);
-  assert.equal(tooMany.sufficient, false);
+  assert.equal(tooMany.sufficient, false, "sufficient depends on the balance alone");
+  const tooManyBatch = await estimateExtension(userId, Math.ceil(status.remaining / 10) + 1, true);
+  assert.equal(tooManyBatch.sufficient, false);
   assert.equal(EXTENSION_MAX_BATCH, 50);
+  const full = await estimateExtension(userId, EXTENSION_MAX_BATCH, true);
+  assert.equal(full.credits, 500, "a full batch of 50 estimates 500 credits");
+  await assert.rejects(estimateExtension(userId, EXTENSION_MAX_BATCH + 1, true), { code: "INVALID_ESTIMATE", status: 400 }, "the 50-image cap");
+  await assert.rejects(estimateExtension(userId, 0, true), { code: "INVALID_ESTIMATE" });
+  // Pro keeps its own balance and status; the estimate does not treat it differently.
+  const suffix = randomUUID().replaceAll("-", "");
+  const proId = `google:${suffix}`;
+  await getBillingPool().query(`INSERT INTO billing_orders(id,user_id,offer_id,product_id,environment,amount_cents,status,credit_amount,confirmed_at)
+    VALUES($1,$2,'pro-month',$3,'test',990,'confirmed',4000,now())`, [randomUUID(), proId, `prod_${suffix}`]);
+  const order = await getBillingPool().query("SELECT id FROM billing_orders WHERE user_id=$1", [proId]);
+  await getBillingPool().query(`INSERT INTO billing_subscriptions(id,user_id,order_id,product_id,customer_id,status,paid_through)
+    VALUES($1,$2,$3,$4,$5,'active',now()+interval '20 days')`, [`sub_${suffix}`, proId, order.rows[0].id, `prod_${suffix}`, `cus_${suffix}`]);
+  const pro = await estimateExtension(proId, 2, true);
+  assert.equal(pro.isPro, true); assert.equal(pro.canBatch, true); assert.equal(pro.sufficient, true);
 });
 
 test("idempotent replay never charges twice: completed results replay, pending and refunded requests are reported", { skip: !database }, async () => {
@@ -127,4 +144,18 @@ test("idempotent replay never charges twice: completed results replay, pending a
   await refundUsage(failed.reservationId);
   await assert.rejects(replayReservation(userId, failedKey), { code: "REQUEST_FAILED", status: 409 });
   assert.equal((await getUsageStatus({ userId })).remaining, before - 10);
+
+  // The same guarantee for a batch started by a non-Pro account: a retried batch replays its stored
+  // result and never reserves or charges a second time.
+  const batchKey = randomUUID();
+  const batchStart = (await getUsageStatus({ userId })).remaining;
+  const batch = await reserveUsage({ userId, requestId: batchKey, batch: true });
+  assert.equal(batch.remaining, batchStart - 10);
+  assert.equal((await getUsageStatus({ userId })).canBatch, true, "the account is not Pro and still batches");
+  await completeUsage(batch.reservationId, { language: "German", outputs });
+  const batchReplay = await replayReservation(userId, batchKey);
+  assert.deepEqual(batchReplay, { outputs, language: "German", remaining: batchStart - 10, replayed: true, reservationId: batch.reservationId });
+  await assert.rejects(reserveUsage({ userId, requestId: batchKey, batch: true }), { code: "REQUEST_ALREADY_USED" });
+  assert.equal((await getUsageStatus({ userId })).remaining, batchStart - 10, "the batch replay charged nothing");
+  assert.equal((await getBillingPool().query("SELECT count(*)::int AS n FROM usage_reservations WHERE owner_id=$1 AND request_id=$2", [`user:${userId}`, batchKey])).rows[0].n, 1, "one reservation for the batch");
 });

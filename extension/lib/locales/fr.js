@@ -36,7 +36,7 @@ const messages = {
   selectAll: "Tout sélectionner", unselectAll: "Tout désélectionner", host: "{host} · l’analyse est locale et gratuite", scanned: "Analyse terminée · {n} images", scanned_one: "Analyse terminée · {n} image",
   skipped: "Ignorées : {n} (non chargées {a} · masquées {b} · taille nulle {c})", noImages: "Aucune image exploitable sur cette page.",
   tooMany: "Jusqu’à {max} images par lot ; {n} sélectionnées. Désélectionnez-en certaines.", tooManyAuto: "Plus de {max} images n’ont pas de texte alternatif ; les {max} premières ont été sélectionnées.",
-  needPro: "La génération par lots nécessite un plan Pro actif.", viewPlans: "Voir les plans", insufficient: "Crédits insuffisants",
+  insufficient: "Crédits insuffisants",
   generate: "Générer : {type}", generatePrompt: "Générer un prompt d’image", generateOne: "Générer 1 image", generateBatch: "Générer {n} images", generateBatch_one: "Générer {n} image",
   viewResults: "Voir les résultats", submitQuestion: "Poser la question",
   creditsSuffix: "{n} crédits", creditsSuffix_one: "{n} crédit", reuseNote: "Réutilise {n} résultats de cette session ; sans frais supplémentaires.", reuseNote_one: "Réutilise {n} résultat de cette session ; sans frais supplémentaires.",

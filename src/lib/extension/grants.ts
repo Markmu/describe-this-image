@@ -190,7 +190,8 @@ export async function extensionAccount(userId: string) {
   };
 }
 
-/** Estimated charge before generation; the batch flag applies the website's Pro rule. */
+/** Estimated charge before generation. Any signed-in account may batch, whatever its plan; `sufficient` depends
+ * only on the remaining balance. `batch` is still validated and returned through `canBatch` for older clients. */
 export async function estimateExtension(userId: string, count: unknown, batch: unknown) {
   if (!Number.isSafeInteger(count) || (count as number) < 1 || (count as number) > EXTENSION_MAX_BATCH || typeof batch !== "boolean") {
     throw new BillingError("INVALID_ESTIMATE", "Choose between 1 and 50 images.", 400);
@@ -198,7 +199,7 @@ export async function estimateExtension(userId: string, count: unknown, batch: u
   const usage = await getUsageStatus({ userId });
   const credits = (count as number) * CREDITS_PER_IMAGE;
   return { credits, creditsPerImage: CREDITS_PER_IMAGE, remaining: usage.remaining, isPro: usage.isPro, canBatch: usage.canBatch,
-    sufficient: usage.remaining >= credits && (!batch || usage.canBatch) };
+    sufficient: usage.remaining >= credits };
 }
 
 /**

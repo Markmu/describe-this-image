@@ -49,7 +49,8 @@ test("guest anti-abuse boundaries against PostgreSQL", { skip: !database }, asyn
     assert.equal((await getUsageStatus({ ...identity, guestSource: secondSource })).remaining, 30);
     assert.equal((await getUsageStatus({ guestId: randomUUID(), guestSource: secondSource })).remaining, 30);
     const rolledBackSource = source();
-    await assert.rejects(reserveUsage({ guestId: randomUUID(), guestSource: rolledBackSource, requestId: randomUUID(), batch: true }), { code: "PRO_REQUIRED" });
+    await assert.rejects(reserveUsage({ guestId: randomUUID(), guestSource: rolledBackSource, requestId: randomUUID(), batch: true }), { code: "LOGIN_REQUIRED", status: 401 });
+    // The refused guest batch rolled back with its allowance claim: a later identity still finds the full trial.
     assert.equal((await getUsageStatus({ guestId: randomUUID(), guestSource: rolledBackSource })).remaining, 30);
     await assert.rejects(getUsageStatus({ guestId: identity.guestId }), { code: "INVALID_IDENTITY" });
   });

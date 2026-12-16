@@ -1,7 +1,6 @@
 // Side panel: all UI state is per tab and in memory (plus chrome.storage.session for small
 // text), so nothing carries over to another tab or page. Image bytes never leave this page
 // except in the upload the user starts.
-import { CONFIG } from "./config.js";
 import { UI_LANGUAGES, isUiLanguage, detectUiLanguage, normalizeUiLanguage, browserLanguage, translate, errorText } from "./lib/i18n.js";
 import { LANGUAGES, ORDINARY_TYPES, SINGLE_TYPES, TASK_TYPES, LANGUAGE_OUTPUTS, MAX_QUESTION_LENGTH, MAX_BATCH, MAX_IMAGE_BYTES, isSupportedType, batchType } from "./lib/languages.js";
 import { classifyImages, groupImages, defaultSelection, fileNameFor, matchBySrc } from "./lib/scan.js";
@@ -206,7 +205,7 @@ async function ensureStoragePermission() {
   return granted;
 }
 
-/** Server-side estimate; the button label and the Pro/insufficient states come from it. Requested only when
+/** Server-side estimate; the button label and the insufficient-credits state come from it. Requested only when
  * the number of images that still need generating changes (lib/estimate.js) — never merely because the panel
  * rendered. A response re-renders, so requesting on every render looped forever and rebuilt the controls.
  * Responses are tied to the tab and the request that produced them: a late answer never lands in another
@@ -228,7 +227,7 @@ function refreshEstimate() {
     state.estimateRequest = { key: next.key, seq };
     let result;
     try { result = { ...await estimate(next.count, true), key: next.key }; }
-    catch { result = { key: next.key, failed: true }; } // the run itself reports balance and Pro problems
+    catch { result = { key: next.key, failed: true }; } // the run itself reports balance problems
     if (state.estimateRequest?.seq !== seq) return; // superseded by a request for another count
     state.estimateRequest = null;
     if (state.tabId !== tabId || !ts()?.batch?.scanned) return; // the user moved to another tab; this tab asks again when it is shown
@@ -352,7 +351,6 @@ async function runBatch({ onlyFailed = false } = {}) {
     for (const group of items) if (!current.batch.rows[group.key] || current.batch.rows[group.key].status !== "done") current.batch.rows[group.key] = { status: "pending" };
     render();
     const est = await estimate(items.length, true);
-    if (!est.canBatch) throw new ApiError(t("needPro"), { kind: "pro", code: "PRO_REQUIRED" });
     if (!est.sufficient) throw new ApiError(t("insufficient"), { kind: "balance", code: "QUOTA_EXCEEDED" });
     current.batch.summary = await runQueue({
       items,
@@ -384,7 +382,6 @@ async function retryRow(key) {
     current.batch.view = "results";
     render();
     const est = await estimate(1, true);
-    if (!est.canBatch) throw new ApiError(t("needPro"), { kind: "pro", code: "PRO_REQUIRED" });
     if (!est.sufficient) throw new ApiError(t("insufficient"), { kind: "balance", code: "QUOTA_EXCEEDED" });
     await generateRow(group);
     current.batch.rows[key] = { status: "done" };
@@ -456,7 +453,7 @@ function renderBanner() {
   if (state.serviceError) parts.push({ kind: "error", text: errorText(state.serviceError, t) });
   if (state.mode === "batch" && current?.batch?.scanned && current.batch.error && !state.busy) {
     const { error } = current.batch;
-    parts.push({ kind: "error", text: errorText(error, t), action: error?.kind === "pro" ? "plans" : null, label: error?.kind === "pro" ? t("viewPlans") : null });
+    parts.push({ kind: "error", text: errorText(error, t) });
   }
   const node = $("banner");
   if (!parts.length) { node.hidden = true; node.innerHTML = ""; return; }
@@ -706,8 +703,7 @@ function renderBatch() {
   let action = "";
   if (planned.chosen.length) {
     const est = batch.estimate;
-    if (est && !est.canBatch) action = `<button type="button" class="primary" disabled>${esc(t("needPro"))}</button>`;
-    else if (est && !est.sufficient) action = `<button type="button" class="primary" disabled>${esc(t("insufficient"))}</button>`;
+    if (est && !est.sufficient) action = `<button type="button" class="primary" disabled>${esc(t("insufficient"))}</button>`;
     else if (planned.allReused) action = `<button type="button" class="primary" data-action="view-results">${esc(t("viewResults"))} ${icon("arrow")}</button>`;
     else action = `<button type="button" class="primary" data-action="run-batch" ${batch.selected.size > MAX_BATCH ? "disabled" : ""}>${esc(t(planned.need.length === 1 ? "generateOne" : "generateBatch", { n: planned.need.length }))}<span class="price">${planned.credits} ${esc(credits())}</span>${icon("arrow")}</button>`;
   }
@@ -800,7 +796,7 @@ async function connect() {
     await chrome.tabs.create({ url: authorizeUrl(pendingAuth.state) });
   } finally { state.connecting = false; render(); }
 }
-/** Estimates answer for one account's balance and plan; a different account (sign-in or sign-out) must ask again. */
+/** Estimates answer for one account's balance; a different account (sign-in or sign-out) must ask again. */
 function clearEstimates() {
   state.estimateSeq++; state.estimateRequest = null; state.estimateScheduled = null; clearTimeout(state.estimateTimer); state.estimateTimer = null;
   for (const current of state.tabs.values()) if (current.batch?.estimate) current.batch.estimate = null;
@@ -851,7 +847,6 @@ async function handleAction(action, target) {
     case "connect": await connect(); break;
     case "exchange": await exchangePasted(); break;
     case "logout": try { await revoke(); } catch { /* already invalid */ } clearEstimates(); state.authState = "out"; state.session = null; render(); break;
-    case "plans": await chrome.tabs.create({ url: `${CONFIG.SITE_ORIGIN}/pricing` }); break;
     case "grant-storage": await ensureStoragePermission(); break;
     case "pick":
       try { await runInTab({ func: startPicker, args: [t("pickTip")] }); toast(t("pickHint")); }

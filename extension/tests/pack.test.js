@@ -42,10 +42,10 @@ const store = await build("store", "--store");
 const withoutKey = manifest => { const copy = { ...manifest }; delete copy.key; return copy; };
 const unzipped = (zip, file) => execFileSync("unzip", ["-p", zip, file], { encoding: "utf8" });
 
-test("the repo manifest pins the extension ID and every package is version 1.0.6", () => {
+test("the repo manifest pins the extension ID and every package is version 1.0.7", () => {
   assert.equal(typeof source.key, "string");
-  assert.equal(source.version, "1.0.6");
-  for (const { name, manifest } of [normal, store]) assert.equal(manifest.version, "1.0.6", `${name} package version`);
+  assert.equal(source.version, "1.0.7");
+  for (const { name, manifest } of [normal, store]) assert.equal(manifest.version, "1.0.7", `${name} package version`);
 });
 
 test("the default package keeps the key: its manifest is the repo manifest, byte for byte", () => {

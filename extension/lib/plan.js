@@ -30,7 +30,7 @@ export function nextIdempotencyKey(previousKey, error) {
 }
 
 /** Kinds after which the rest of a batch must not start; remaining items are cancelled, never restarted silently. */
-export const FATAL_KINDS = new Set(["auth", "balance", "pro", "permission"]);
+export const FATAL_KINDS = new Set(["auth", "balance", "permission"]);
 
 export function rowStatusFor(error) {
   if (!error) return "failed";

@@ -7,7 +7,9 @@ import type {Labels} from "@/lib/i18n/messages";
 import Link from "next/link";
 import { Upload, Download, Trash2, LoaderCircle } from "lucide-react";
 import { descriptionCsv, validateImageFile, type ImageOutputs } from "@/lib/image-input";
+import { CREDITS_PER_IMAGE } from "@/lib/plans";
 import { LanguageSelect } from "@/components/LanguageSelect";
+import { UserAuthButton } from "@/components/UserAuthButton";
 import { generateDescription, ImageRequestError } from "@/lib/image-client";
 
 type Item = { id: string; file: File; preview: string; status: "pending" | "processing" | "completed" | "error" | "blocked"; error?: string; outputs?: ImageOutputs; language?: string };
@@ -19,7 +21,9 @@ export function BatchWorkspace({lang,ui}:{lang?:Translation;ui?:Labels}) {
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
-  const [access, setAccess] = useState<{ canBatch: boolean; generationAvailable: boolean } | null>(null);
+  // Access comes from /api/usage. Batches need a signed-in account (canBatch) and an available image service;
+  //  the plan plays no part. `remaining` is the credit balance, kept current from each generation response.
+  const [access, setAccess] = useState<{ canBatch: boolean; generationAvailable: boolean; remaining: number } | null>(null);
   const busyRef = useRef(false);
   const urls = useRef(new Set<string>());
   const controller = useRef<AbortController | null>(null);
@@ -64,6 +68,7 @@ export function BatchWorkspace({lang,ui}:{lang?:Translation;ui?:Labels}) {
         try {
           const result = await generateDescription(item.file, language, true, cancel.signal);
           setItems(current => current.map(entry => entry.id === item.id ? { ...entry, status: "completed", outputs: result.outputs, language: result.language } : entry));
+          if (typeof result.remaining === "number") setAccess(current => current ? { ...current, remaining: result.remaining } : current);
         } catch (err) {
           const message = err instanceof Error ? err.message : "Generation failed.";
           const blocked = err instanceof ImageRequestError && err.code === "CONTENT_BLOCKED";
@@ -86,8 +91,16 @@ export function BatchWorkspace({lang,ui}:{lang?:Translation;ui?:Labels}) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   const completed = items.filter(item => item.status === "completed").length;
+  const queued = items.filter(item => item.status === "pending" || item.status === "error").length;
+  // Signed-out visitors must sign in; signed-in accounts can generate while the balance covers an image.
+  const signedOut = access !== null && !access.canBatch;
+  const unavailable = access !== null && access.canBatch && !access.generationAvailable;
+  const shortOfCredits = access !== null && access.canBatch && access.generationAvailable && access.remaining < CREDITS_PER_IMAGE;
+  const canGenerate = access !== null && access.canBatch && access.generationAvailable && access.remaining >= CREDITS_PER_IMAGE;
   return <>
-    {access && (!access.canBatch || !access.generationAvailable) && <div role="status" className="page-notice">{!access.generationAvailable ? ui?.error ?? "Generation is unavailable. You can prepare a queue; processing requires an available image service." : <>{(t?.needPro) ?? "Sign in with an active Pro plan to process your queue."} <Link href={root+"/pricing"}>{(ui?.price) ?? "View plans"}</Link></>}</div>}
+    {signedOut && <div role="status" className="page-notice">{(t?.signIn) ?? "Sign in with Google to process your queue."} <UserAuthButton loginLabel={ui?.login} /></div>}
+    {unavailable && <div role="status" className="page-notice">{ui?.error ?? "Generation is unavailable. You can prepare a queue; processing requires an available image service."}</div>}
+    {shortOfCredits && queued > 0 && <div role="status" className="page-notice">{(t?.insufficient) ?? "Not enough credits for another image. Each completed image uses 10 credits."}</div>}
 
     <div className="batch-layout" data-ui>
       <section className="batch-source" aria-label={ui?.upload ?? "Add images"}>
@@ -108,7 +121,7 @@ export function BatchWorkspace({lang,ui}:{lang?:Translation;ui?:Labels}) {
         <div className="batch-queue-heading"><div><h2 id="queue-title">{(t?.queue) ?? "Image queue"}</h2><p aria-live="polite">{completed} / {items.length} {t?.done ?? "images completed"}</p></div><button type="button" onClick={() => remove()} disabled={busy || !items.length} className="batch-clear">{(t?.clear) ?? "Clear queue"}</button></div>
         <div className="batch-tools">
           <div className="batch-language"><label htmlFor="batch-language">{(ui?.output) ?? "Output language"}</label><LanguageSelect id="batch-language" value={language} disabled={busy} onChange={setLanguage} align="start" /></div>
-          <button type="button" onClick={processQueue} disabled={busy || !items.some(item => item.status === "pending" || item.status === "error") || !access?.canBatch || !access?.generationAvailable} className="design-button">{busy && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />}{busy ? ui?.busy ?? "Processing queue…" : ui?.generate ?? "Generate descriptions"}</button>
+          <button type="button" onClick={processQueue} disabled={busy || !queued || !canGenerate} className="design-button">{busy && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />}{busy ? ui?.busy ?? "Processing queue…" : ui?.generate ?? "Generate descriptions"}</button>
           <button type="button" onClick={exportCsv} disabled={!completed || busy} className="quiet-button"><Download size={16} aria-hidden="true" />{(t?.csv) ?? "Export CSV"} ({completed})</button>
         </div>
         {error && <p role="alert" className="batch-error">{error}</p>}

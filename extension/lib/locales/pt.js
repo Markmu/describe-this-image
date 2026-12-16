@@ -36,7 +36,7 @@ const messages = {
   selectAll: "Selecionar tudo", unselectAll: "Desmarcar tudo", host: "{host} · o exame é local e gratuito", scanned: "Exame concluído · {n} imagens", scanned_one: "Exame concluído · {n} imagem",
   skipped: "Ignoradas: {n} (não carregadas {a} · ocultas {b} · sem tamanho {c})", noImages: "Não há imagens que possam ser processadas nesta página.",
   tooMany: "Até {max} imagens por lote; {n} selecionadas. Desmarque algumas.", tooManyAuto: "Mais de {max} imagens estão sem texto alternativo; as primeiras {max} foram selecionadas.",
-  needPro: "A geração em lote requer um plano Pro ativo.", viewPlans: "Ver planos", insufficient: "Créditos insuficientes",
+  insufficient: "Créditos insuficientes",
   generate: "Gerar: {type}", generatePrompt: "Gerar prompt de imagem", generateOne: "Gerar 1 imagem", generateBatch: "Gerar {n} imagens", generateBatch_one: "Gerar {n} imagem",
   viewResults: "Ver resultados", submitQuestion: "Fazer a pergunta",
   creditsSuffix: "{n} créditos", creditsSuffix_one: "{n} crédito", reuseNote: "Reaproveita {n} resultados desta sessão; sem cobrança extra.", reuseNote_one: "Reaproveita {n} resultado desta sessão; sem cobrança extra.",

@@ -4,7 +4,7 @@ import { extensionIdentity, estimateExtension } from "@/lib/extension/grants";
 import { rateLimit } from "@/lib/request-limit";
 import { extensionErrorResponse, extensionHeaders } from "@/lib/extension/http";
 
-// Estimated charge before generation; the server owns the price and the Pro rule.
+// Estimated charge before generation; the server owns the price and answers from the account's balance.
 export async function POST(request: NextRequest) {
   try {
     const identity = await extensionIdentity(request);

@@ -9,7 +9,10 @@ import type { ImageOutputs } from "../image-input";
 export type UsageIdentity = { userId?: string; guestId?: string; guestSource?: string };
 export type UsageStatus = {
   dailyRemaining: number; remaining: number; freeRemaining: number; paidRemaining: number;
-  isPro: boolean; canBatch: boolean; freeAllowance: number; resetsAt: string | null;
+  /** Active paid subscription (plan status only; it grants no feature access). */
+  isPro: boolean;
+  /** Whether this identity may submit batch requests: any signed-in account, whatever its plan or balance. */
+  canBatch: boolean; freeAllowance: number; resetsAt: string | null;
 };
 
 // Historical daily grants used a different denomination. Only this series is spendable.
@@ -114,7 +117,7 @@ async function statusInTransaction(db: PoolClient, identity: UsageIdentity, owne
   const { rows: [pro] } = await db.query(`SELECT EXISTS(SELECT 1 FROM billing_subscriptions
     WHERE user_id=$1 AND paid_through > now() AND status IN ('active','canceled','scheduled_cancel')) AS active`, [identity.userId ?? ""]);
   return { remaining: balance.free + balance.paid, freeRemaining: balance.free, paidRemaining: balance.paid,
-    isPro: pro.active, canBatch: pro.active,
+    isPro: pro.active, canBatch: Boolean(identity.userId),
     freeAllowance: identity.userId ? ACCOUNT_WELCOME_CREDITS + ACCOUNT_DAILY_CREDITS : GUEST_FREE_CREDITS,
     dailyRemaining: balance.daily, resetsAt: resetsAt ?? null };
 }
@@ -141,7 +144,8 @@ export async function reserveUsage(input: UsageIdentity & { requestId: string; b
     // The caller must never run the model twice against the same reservation.
     if (existing.rowCount) throw new BillingError("REQUEST_ALREADY_USED", "This request has already been submitted. Use a new request ID.", 409);
     const status = await statusInTransaction(db,input,ownerId);
-    if (input.batch && !status.canBatch) throw new BillingError("PRO_REQUIRED", "An active Pro subscription is required for batches.", 403);
+    // Batches need a signed-in account, never a subscription: welcome, daily, Starter and Pro credits all pay for them.
+    if (input.batch && !status.canBatch) throw new BillingError("LOGIN_REQUIRED", "Sign in with Google to use batch processing.", 401);
     if (status.remaining < credits) throw new BillingError("QUOTA_EXCEEDED", input.guestId
       ? "The guest trial for this connection has been used. Sign in with Google for welcome credits."
       : "You have insufficient credits for this request.", 429);

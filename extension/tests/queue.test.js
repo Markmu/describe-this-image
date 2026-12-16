@@ -34,8 +34,8 @@ test("rows fail individually with their reason, blocked rows are marked, and not
   assert.equal("retry" in rows.a, false);
 });
 
-test("a session, balance, Pro or permission failure halts the queue; the rest is cancelled, never restarted", async () => {
-  for (const kind of ["auth", "balance", "pro", "permission"]) {
+test("a session, balance or permission failure halts the queue; the rest is cancelled, never restarted", async () => {
+  for (const kind of ["auth", "balance", "permission"]) {
     const rows = {};
     const summary = await runQueue({ items: ["a", "b", "c"].map(key => ({ key })), onUpdate: (item, update) => { rows[item.key] = update; }, process: async item => { if (item.key === "a") throw err(kind); return {}; } });
     assert.equal(rows.a.status, "failed");
@@ -48,7 +48,7 @@ test("a session, balance, Pro or permission failure halts the queue; the rest is
 test("failures are classified for the UI and the retry policy", () => {
   assert.equal(classifyFailure({ status: 401 }), "auth");
   assert.equal(classifyFailure({ status: 403, code: "EXTENSION_ORIGIN_REJECTED" }), "permission");
-  assert.equal(classifyFailure({ status: 403, code: "PRO_REQUIRED" }), "pro");
+  assert.equal(classifyFailure({ status: 403, code: "PRO_REQUIRED" }), "failed", "1.0.7: no Pro kind; only an older server would send this code");
   assert.equal(classifyFailure({ status: 429, code: "QUOTA_EXCEEDED" }), "balance");
   assert.equal(classifyFailure({ status: 422, code: "CONTENT_BLOCKED" }), "blocked");
   assert.equal(classifyFailure({ status: 409, code: "REQUEST_IN_PROGRESS" }), "in-progress");

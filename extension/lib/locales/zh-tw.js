@@ -35,7 +35,7 @@ const messages = {
   selectAll: "全選", unselectAll: "取消全選", host: "{host} · 本機偵測，免費", scanned: "掃描完成 · {n} 張圖片",
   skipped: "略過 {n} 張（未載入 {a} · 隱藏 {b} · 尺寸為零 {c}）", noImages: "頁面中沒有可處理的圖片。",
   tooMany: "一次最多處理 {max} 張，已選 {n} 張。請取消部分選取。", tooManyAuto: "缺少 ALT 的圖片超過 {max} 張，已先選取前 {max} 張。",
-  needPro: "批次產生需要 Pro 訂閱。", viewPlans: "查看方案", insufficient: "點數不足",
+  insufficient: "點數不足",
   generate: "產生{type}", generatePrompt: "產生繪圖提示詞", generateOne: "批次產生 1 張", generateBatch: "批次產生 {n} 張",
   viewResults: "查看結果", submitQuestion: "送出問題",
   creditsSuffix: "{n} 點", reuseNote: "沿用本次工作階段的 {n} 張結果，不重複扣費。", reuseHintSingle: "一次產生四種文案，切換類型不扣點數。",

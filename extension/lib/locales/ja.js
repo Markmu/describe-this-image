@@ -36,7 +36,7 @@ const messages = {
   selectAll: "すべて選択", unselectAll: "選択を解除", host: "{host} · スキャンはローカルで無料です", scanned: "スキャン完了 · {n} 枚の画像",
   skipped: "スキップ {n} 枚（未読み込み {a} · 非表示 {b} · サイズ 0 {c}）", noImages: "処理できる画像がこのページにはありません。",
   tooMany: "1 回に処理できるのは {max} 枚までです。{n} 枚選択されています。選択を解除してください。", tooManyAuto: "ALT なしの画像が {max} 枚を超えるため、最初の {max} 枚を選択しました。",
-  needPro: "一括生成には有効な Pro プランが必要です。", viewPlans: "プランを見る", insufficient: "クレジット不足",
+  insufficient: "クレジット不足",
   generate: "{type}を生成", generatePrompt: "画像プロンプトを生成", generateOne: "1 枚を一括生成", generateBatch: "{n} 枚を一括生成",
   viewResults: "結果を表示", submitQuestion: "質問を送信",
   creditsSuffix: "{n} クレジット", reuseNote: "このセッションの {n} 件の結果を再利用します。追加の課金はありません。", reuseHintSingle: "1 回の生成で 4 種類のテキストが得られます。タイプを切り替えてもクレジットは消費されません。",

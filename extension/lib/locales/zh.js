@@ -35,7 +35,7 @@ const messages = {
   selectAll: "全选", unselectAll: "取消全选", host: "{host} · 本地检测免费", scanned: "扫描完成 · {n} 张图片",
   skipped: "跳过 {n} 张（未加载 {a} · 隐藏 {b} · 尺寸为零 {c}）", noImages: "页面中没有可处理的图片。",
   tooMany: "一次最多处理 {max} 张，已选 {n} 张。请取消部分选择。", tooManyAuto: "缺少 ALT 的图片超过 {max} 张，已先选中前 {max} 张。",
-  needPro: "批量生成需要 Pro 订阅。", viewPlans: "查看套餐", insufficient: "积分不足",
+  insufficient: "积分不足",
   generate: "生成{type}", generatePrompt: "生成绘图提示词", generateOne: "批量生成 1 张", generateBatch: "批量生成 {n} 张",
   viewResults: "查看结果", submitQuestion: "提交问题",
   creditsSuffix: "{n} 积分", reuseNote: "复用本次会话的 {n} 张结果，不重复扣费。", reuseHintSingle: "一次生成四种文案，切换类型不扣积分。",
