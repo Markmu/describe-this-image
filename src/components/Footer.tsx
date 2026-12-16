@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef } from "react";
 
-const directoryListings: { name: string; href: string; badge?: { src: string; width: number; height: number; displayWidth?: number; darkSrc?: string } }[] = [
+const directoryListings: { name: string; href: string; rel?: string; badge?: { src: string; width: number; height: number; displayWidth?: number; darkSrc?: string } }[] = [
   {
     name: "aat.ee Top 1 Daily Winner",
     href: "https://www.aat.ee/projects/describe-this-image",
@@ -149,6 +149,27 @@ const directoryListings: { name: string; href: string; badge?: { src: string; wi
     href: "https://devpages.io",
     badge: { src: "https://devpages.io/badges/listed-on-devpages-dark.svg", width: 200, height: 54 },
   },
+  {
+    name: "AI Toolz Dir",
+    href: "https://www.aitoolzdir.com",
+  },
+  {
+    name: "BuiltByIndies",
+    href: "https://builtbyindies.com/products/describe-this-image?utm_source=badge&utm_medium=embed&utm_campaign=live",
+    badge: { src: "https://builtbyindies.com/badge/80373a49-afba-4a22-a857-420d4848a278.svg", width: 250, height: 60 },
+  },
+  {
+    name: "Featured on ListBulb",
+    href: "https://www.listbulb.com/tools/describe-this-image",
+    rel: "noopener",
+    badge: { src: "https://www.listbulb.com/featured-on-listbulb-light.svg", width: 720, height: 240 },
+  },
+  {
+    name: "Listed on Tool Index",
+    href: "https://toolindex.net/?ref=badge",
+    rel: "nofollow noopener",
+    badge: { src: "https://toolindex.net/badges/listed-on-toolindex.svg", width: 200, height: 54 },
+  },
 ];
 
 function advanceDirectoryTrack(track: HTMLUListElement) {
@@ -199,7 +220,7 @@ function FooterDirectories() {
     <nav className="footer-directories" aria-labelledby="footer-directories-label">
       <p id="footer-directories-label">AI tool directories</p>
       <ul ref={trackRef} className="footer-directory-list" role="list">
-        {directoryListings.map(({ name, href, badge }) => {
+        {directoryListings.map(({ name, href, rel, badge }) => {
           const image = badge && (
             <Image
               src={badge.src}
@@ -218,7 +239,7 @@ function FooterDirectories() {
                 href={href}
                 title={name}
                 target="_blank"
-                rel="noopener noreferrer"
+                rel={rel ?? "noopener noreferrer"}
               >
                 {image ? (
                   badge?.darkSrc ? (
