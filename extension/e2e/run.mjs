@@ -362,12 +362,12 @@ try {
     const otherId = await tabIdFor("http://127.0.0.1:8787/other.html*");
     assert(Number.isInteger(otherId), "other tab id");
     await panel.evaluate(tab => { __dti.state.mode = "single"; return __dti.switchTab(tab); }, { id: otherId, url: `${GALLERY}/other.html?tab=other`, title: "other" });
-    await bodyHas(/尚未选择图片/, 5000);
+    await bodyHas(/选择一张图片/, 5000);
     await shot("S13-other-tab-empty");
     await panel.evaluate(tab => __dti.switchTab(tab), { id: galleryTabId, url: `${GALLERY}/?tab=gallery`, title: "gallery" });
     await bodyHas(/landscape\.jpg/, 5000);
     await gallery.reload(); await gallery.waitForLoadState("networkidle");
-    await bodyHas(/尚未选择图片/, 10000);
+    await bodyHas(/选择一张图片/, 10000);
     await other.close();
   });
 

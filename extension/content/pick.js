@@ -10,15 +10,15 @@
   Object.assign(overlay.style, {
     position: "fixed", left: "0", top: "0", width: "0", height: "0", display: "none", pointerEvents: "none",
     boxSizing: "border-box", zIndex: "2147483647", borderRadius: "4px",
-    boxShadow: "0 0 0 3px #2466b5, 0 0 0 1px rgba(255,255,255,.6) inset", margin: "0", padding: "0",
+    boxShadow: "0 0 0 3px #18bc42, 0 0 0 1px rgba(255,255,255,.6) inset", margin: "0", padding: "0",
     border: "0", background: "transparent", transform: "none", animation: "none", transition: "none",
   });
   const tip = document.createElement("div");
   tip.setAttribute("data-dti-picker", "tip");
   Object.assign(tip.style, {
     position: "fixed", top: "14px", left: "50%", transform: "translateX(-50%)", zIndex: "2147483647", pointerEvents: "none",
-    background: "#1e211f", color: "#fff", font: "500 13px/1.4 -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif",
-    padding: "8px 14px", borderRadius: "999px", boxShadow: "0 6px 24px rgba(0,0,0,.25)", margin: "0", letterSpacing: "normal", textTransform: "none",
+    background: "#1a1a1a", color: "#eeece7", font: "500 13px/1.4 -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif",
+    padding: "8px 14px", borderRadius: "0", boxShadow: "none", margin: "0", letterSpacing: "normal", textTransform: "none",
   });
   tip.textContent = chrome.i18n.getMessage("pickTip") || "Click an image to select it · Esc to cancel";
   const root = document.documentElement;

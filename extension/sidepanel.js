@@ -438,8 +438,9 @@ function renderSingle() {
   const { type } = state.prefs;
   const question = single.question ?? "";
   if (!single.image) {
-    return { content: `<div class="card"><h3>${esc(t("noImageTitle"))}</h3><p>${esc(t("noImageBody", { menu: menuTitle() }))}</p>${accessCard(single.pageError)}
-        <div class="buttons"><button type="button" class="outline" data-action="pick" ${state.busy ? "disabled" : ""}>${icon("pick")} ${esc(t("pick"))}</button><button type="button" class="outline" data-action="file">${esc(t("localFile"))}</button></div>
+    return { content: `<div class="card choose"><button type="button" class="finder" data-action="pick" aria-label="${esc(t("pickPage"))}" ${state.busy ? "disabled" : ""}>
+          <svg viewBox="0 0 160 102" aria-hidden="true"><path d="M10 26V9h18M132 9h18v17M10 76v17h18m104 0h18V76"/><circle cx="103" cy="35" r="13" fill="var(--green)" stroke="none"/><path d="M24 77 61 34l32 37 13-15 18 21H24Z" fill="var(--deep)"/><path d="M61 34 82 77M93 71l5 6"/><path fill="var(--ink)" d="m112 64 25 12-11 2-4 11z"/></svg></button><h3>${esc(t("noImageTitle"))}</h3><p>${esc(t("noImageBody", { menu: menuTitle() }))}</p>${accessCard(single.pageError)}
+        <div class="buttons"><button type="button" class="primary" data-action="pick" ${state.busy ? "disabled" : ""}>${icon("pick")} ${esc(t("pickPage"))}</button><button type="button" class="outline" data-action="file">${esc(t("localFile"))}</button></div>
         <p class="sub" style="margin-top:10px">${esc(t("pickHint"))}</p></div>`, action: "" };
   }
   const image = single.image;
@@ -461,7 +462,7 @@ function renderSingle() {
   let action;
   if (state.busy) action = `<button type="button" class="primary" disabled>${esc(t("generating"))}</button>`;
   else if (result) action = `<button type="button" class="primary" data-action="copy-single">${icon("copy")} ${esc(t("copying"))}</button>`;
-  else action = `<button type="button" class="primary" data-action="generate-single" ${single.fetchError ? "disabled" : ""}>${esc(type === "qa" ? t("submitQuestion") : t("generate", { type: typeName(type) }))}　·　${creditsPerImage()} ${esc(credits())} ${icon("arrow")}</button>`;
+  else action = `<button type="button" class="primary" data-action="generate-single" ${single.fetchError ? "disabled" : ""}>${esc(type === "qa" ? t("submitQuestion") : t("generate", { type: typeName(type) }))}<span class="price">${creditsPerImage()} ${esc(credits())}</span>${icon("arrow")}</button>`;
   return { content, action };
 }
 function renderBatch() {
@@ -471,8 +472,8 @@ function renderBatch() {
     // Older panels stored page access codes in the API error field.
     const kind = batch?.pageError ?? (typeof batch?.error === "string" ? batch.error : null) ?? (state.tab.restricted ? "restricted" : null);
     const title = kind === "restricted" ? t("restrictedTitle") : ["no-access", "gone", "no-tab"].includes(kind) ? t("noAccessTitle") : t("tabBatch");
-    return { content: `<div class="card"><h3>${esc(title)}</h3><p>${esc(t("host", { host: state.tab.url ? safeHost(state.tab.url) : "" }))}</p>${accessCard(kind, true)}
-        <div class="buttons"><button type="button" class="outline" data-action="scan" ${state.busy ? "disabled" : ""}>${esc(batch?.scanning ? t("scanning") : t("scan"))}</button></div></div>`, action: "" };
+    return { content: `<div class="card"><h3>${esc(title)}</h3>${state.tab.url && safeHost(state.tab.url) ? `<p>${esc(t("host", { host: safeHost(state.tab.url) }))}</p>` : ""}${accessCard(kind, true)}
+        <div class="buttons"><button type="button" class="primary" data-action="scan" ${state.busy ? "disabled" : ""}>${esc(batch?.scanning ? t("scanning") : t("scan"))}</button></div></div>`, action: "" };
   }
   if (batch.view === "results" || state.busy || Object.keys(batch.rows ?? {}).length) return renderBatchResults();
   const type = ORDINARY_TYPES.includes(state.prefs.type) ? state.prefs.type : "alt";
@@ -504,7 +505,7 @@ function renderBatch() {
     if (est && !est.canBatch) action = `<button type="button" class="primary" disabled>${esc(t("needPro"))}</button>`;
     else if (est && !est.sufficient) action = `<button type="button" class="primary" disabled>${esc(t("insufficient"))}</button>`;
     else if (planned.allReused) action = `<button type="button" class="primary" data-action="view-results">${esc(t("viewResults"))} ${icon("arrow")}</button>`;
-    else action = `<button type="button" class="primary" data-action="run-batch" ${batch.selected.size > MAX_BATCH ? "disabled" : ""}>${esc(t("generateBatch", { n: planned.need.length }))}　·　${planned.credits} ${esc(credits())} ${icon("arrow")}</button>`;
+    else action = `<button type="button" class="primary" data-action="run-batch" ${batch.selected.size > MAX_BATCH ? "disabled" : ""}>${esc(t(planned.need.length === 1 && state.ui === "en" ? "generateOne" : "generateBatch", { n: planned.need.length }))}<span class="price">${planned.credits} ${esc(credits())}</span>${icon("arrow")}</button>`;
   }
   return { content, action };
 }
@@ -548,13 +549,14 @@ function renderBatchResults() {
 }
 function safeHost(url) { try { return new URL(url).host; } catch { return ""; } }
 function renderConnect() {
-  return `<div class="card"><h3>${esc(t("connectTitle"))}</h3><p>${esc(t("connectBody"))}</p>
-    <div class="buttons"><button type="button" class="primary" data-action="connect" ${state.connecting ? "disabled" : ""}>${esc(state.connecting ? t("connecting") : t("connectButton"))}</button></div>
+  return `<div class="card connect"><img class="cover" src="assets/landscape.jpg" alt=""><h3>${esc(t("connectTitle"))}</h3><p>${esc(t("connectBody"))}</p>
+    <div class="buttons"><button type="button" class="primary" data-action="connect" ${state.connecting ? "disabled" : ""}>${esc(state.connecting ? t("connecting") : t("connectButton"))} ${icon("arrow")}</button></div>
     <details style="margin-top:12px"><summary class="link">${esc(t("pasteCode"))}</summary><p class="sub">${esc(t("pasteCodeHint"))}</p>
     <input type="text" id="paste-input" placeholder="${esc(t("pastePlaceholder"))}" autocomplete="off" spellcheck="false"><div class="buttons"><button type="button" class="outline" data-action="exchange">${esc(t("exchange"))}</button></div></details></div>`;
 }
 function render() {
   if (state.tabId) tabState(); // a "tab cleared" notice can arrive before the state is re-created
+  document.body.classList.toggle("disconnected", state.authState === "out");
   renderHeader();
   renderBanner();
   $("hint").textContent = t("privacy");

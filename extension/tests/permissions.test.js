@@ -16,7 +16,7 @@ test("the manifest requests host permissions for exactly two origins, both on de
   }
   assert.deepEqual(STORAGE_HOST_PATTERNS, ["https://a62e889995897548ce54349d872bcc96.r2.cloudflarestorage.com/*"]);
   assert.deepEqual(SITE_HOST_PATTERNS, ["https://describethisimage.com/*"]);
-  assert.equal(manifest.version, "1.0.3");
+  assert.equal(manifest.version, "1.0.4");
 });
 
 test("upload tickets are only followed to the project's exact storage origin", () => {
