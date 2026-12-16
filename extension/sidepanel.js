@@ -2,17 +2,17 @@
 // text), so nothing carries over to another tab or page. Image bytes never leave this page
 // except in the upload the user starts.
 import { CONFIG } from "./config.js";
-import { detectUiLanguage, translate } from "./lib/i18n.js";
-import { LANGUAGES, ORDINARY_TYPES, SINGLE_TYPES, TASK_TYPES, LANGUAGE_OUTPUTS, MAX_QUESTION_LENGTH, MAX_BATCH, MAX_IMAGE_BYTES, isSupportedType } from "./lib/languages.js";
+import { UI_LANGUAGES, isUiLanguage, detectUiLanguage, normalizeUiLanguage, browserLanguage, translate, errorText } from "./lib/i18n.js";
+import { LANGUAGES, ORDINARY_TYPES, SINGLE_TYPES, TASK_TYPES, LANGUAGE_OUTPUTS, MAX_QUESTION_LENGTH, MAX_BATCH, MAX_IMAGE_BYTES, isSupportedType, batchType } from "./lib/languages.js";
 import { classifyImages, groupImages, defaultSelection, fileNameFor, matchBySrc } from "./lib/scan.js";
 import { buildCsv, downloadCsv } from "./lib/csv.js";
 import { plan, resultKey, contentKeyOf, nextIdempotencyKey } from "./lib/plan.js";
 import { runQueue } from "./lib/queue.js";
 import { estimatePlan } from "./lib/estimate.js";
-import { placeMenu, menuWidth } from "./lib/menu.js";
+import { placeMenu, menuWidth, MENU_MIN_WIDTH, MENU_UI_MIN_WIDTH, MENU_MAX_HEIGHT, MENU_UI_MAX_HEIGHT } from "./lib/menu.js";
 import { ApiError, getAuth, exchangeCode, revoke, session as fetchSession, estimate, createUpload, describe, putObject, requestHostPermission, hasStoragePermission, requestStoragePermission, authorizeUrl } from "./lib/api.js";
 import { STORAGE_HOST_PATTERNS } from "./config.js";
-import { collectRawImages, fetchImageAsDataURL } from "./lib/injected.js";
+import { collectRawImages, fetchImageAsDataURL, startPicker } from "./lib/injected.js";
 
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
@@ -27,10 +27,10 @@ const ICONS = {
 };
 const icon = (name, className = "") => `<svg viewBox="0 0 24 24" aria-hidden="true"${className ? ` class="${className}"` : ""}><path d="${ICONS[name]}"/></svg>`;
 const RESTRICTED_PREFIXES = ["chrome://", "chrome-extension://", "https://chromewebstore.google.com/", "https://chrome.google.com/webstore/", "edge://", "about:", "view-source:", "devtools://", "brave://", "opera://"];
-const menuTitle = () => chrome.i18n.getMessage("contextMenuTitle");
 
 const state = {
-  ui: "zh", t: translate("zh"),
+  // The interface language is fixed by init() before the first render: a saved choice, else the browser's language.
+  ui: "en", t: translate("en"),
   session: null, authState: "unknown", // "in" | "out" | "expired"
   prefs: { type: "alt", language: "English" },
   tabId: null, tab: { url: null, restricted: false },
@@ -45,6 +45,8 @@ const state = {
 const t = (key, params) => state.t(key, params);
 const ts = () => state.tabs.get(state.tabId) ?? null;
 const creditsPerImage = () => state.session?.limits?.creditsPerImage ?? 10;
+const menuTitle = () => t("contextMenuTitle");
+const scanMenuTitle = () => t("contextMenuScan");
 
 function newTabState() {
   return { pageUrl: null, single: { image: null, pageError: null, fetchError: null, problem: null, question: "", key: null, lastError: null, controller: null }, batch: null, results: {} };
@@ -60,8 +62,9 @@ async function persist() {
   const stored = { pageUrl: current.pageUrl, results: current.results,
     single: { ...current.single, image: current.single.image ? { ...current.single.image, blob: undefined, dataUrl: current.single.image.from === "file" ? undefined : current.single.image.dataUrl } : null, controller: undefined },
     batch: current.batch ? { ...current.batch, selected: [...(current.batch.selected ?? [])], controller: undefined, overrides: undefined } : null };
-  // Chrome serializes session values as JSON. Preserve Error.message across tab switches.
-  const errorInfo = error => error instanceof Error ? { message: error.message, kind: error.kind, code: error.code } : error;
+  // Chrome serializes session values as JSON. Errors are kept as kind/code (plus a fetch reason), so the text is
+  // worded in whatever interface language is active when it is shown.
+  const errorInfo = error => error instanceof Error ? { message: error.message, kind: error.kind, code: error.code, fetch: error.fetch ?? undefined } : error;
   stored.single.lastError = errorInfo(stored.single.lastError);
   if (stored.batch) stored.batch.error = errorInfo(stored.batch.error);
   await chrome.storage.session.set({ [stateKey(state.tabId)]: stored }).catch(() => {});
@@ -97,7 +100,7 @@ async function currentTab() {
 async function switchTab(tab) {
   const previous = ts();
   if (previous && state.tabId !== tab?.id) await persist();
-  closeMenu(); // another tab's state is shown now; a menu belongs to the view it was opened in
+  closeContentMenu(); // another tab's state is shown now; an output menu belongs to the view it was opened in
   state.tabId = tab?.id ?? null;
   state.tab = { url: tab?.url ?? null, restricted: isRestricted(tab?.url), file: isFileUrl(tab?.url), title: tab?.title ?? null };
   if (tab?.id) await restore(tab.id);
@@ -144,9 +147,7 @@ function fileToImage(file) {
   const url = URL.createObjectURL(file);
   return { key, fileKey: key, src: url, dataUrl: url, blob: file, type: file.type, size: file.size, alt: null, width: 0, height: 0, fileName: file.name, from: "file" };
 }
-function fetchErrorMessage(reason) {
-  return reason === "too-large" ? t("imageTooLarge") : reason === "type" ? t("imageType") : t("imageFetchFailed");
-}
+const fetchError = reason => ({ kind: "failed", fetch: reason });
 async function selectImage(image) {
   const current = tabState();
   current.single = { ...newTabState().single, image };
@@ -187,7 +188,7 @@ async function refreshSession() {
   } catch (error) {
     if (error instanceof ApiError && error.kind === "auth") { state.authState = "expired"; state.session = null; }
     else if (error instanceof ApiError && error.kind === "permission") { state.authState = "out"; state.session = null; state.permissionDenied = true; }
-    else { state.authState = state.session ? "in" : "out"; state.serviceError = error?.message ?? t("serviceUnavailable"); }
+    else { state.authState = state.session ? "in" : "out"; state.serviceError = error ?? Object.assign(new Error(t("serviceUnavailable")), { kind: "failed" }); }
   }
 }
 async function ensureSignedIn() {
@@ -245,13 +246,16 @@ async function generateSingle() {
   const question = current.single.question ?? "";
   current.single.problem = questionProblem(type, question);
   if (current.single.problem || !image) { render(); return; }
-  if (!(await ensureStoragePermission())) return; // inside the click gesture, before any network call
-  if (!(await ensureSignedIn())) { render(); return; }
+  // The lock is taken synchronously, before the first await: a second click while the permission request or the
+  // sign-in check is still pending starts nothing (two generations sharing one idempotency key would race on the
+  // website). Every early return below passes through the finally, which releases it.
+  state.busy = true;
   const controller = new AbortController();
   current.single.controller = controller;
-  state.busy = true;
   render();
   try {
+    if (!(await ensureStoragePermission())) return; // inside the click gesture, before any network call
+    if (!(await ensureSignedIn())) return;
     Object.assign(current.single, { problem: null, lastError: null });
     const est = await estimate(1, false);
     if (!est.sufficient) throw new ApiError(t("insufficient"), { kind: "balance", code: "QUOTA_EXCEEDED" });
@@ -260,7 +264,7 @@ async function generateSingle() {
     current.results[resultKey(contentKeyOf(image), language, type, question)] = result;
   } catch (error) {
     current.single.key = nextIdempotencyKey(current.single.key, error);
-    current.single.lastError = error?.kind === "fetch" ? { message: fetchErrorMessage(error.reason), kind: "failed" } : error;
+    current.single.lastError = error?.kind === "fetch" ? fetchError(error.reason) : error;
   } finally {
     state.busy = false; current.single.controller = null;
     await persist();
@@ -272,7 +276,7 @@ async function generateSingle() {
 async function scanPage({ auto = false } = {}) {
   const current = ts();
   if (!current || current.batch?.scanning || state.busy) return null;
-  closeMenu(); // the list is replaced by the new scan
+  closeContentMenu(); // the list is replaced by the new scan
   current.batch = { ...(current.batch ?? {}), scanning: true, pageError: null, error: null };
   render();
   let collected;
@@ -307,16 +311,19 @@ function batchPlan() {
   const { type, language } = state.prefs;
   const empty = { chosen: [], reuse: [], need: [], credits: 0, creditsPerImage: creditsPerImage(), allReused: false };
   if (!current?.batch?.groups) return empty;
-  return plan({ items: current.batch.groups, selected: current.batch.selected, results: current.results, type: ORDINARY_TYPES.includes(type) ? type : "alt", language, question: "", creditsPerImage: creditsPerImage() });
+  return plan({ items: current.batch.groups, selected: current.batch.selected, results: current.results, type: batchType(type), language, question: "", creditsPerImage: creditsPerImage() });
 }
-const rowKey = (group, override) => resultKey(override ? contentKeyOf(override) : group.key, state.prefs.language, ORDINARY_TYPES.includes(state.prefs.type) ? state.prefs.type : "alt", "");
+const rowKey = (group, override) => resultKey(override ? contentKeyOf(override) : group.key, state.prefs.language, batchType(state.prefs.type), "");
 function imageFor(group) {
   const override = ts().batch.overrides?.[group.key];
   return override ?? { key: group.key, src: group.src, fileName: group.occurrences[0].fileName };
 }
 async function generateRow(group, { batch = true, controller } = {}) {
   const current = ts();
-  const { type, language } = state.prefs;
+  // Page-images mode offers only the four shared types. A task remembered from single-image mode (Q&A, prompt, OCR)
+  // is shown as ALT and must also be sent as an ordinary generation: a batch Q&A request without a question is refused (400).
+  const type = batchType(state.prefs.type);
+  const { language } = state.prefs;
   current.batch.keys ??= {};
   current.batch.keys[group.key] ??= crypto.randomUUID();
   const override = current.batch.overrides?.[group.key];
@@ -335,11 +342,11 @@ async function runBatch({ onlyFailed = false } = {}) {
   const planned = batchPlan();
   const items = onlyFailed ? planned.chosen.filter(group => ["failed", "cancelled"].includes(current.batch.rows[group.key]?.status)) : planned.need;
   if (!items.length) { current.batch.view = "results"; render(); return; }
-  if (!(await ensureStoragePermission())) return; // inside the click gesture, before any network call
-  if (!(await ensureSignedIn())) { render(); return; }
+  state.busy = true; // synchronous lock before any await, as in generateSingle
   const controller = new AbortController();
-  state.busy = true;
   try {
+    if (!(await ensureStoragePermission())) return; // inside the click gesture, before any network call
+    if (!(await ensureSignedIn())) return;
     Object.assign(current.batch, { running: true, stopped: false, summary: null, error: null, view: "results", controller, runTotal: items.length, runKeys: items.map(group => group.key) });
     // Every queued item gets its row up front so progress reads "done / total" from the start.
     for (const group of items) if (!current.batch.rows[group.key] || current.batch.rows[group.key].status !== "done") current.batch.rows[group.key] = { status: "pending" };
@@ -369,10 +376,10 @@ async function retryRow(key) {
   const group = current?.batch?.groups.find(item => item.key === key);
   if (!group || state.busy || current.batch.rows[key]?.status === "blocked") return;
   if (current.results[rowKey(group, current.batch.overrides?.[key])]) { current.batch.rows[key] = { status: "done" }; render(); return; }
-  if (!(await ensureStoragePermission())) return; // inside the click gesture, before any network call
-  if (!(await ensureSignedIn())) { render(); return; }
-  state.busy = true;
+  state.busy = true; // synchronous lock before any await, as in generateSingle
   try {
+    if (!(await ensureStoragePermission())) return; // inside the click gesture, before any network call
+    if (!(await ensureSignedIn())) return;
     Object.assign(current.batch.rows, { [key]: { status: "running" } });
     current.batch.view = "results";
     render();
@@ -382,7 +389,7 @@ async function retryRow(key) {
     await generateRow(group);
     current.batch.rows[key] = { status: "done" };
   } catch (error) {
-    current.batch.rows[key] = { status: error?.kind === "blocked" ? "blocked" : "failed", error: error?.kind === "fetch" ? { message: fetchErrorMessage(error.reason), kind: "failed", fetch: true } : error };
+    current.batch.rows[key] = { status: error?.kind === "blocked" ? "blocked" : "failed", error: error?.kind === "fetch" ? fetchError(error.reason) : error };
   } finally { state.busy = false; await persist(); render(); }
 }
 
@@ -419,15 +426,26 @@ function renderHeader() {
   const usage = state.session?.usage;
   const label = state.authState === "in" && typeof usage?.remaining === "number"
     ? `${usage.isPro ? t("proCredits", { n: usage.remaining }) : t("credits", { n: usage.remaining })}` : "";
-  $("account").innerHTML = `<button type="button" class="link" data-action="toggle-ui" title="${esc(t("toggleUi"))}">${esc(t("toggleUi"))}</button>` +
-    (state.authState === "in"
-      ? `${state.session?.account?.name ? `<span>${esc(state.session.account.name)}</span>` : ""}<b>${esc(label)}</b><button type="button" data-action="logout">${esc(t("logout"))}</button>`
-      : `<b>${esc(state.authState === "expired" ? t("sessionExpired") : t("loggedOut"))}</b>`);
+  $("account").innerHTML = (state.authState === "in"
+    ? `${state.session?.account?.name ? `<span>${esc(state.session.account.name)}</span>` : ""}<b>${esc(label)}</b><button type="button" data-action="logout">${esc(t("logout"))}</button>`
+    : `<b>${esc(state.authState === "expired" ? t("sessionExpired") : t("loggedOut"))}</b>`);
   for (const [id, mode, name] of [["tab-single", "single", "tabSingle"], ["tab-batch", "batch", "tabBatch"]]) {
     $(id).innerHTML = `${icon(mode === "single" ? "one" : "many")} ${esc(t(name))}`;
     $(id).setAttribute("aria-selected", String(state.mode === mode));
   }
-  document.documentElement.lang = state.ui === "zh" ? "zh-CN" : "en";
+  $("tabs").setAttribute("aria-label", t("modes"));
+}
+/** The interface-language chip: native name of the current language, its tag for fonts and screen readers, and a label in the current language. */
+function renderUiLanguage() {
+  const current = UI_LANGUAGES.find(language => language.code === state.ui) ?? UI_LANGUAGES[0];
+  const button = $("ui-language");
+  const name = button.querySelector("span");
+  name.textContent = current.name;
+  name.lang = current.tag;
+  const label = `${t("uiLanguage")}: ${current.name}`;
+  button.setAttribute("aria-label", label);
+  button.title = label;
+  document.documentElement.lang = current.tag;
 }
 function renderBanner() {
   const current = ts();
@@ -435,10 +453,10 @@ function renderBanner() {
   if (state.authState === "expired") parts.push({ kind: "info", text: t("sessionExpired"), action: "connect", label: t("relogin") });
   if (state.permissionDenied) parts.push({ kind: "error", text: t("permissionDenied"), action: "connect", label: t("connectButton") });
   if (state.storageDenied) parts.push({ kind: "error", text: `${t("storageDenied")} ${t("storagePermission", { host: STORAGE_HOST_PATTERNS[0].replace(/^https:\/\//, "").replace(/\/\*$/, "") })}`, action: "grant-storage", label: t("grantStorage") });
-  if (state.serviceError) parts.push({ kind: "error", text: state.serviceError });
+  if (state.serviceError) parts.push({ kind: "error", text: errorText(state.serviceError, t) });
   if (state.mode === "batch" && current?.batch?.scanned && current.batch.error && !state.busy) {
     const { error } = current.batch;
-    parts.push({ kind: "error", text: error?.message ?? t("serviceUnavailable"), action: error?.kind === "pro" ? "plans" : null, label: error?.kind === "pro" ? t("viewPlans") : null });
+    parts.push({ kind: "error", text: errorText(error, t), action: error?.kind === "pro" ? "plans" : null, label: error?.kind === "pro" ? t("viewPlans") : null });
   }
   const node = $("banner");
   if (!parts.length) { node.hidden = true; node.innerHTML = ""; return; }
@@ -451,12 +469,14 @@ function renderBanner() {
 // listbox below it, styled like the site's language menu. The listbox lives in #menu-layer at the
 // body level, not inside #content, so the re-renders that follow an estimate response or a choice
 // cannot remove it; render() re-attaches it to the new trigger and keeps focus there.
+// The interface language (field "ui") uses the same listbox from a static chip in the footer.
 const optionId = index => `dropdown-option-${index}`;
 const typesFor = () => (state.mode === "batch" ? ORDINARY_TYPES : SINGLE_TYPES);
-const prefsValue = field => (field === "type" ? (typesFor().includes(state.prefs.type) ? state.prefs.type : "alt") : state.prefs.language);
+const prefsValue = field => (field === "ui" ? state.ui : field === "type" ? (typesFor().includes(state.prefs.type) ? state.prefs.type : "alt") : state.prefs.language);
 function dropdownOptions(field) {
+  if (field === "ui") return UI_LANGUAGES.map((language, index) => ({ value: language.code, label: language.name, lang: language.tag, note: language.code === state.ui ? "" : language.tag, heading: index === 0 ? t("uiLanguage") : undefined }));
   if (field === "type") return typesFor().map(type => ({ value: type, label: typeName(type), task: TASK_TYPES.includes(type) }));
-  return languages().map(language => ({ value: language.output, label: language.name, note: language.name === language.output ? "" : language.output }));
+  return languages().map(language => ({ value: language.output, label: language.name, lang: LANGUAGES.find(item => item.output === language.output)?.tag, note: language.name === language.output ? "" : language.output }));
 }
 function fields() {
   return `<div class="fields">${dropdown("type", "start")}${dropdown("language", "end")}</div>`;
@@ -471,9 +491,9 @@ function dropdown(field, align) {
 function optionsHtml(options, value, active) {
   let shownTasks = false;
   return options.map((option, index) => {
-    const heading = option.task && !shownTasks ? `<div class="dropdown-heading" role="presentation">${esc(t("typeTasks"))}</div>` : "";
+    const heading = option.heading ?? (option.task && !shownTasks ? t("typeTasks") : "");
     if (option.task) shownTasks = true;
-    return `${heading}<div class="dropdown-option${index === active ? " active" : ""}" id="${optionId(index)}" role="option" aria-selected="${option.value === value}" data-index="${index}" data-value="${esc(option.value)}"><span class="dropdown-option-text">${esc(option.label)}${option.note ? `<small>${esc(option.note)}</small>` : ""}</span>${option.value === value ? icon("check", "check") : ""}</div>`;
+    return `${heading ? `<div class="dropdown-heading" role="presentation">${esc(heading)}</div>` : ""}<div class="dropdown-option${index === active ? " active" : ""}" id="${optionId(index)}" role="option" aria-selected="${option.value === value}" data-index="${index}" data-value="${esc(option.value)}"><span class="dropdown-option-text"${option.lang ? ` lang="${esc(option.lang)}"` : ""}><span class="dropdown-option-name">${esc(option.label)}</span>${option.note ? `<small>${esc(option.note)}</small>` : ""}</span>${option.value === value ? icon("check", "check") : ""}</div>`;
   }).join("");
 }
 /** Fills (and positions) the menu. The node is reused while the menu is open, so the open animation plays once and a re-render after an estimate response is invisible. */
@@ -484,24 +504,30 @@ function renderMenu() {
   if (!menu || !trigger) { layer.replaceChildren(); return; }
   const options = dropdownOptions(menu.field);
   const value = prefsValue(menu.field);
-  const align = trigger.closest(".dropdown").dataset.align;
+  const align = trigger.dataset.align ?? "start";
+  const minWidth = menu.field === "ui" ? MENU_UI_MIN_WIDTH : MENU_MIN_WIDTH;
+  const maxHeight = menu.field === "ui" ? MENU_UI_MAX_HEIGHT : MENU_MAX_HEIGHT;
   let node = layer.firstElementChild;
   if (!node) {
     node = document.createElement("div");
     node.className = "dropdown-menu"; node.id = "dropdown-list"; node.setAttribute("role", "listbox");
+    node.dataset.menu = menu.field;
     layer.replaceChildren(node);
   }
   node.dataset.align = align;
-  node.setAttribute("aria-labelledby", `${menu.field}-label`);
-  node.innerHTML = optionsHtml(options, value, menu.active);
+  node.setAttribute("aria-labelledby", menu.field === "ui" ? "ui-language" : `${menu.field}-label`);
+  // The options are rebuilt only when something shown in them changed (value, active row, language, mode): a re-render
+  // caused by an estimate response or a session refresh leaves the open listbox's content untouched.
+  const signature = JSON.stringify([menu.field, value, menu.active, state.ui, state.mode, options.map(option => option.label + option.note).join("\u0001")]);
+  if (node.dataset.signature !== signature) { node.innerHTML = optionsHtml(options, value, menu.active); node.dataset.signature = signature; }
   // Measure the content first so the menu flips above the trigger when it does not fit below.
   const box = trigger.getBoundingClientRect();
   const viewport = { width: innerWidth, height: innerHeight };
-  Object.assign(node.style, { width: `${menuWidth({ trigger: box, viewport })}px`, maxHeight: "none", top: "0", bottom: "auto" });
+  Object.assign(node.style, { width: `${menuWidth({ trigger: box, viewport, minWidth })}px`, maxHeight: "none", top: "0", bottom: "auto" });
   const wanted = node.scrollHeight + 2;
-  const { left, top, bottom, width, maxHeight, above } = placeMenu({ trigger: box, viewport, align, menuHeight: wanted });
+  const { left, top, bottom, width, maxHeight: room, above } = placeMenu({ trigger: box, viewport, align, menuHeight: wanted, minWidth, maxHeight });
   node.dataset.above = String(above);
-  Object.assign(node.style, { left: `${left}px`, top: top === null ? "auto" : `${top}px`, bottom: bottom === null ? "auto" : `${bottom}px`, width: `${width}px`, maxHeight: `${maxHeight}px` });
+  Object.assign(node.style, { left: `${left}px`, top: top === null ? "auto" : `${top}px`, bottom: bottom === null ? "auto" : `${bottom}px`, width: `${width}px`, maxHeight: `${room}px` });
   trigger.setAttribute("aria-activedescendant", optionId(menu.active));
   const activeOption = node.querySelector(".active");
   if (activeOption) {
@@ -520,6 +546,10 @@ function openMenu(field) {
   trigger.focus({ preventScroll: true });
   renderMenu();
 }
+/** Closes the open menu unless it is the interface-language menu, which belongs to no tab, mode or view. */
+function closeContentMenu(options) {
+  if (state.menu?.field !== "ui") closeMenu(options);
+}
 function closeMenu({ focus = true } = {}) {
   const menu = state.menu;
   state.menu = null;
@@ -537,13 +567,27 @@ function setActive(index) {
   renderMenu();
 }
 function chooseOption(field, value) {
-  const current = ts();
-  if (!current || !dropdownOptions(field).some(option => option.value === value)) return;
-  state.prefs[field] = value;
-  if (field === "type") current.single.key = null;
-  chrome.storage.local.set({ prefs: state.prefs });
+  if (!dropdownOptions(field).some(option => option.value === value)) return;
+  if (field === "ui") setUiLanguage(value);
+  else {
+    const current = ts();
+    if (!current) return;
+    state.prefs[field] = value;
+    if (field === "type") current.single.key = null;
+    chrome.storage.local.set({ prefs: state.prefs });
+  }
   closeMenu(); // focus returns to the trigger; render() then moves it to the rebuilt trigger
   render();
+}
+/** Switches every string in the panel. Only the wording changes: images, results, the typed question, selections and the output language stay as they are. */
+function setUiLanguage(code) {
+  if (code === state.ui || !isUiLanguage(code)) return;
+  state.ui = code;
+  state.t = translate(code);
+  // Keep the in-memory preferences in step: a later output-type or output-language change saves { ...state.prefs },
+  // and a stale ui value written back there would bounce the panel to the old language through storage.onChanged.
+  state.prefs = { ...state.prefs, ui: code };
+  chrome.storage.local.set({ prefs: state.prefs });
 }
 /** After a re-render: keep an open menu attached to its rebuilt trigger, or close it when its control is gone. */
 function syncMenu() {
@@ -584,7 +628,7 @@ function onTriggerKey(event) {
   }
 }
 function accessCard(kind, batch = false) {
-  if (batch && kind === "no-access") return `<p>${esc(t("scanAccess", { menu: chrome.i18n.getMessage("contextMenuScan") }))}</p>`;
+  if (batch && kind === "no-access") return `<p>${esc(t("scanAccess", { menu: scanMenuTitle() }))}</p>`;
   if (kind === "restricted") return `<p>${esc(t("restrictedBody"))}`;
   if (kind === "unknown") return `<p>${esc(t("pageReadFailed"))}</p>`;
   if (kind === "file") return `<p>${esc(t("fileAccessBody"))}`;
@@ -609,8 +653,8 @@ function renderSingle() {
     <span class="row" style="gap:12px"><button type="button" class="link" data-action="pick" ${state.busy ? "disabled" : ""}>${icon("pick")} ${esc(t("pick"))}</button><button type="button" class="link" data-action="file">${esc(t("localFile"))}</button></span></div>
     ${fields()}${type === "qa" ? `<label>${esc(t("question"))}<input type="text" data-field="question" maxlength="${MAX_QUESTION_LENGTH}" value="${esc(question)}" placeholder="${esc(t("questionPlaceholder"))}"></label><p class="sub">${question.length} / ${MAX_QUESTION_LENGTH}</p>` : ""}`;
   if (single.problem) content += `<div class="banner error" style="margin:12px 0 0"><span>${esc(single.problem)}</span></div>`;
-  if (single.fetchError) content += `<div class="banner error" style="margin:12px 0 0"><span>${esc(fetchErrorMessage(single.fetchError))}</span></div>`;
-  if (single.lastError) content += `<div class="banner error" style="margin:12px 0 0"><span>${esc(single.lastError.message ?? t("serviceUnavailable"))}</span>${["ambiguous", "in-progress"].includes(single.lastError.kind) ? "" : ""}</div>`;
+  if (single.fetchError) content += `<div class="banner error" style="margin:12px 0 0"><span>${esc(errorText(fetchError(single.fetchError), t))}</span></div>`;
+  if (single.lastError) content += `<div class="banner error" style="margin:12px 0 0"><span>${esc(errorText(single.lastError, t))}</span></div>`;
   content += `<div class="box"><div class="row"><b>${esc(typeName(type))}</b><small>${result ? esc(t("chars", { n: (result.kind === "outputs" ? result.outputs[type] : result.text).length })) : ""}</small></div>`;
   if (result) {
     content += `<textarea data-field="result" aria-label="${esc(t("editLabel"))}">${esc(result.kind === "outputs" ? result.outputs[type] : result.text)}</textarea>`;
@@ -621,9 +665,11 @@ function renderSingle() {
   let action;
   if (state.busy) action = `<button type="button" class="primary" disabled>${esc(t("generating"))}</button>`;
   else if (result) action = `<button type="button" class="primary" data-action="copy-single">${icon("copy")} ${esc(t("copying"))}</button>`;
-  else action = `<button type="button" class="primary" data-action="generate-single" ${single.fetchError ? "disabled" : ""}>${esc(type === "qa" ? t("submitQuestion") : t("generate", { type: typeName(type) }))}<span class="price">${creditsPerImage()} ${esc(credits())}</span>${icon("arrow")}</button>`;
+  else action = `<button type="button" class="primary" data-action="generate-single" ${single.fetchError ? "disabled" : ""}>${esc(generateLabel(type))}<span class="price">${creditsPerImage()} ${esc(credits())}</span>${icon("arrow")}</button>`;
   return { content, action };
 }
+/** The Generate button names the chosen type; the three tasks read as their own actions. */
+const generateLabel = type => type === "qa" ? t("submitQuestion") : type === "prompt" ? t("generatePrompt") : type === "ocr" ? t("typeOcr") : t("generate", { type: typeName(type) });
 function renderBatch() {
   const current = ts();
   const batch = current.batch;
@@ -694,7 +740,7 @@ function renderBatchResults() {
     else if (row.status === "blocked") body = `<p class="status blocked">${esc(t("blocked"))} · ${esc(t("blockedRow"))}</p>`;
     else if (row.status === "failed") {
       const retryLabel = ["ambiguous", "in-progress"].includes(row.error?.kind) ? t("retrySame") : t("retry");
-      body = `<p class="status failed">${esc(t("failed"))} · ${esc(row.error?.message ?? "")}</p><div class="tools"><button type="button" class="link" data-action="retry-row" data-key="${esc(group.key)}">${esc(retryLabel)}</button>${row.error?.fetch ? `<button type="button" class="link" data-action="row-file" data-key="${esc(group.key)}">${esc(t("chooseFile"))}</button>` : ""}</div>`;
+      body = `<p class="status failed">${esc(t("failed"))} · ${esc(errorText(row.error, t))}</p><div class="tools"><button type="button" class="link" data-action="retry-row" data-key="${esc(group.key)}">${esc(retryLabel)}</button>${row.error?.fetch ? `<button type="button" class="link" data-action="row-file" data-key="${esc(group.key)}">${esc(t("chooseFile"))}</button>` : ""}</div>`;
     } else if (row.status === "cancelled") body = `<p class="status">${esc(t("cancelled"))}</p>`;
     else body = `<p class="status">${esc(t("pending"))}</p>`;
     return `<div class="result"><img src="${esc(batch.overrides?.[group.key]?.dataUrl ?? group.src)}" alt="" loading="lazy"><div><b>${esc(group.occurrences[0].fileName)}</b>${body}</div></div>`;
@@ -731,10 +777,11 @@ function render() {
   const focused = focusIdentity(document.activeElement);
   document.body.classList.toggle("disconnected", state.authState === "out");
   renderHeader();
+  renderUiLanguage();
   renderBanner();
   $("hint").textContent = t("privacy");
-  if (state.authState === "unknown") { closeMenu({ focus: false }); $("content").innerHTML = `<p class="sub">…</p>`; $("action").innerHTML = ""; return; }
-  if (state.authState === "out") { closeMenu({ focus: false }); $("content").innerHTML = renderConnect(); $("action").innerHTML = ""; return; }
+  if (state.authState === "unknown") { closeContentMenu({ focus: false }); $("content").innerHTML = `<p class="sub">…</p>`; $("action").innerHTML = ""; return; }
+  if (state.authState === "out") { closeContentMenu({ focus: false }); $("content").innerHTML = renderConnect(); $("action").innerHTML = ""; return; }
   const view = state.mode === "single" ? renderSingle() : renderBatch();
   $("content").innerHTML = view.content;
   $("action").innerHTML = view.action;
@@ -771,7 +818,7 @@ async function exchangePasted() {
   const code = $("paste-input")?.value.trim();
   if (!code) return;
   try { await acceptTokens(await exchangeCode(code)); }
-  catch (error) { toast(error instanceof ApiError ? error.message : t("invalidCode")); }
+  catch (error) { toast(errorText(error, t)); }
 }
 async function pickFile() {
   const input = $("file-input");
@@ -799,16 +846,15 @@ async function pickFile() {
 async function handleAction(action, target) {
   const current = ts();
   switch (action) {
-    case "toggle-ui": state.ui = state.ui === "zh" ? "en" : "zh"; state.t = translate(state.ui); chrome.storage.local.set({ prefs: { ...state.prefs, ui: state.ui } }); render(); break;
-    case "mode-single": closeMenu({ focus: false }); state.mode = "single"; render(); break;
-    case "mode-batch": closeMenu({ focus: false }); state.mode = "batch"; if (!current?.batch && !state.busy) await scanPage({ auto: true }); else render(); break;
+    case "mode-single": closeContentMenu({ focus: false }); state.mode = "single"; render(); break;
+    case "mode-batch": closeContentMenu({ focus: false }); state.mode = "batch"; if (!current?.batch && !state.busy) await scanPage({ auto: true }); else render(); break;
     case "connect": await connect(); break;
     case "exchange": await exchangePasted(); break;
     case "logout": try { await revoke(); } catch { /* already invalid */ } clearEstimates(); state.authState = "out"; state.session = null; render(); break;
     case "plans": await chrome.tabs.create({ url: `${CONFIG.SITE_ORIGIN}/pricing` }); break;
     case "grant-storage": await ensureStoragePermission(); break;
     case "pick":
-      try { await runInTab({ files: ["content/pick.js"] }); toast(t("pickHint")); }
+      try { await runInTab({ func: startPicker, args: [t("pickTip")] }); toast(t("pickHint")); }
       catch (error) { if (current) { current.single.pageError = error.kind; render(); } }
       break;
     case "file": state.pickingFor = target.dataset.key ?? null; await pickFile(); break;
@@ -841,7 +887,9 @@ async function handleAction(action, target) {
     case "expand": target.classList.toggle("expanded"); break;
   }
 }
-for (const id of ["content", "action", "banner", "account"]) $(id).addEventListener("click", event => {
+// Each container is listed once and none contains another, so one click reaches exactly one listener (the footer
+// bar holds only the interface-language chip; #action inside the footer has its own listener).
+for (const id of ["content", "action", "banner", "account", "footer-bar"]) $(id).addEventListener("click", event => {
   const trigger = event.target.closest("[data-dropdown]");
   if (trigger) {
     // Keyboard activation is handled on keydown; the click the browser synthesizes for Enter/Space is cancelled there and on keyup.
@@ -912,7 +960,7 @@ async function processSelection(tabId) {
   await chrome.storage.session.remove(key);
   if (selection.kind === "scan") { state.mode = "batch"; await scanPage({ auto: true }); return; }
   if (selection.kind === "picked" && !selection.result?.ok) return; // Esc, timeout or restart: nothing is selected or sent.
-  closeMenu({ focus: false }); // a new image is shown
+  closeContentMenu({ focus: false }); // a new image is shown
   state.mode = "single";
   const current = tabState();
   try {
@@ -933,7 +981,8 @@ async function processSelection(tabId) {
 async function init() {
   const stored = await chrome.storage.local.get(["prefs"]);
   if (stored.prefs) state.prefs = { ...state.prefs, ...stored.prefs };
-  state.ui = stored.prefs?.ui ?? detectUiLanguage();
+  // A saved choice wins (legacy "zh" / "en" values included); anything unusable falls back to the browser's language.
+  state.ui = normalizeUiLanguage(stored.prefs?.ui) ?? detectUiLanguage(browserLanguage());
   state.t = translate(state.ui);
   await refreshSession();
   await switchTab(await currentTab());
@@ -958,6 +1007,11 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "session" && changes[`selection:${state.tabId}`]) void processSelection(state.tabId);
   if (area === "local" && changes.auth) void refreshSession().then(render);
+  // Another panel window switched the interface language: follow it.
+  if (area === "local" && changes.prefs) {
+    const ui = normalizeUiLanguage(changes.prefs.newValue?.ui);
+    if (ui && ui !== state.ui) { state.ui = ui; state.t = translate(ui); state.prefs = { ...state.prefs, ui }; render(); }
+  }
 });
 chrome.runtime.onMessage.addListener(message => {
   if (message?.type === "dti:toolbar" && message.tabId === state.tabId && !state.busy) {
@@ -975,4 +1029,4 @@ chrome.runtime.onMessage.addListener(message => {
 void init();
 
 // Test hook: the harness drives the panel through the same functions the UI uses.
-globalThis.__dti = { state, scanPage, runBatch, generateSingle, retryRow, csvRows, render, processSelection, switchTab, refreshSession, refreshEstimate, openMenu, closeMenu, chooseOption, rowText };
+globalThis.__dti = { state, scanPage, runBatch, generateSingle, retryRow, csvRows, render, processSelection, switchTab, refreshSession, refreshEstimate, openMenu, closeMenu, chooseOption, setUiLanguage, rowText };

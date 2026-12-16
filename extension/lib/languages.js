@@ -1,16 +1,18 @@
-// Output languages match the website's 11 supported output languages (src/lib/i18n/routes.ts).
+// Output languages match the website's 11 supported output languages (src/lib/i18n/routes.ts): `output` is the
+// value sent to the API, `name` the native name shown in the menu, `tag` the BCP 47 tag for lang="" attributes
+// (so 简体中文 and 繁體中文 use the right glyph variants). These are independent of the interface language.
 export const LANGUAGES = Object.freeze([
-  { output: "English", name: "English" },
-  { output: "Chinese", name: "简体中文" },
-  { output: "Traditional Chinese", name: "繁體中文" },
-  { output: "Spanish", name: "Español" },
-  { output: "Japanese", name: "日本語" },
-  { output: "French", name: "Français" },
-  { output: "Korean", name: "한국어" },
-  { output: "German", name: "Deutsch" },
-  { output: "Portuguese", name: "Português" },
-  { output: "Italian", name: "Italiano" },
-  { output: "Russian", name: "Русский" },
+  { output: "English", name: "English", tag: "en" },
+  { output: "Chinese", name: "简体中文", tag: "zh-Hans" },
+  { output: "Traditional Chinese", name: "繁體中文", tag: "zh-Hant" },
+  { output: "Spanish", name: "Español", tag: "es" },
+  { output: "Japanese", name: "日本語", tag: "ja" },
+  { output: "French", name: "Français", tag: "fr" },
+  { output: "Korean", name: "한국어", tag: "ko" },
+  { output: "German", name: "Deutsch", tag: "de" },
+  { output: "Portuguese", name: "Português", tag: "pt" },
+  { output: "Italian", name: "Italiano", tag: "it" },
+  { output: "Russian", name: "Русский", tag: "ru" },
 ]);
 export const LANGUAGE_OUTPUTS = LANGUAGES.map(language => language.output);
 
@@ -28,6 +30,11 @@ export function taskKey(type, question = "") {
   if (ORDINARY_TYPES.includes(type)) return "text";
   if (type === "qa") return `qa:${question.trim()}`;
   return type;
+}
+
+/** Page-images mode offers only the four shared types: a task remembered from single-image mode is treated as ALT, for display and for the request. */
+export function batchType(type) {
+  return ORDINARY_TYPES.includes(type) ? type : "alt";
 }
 
 export function isSupportedType(type) {

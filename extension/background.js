@@ -2,20 +2,36 @@
 // externally_connectable authorization hand-over from the website.
 import { CONFIG } from "./config.js";
 import { exchangeCode } from "./lib/api.js";
+import { detectUiLanguage, normalizeUiLanguage, contextMenuTitles } from "./lib/i18n.js";
 
 const MENU_IMAGE = "dti-describe-image";
 const MENU_SCAN = "dti-scan-page";
 const PENDING_AUTH_TTL_MS = 10 * 60_000;
+let menusReady = Promise.resolve();
 
+// The context-menu titles follow the interface language the panel uses: the saved choice when there is one
+// (the same legacy-tolerant rule as the panel), otherwise the browser's language.
+async function menuTitles() {
+  const { prefs } = await chrome.storage.local.get("prefs").catch(() => ({}));
+  const language = normalizeUiLanguage(prefs?.ui) ?? detectUiLanguage(chrome.i18n.getUILanguage());
+  return contextMenuTitles(language);
+}
+/** Serialized so two quick rebuilds (startup plus a language change) never race. */
 function setupMenus() {
-  chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: MENU_IMAGE, title: chrome.i18n.getMessage("contextMenuTitle"), contexts: ["image"] });
-    chrome.contextMenus.create({ id: MENU_SCAN, title: chrome.i18n.getMessage("contextMenuScan"), contexts: ["page"] });
-  });
+  menusReady = menusReady.then(async () => {
+    const titles = await menuTitles();
+    await chrome.contextMenus.removeAll(() => void chrome.runtime.lastError);
+    chrome.contextMenus.create({ id: MENU_IMAGE, title: titles.image, contexts: ["image"] });
+    chrome.contextMenus.create({ id: MENU_SCAN, title: titles.scan, contexts: ["page"] });
+  }).catch(() => {});
+  return menusReady;
 }
 chrome.runtime.onInstalled.addListener(setupMenus);
 chrome.runtime.onStartup.addListener(setupMenus);
 setupMenus();
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.prefs) setupMenus();
+});
 
 // The toolbar click grants activeTab. Open without toggling an existing panel closed.
 chrome.sidePanel?.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});

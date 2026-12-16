@@ -434,7 +434,7 @@ try {
     // Single mode with an image, batch mode with the scanned list; closed, type menu open, language menu open.
     const widths = [320, 380];
     for (const ui of ["zh", "en"]) {
-      if ((await panel.evaluate(() => __dti.state.ui)) !== ui) await panel.click('[data-action="toggle-ui"]');
+      if ((await panel.evaluate(() => __dti.state.ui)) !== ui) { await panel.click("#ui-language"); await panel.waitForSelector("#dropdown-list"); await panel.click(`#dropdown-list [role="option"][data-value="${ui}"]`); await panel.waitForSelector("#dropdown-list", { state: "detached" }); }
       for (const width of widths) {
         await panel.setViewportSize({ width, height: 720 });
         await panel.click("#tab-single");

@@ -1,119 +1,129 @@
-// UI strings. The interface ships in Chinese and English; output languages are separate.
-export const MESSAGES = {
-  zh: {
-    appName: "Describe This Image",
-    tabSingle: "单张图片", tabBatch: "页面图片",
-    connect: "连接 describethisimage.com 账户", connectTitle: "连接账户",
-    connectBody: "登录后扩展使用你账户的积分。授权在网站页面完成，扩展不会读取浏览器 Cookie。",
-    connectButton: "连接账户", connecting: "正在打开授权页面…", connectPermission: "需要访问 describethisimage.com 的权限才能连接。",
-    pasteCode: "粘贴授权码", pasteCodeHint: "在网站授权页点击「授权」后，若未自动返回，请复制授权码粘贴到此处。",
-    pastePlaceholder: "授权码", exchange: "完成连接", invalidCode: "授权码无效或已过期，请重新授权。",
-    logout: "退出登录", loggedOut: "未登录", loggedInAs: "已登录：{name}", connected: "已连接账户",
-    sessionExpired: "登录已失效，请重新登录。", relogin: "重新登录",
-    networkError: "网络连接失败，请检查网络后重试。", permissionDenied: "未授予网站访问权限，扩展无法连接 describethisimage.com。",
-    serviceUnavailable: "网站服务暂时不可用，请稍后重试。",
-    credits: "{n} 积分", proCredits: "Pro · {n} 积分", freeImages: "约 {n} 张",
-    outputType: "输出类型", outputLanguage: "输出语言",
-    typeAlt: "替代文本 · ALT", typeShort: "简短图注", typeDetailed: "详细描述", typeSocial: "社交文案",
-    typePrompt: "绘图提示词", typeOcr: "提取文字", typeQa: "图片问答", typeTasks: "独立任务 · 分别计费",
-    question: "关于图片的问题", questionPlaceholder: "图中有哪些细节？", questionRequired: "请填写 1–500 字符的问题。",
-    pickPage: "从网页选图", noImageTitle: "选择一张图片", noImageBody: "右键网页中的图片，选择「{menu}」；或点击工具栏图标后使用下面的按钮。",
-    pick: "换图", pickHint: "将鼠标指向图片显示轮廓，点击选择，Esc 取消。",
-    localFile: "选择本地文件", scan: "扫描页面图片", rescan: "重新扫描", scanning: "正在扫描…",
-    pageReadFailed: "读取网页失败。请刷新网页，点击工具栏中的插件图标后重试。",
-    restrictedTitle: "此页面无法读取图片", restrictedBody: "浏览器内部页面、网上应用店和扩展页面不允许读取内容。请切换到普通网页。",
-    fileAccessBody: "读取本地文件需要在 chrome://extensions 中开启「允许访问文件网址」。",
-    scanAccess: "请在目标网页空白处点右键，选择「{menu}」，或点击 Chrome 工具栏中的 Describe This Image 图标触发扫描。",
-    noAccessTitle: "尚未获得此页面的访问权限", noAccessBody: "请点击工具栏上的扩展图标，或右键图片选择「{menu}」，再试一次。",
-    imageFetchFailed: "无法读取这张图片（跨域限制或图片已失效）。可改用本地文件。",
-    imageTooLarge: "图片超过 10 MB，无法处理。", imageType: "仅支持 JPG、PNG、WebP、GIF。",
-    missingAlt: "缺少 ALT", emptyAlt: "空 ALT", hasAlt: "已有 ALT", occurrences: "{n} 处",
-    emptyAltNote: "空 ALT 可能代表装饰图，请核对用途。", onlyMissing: "仅看缺少 ALT",
-    selectAll: "全选", unselectAll: "取消全选", host: "{host} · 本地检测免费", scanned: "扫描完成 · {n} 张图片",
-    skipped: "跳过 {n} 张（未加载 {a} · 隐藏 {b} · 尺寸为零 {c}）", noImages: "页面中没有可处理的图片。",
-    tooMany: "一次最多处理 {max} 张，已选 {n} 张。请取消部分选择。", tooManyAuto: "缺少 ALT 的图片超过 {max} 张，已先选中前 {max} 张。",
-    needPro: "批量生成需要 Pro 订阅。", viewPlans: "查看套餐", insufficient: "积分不足",
-    generate: "生成{type}", generateOne: "批量生成 1 张", generateBatch: "批量生成 {n} 张", viewResults: "查看结果", submitQuestion: "提交问题",
-    creditsSuffix: "{n} 积分", reuseNote: "复用本次会话的 {n} 张结果，不重复扣费。", reuseHintSingle: "一次生成四种文案，切换类型不扣积分。",
-    separateTask: "独立任务，每次生成消耗 {n} 积分。", chars: "{n} 字符", editLabel: "编辑文案",
-    generating: "生成中…", copying: "复制结果", copied: "复制成功", copyFailed: "复制失败，请选中文字复制。",
-    privacy: "图片将交由 describethisimage.com 处理。不上传网页 HTML、Cookie 或浏览记录。",
-    running: "生成中 · {done} / {total}", stop: "停止后续任务", waitingStop: "等待当前图片完成…",
-    stopped: "已停止：完成 {done} 张，取消 {n} 张。", continueRun: "继续生成剩余 {n} 张",
-    done: "完成 {n} 张", back: "返回选择", partial: "部分完成：{done} 张成功，{failed} 张失败。",
-    csvNote: "{lang} · CSV 包含文件名、原 ALT、语言和四种文案", copyAll: "复制全部", exportCsv: "导出 CSV",
-    copyRow: "复制", retry: "重试", retrySame: "重试（同一请求，不重复扣费）", chooseFile: "选择文件",
-    failed: "失败", blocked: "审核拦截", cancelled: "已取消", pending: "等待中", processing: "处理中",
-    inProgress: "上一次请求仍在处理中，请稍后再查询。", unknownResult: "结果未知，请重试同一请求。",
-    expanded: "展开", collapsed: "收起", toggleUi: "EN",
-    stale: "页面已切换，请重新选择图片。", nothingSelected: "请至少选择一张图片。",
-    uploadFailed: "图片上传失败，请重试。", rateLimited: "请求过于频繁，请稍后再试。",
-    storagePermission: "需要上传权限：扩展会把图片直接上传到网站的对象存储 {host}（仅此一个主机，不上传其他内容）。",
-    grantStorage: "允许上传", storageDenied: "未授予上传权限，无法上传图片。",
-    blockedRow: "图片未通过内容安全检查，已退回积分。", refunded: "已退回积分",
-  },
-  en: {
-    appName: "Describe This Image",
-    tabSingle: "Single image", tabBatch: "Page images",
-    connect: "Connect your describethisimage.com account", connectTitle: "Connect account",
-    connectBody: "The extension uses your account's credits. Authorization happens on the website; the extension never reads browser cookies.",
-    connectButton: "Connect account", connecting: "Opening the authorization page…", connectPermission: "Access to describethisimage.com is required to connect.",
-    pasteCode: "Paste an authorization code", pasteCodeHint: "After choosing Authorize on the website, copy the code here if the extension does not receive it automatically.",
-    pastePlaceholder: "Authorization code", exchange: "Finish connecting", invalidCode: "This code is invalid or expired. Authorize again.",
-    logout: "Sign out", loggedOut: "Not signed in", loggedInAs: "Signed in as {name}", connected: "Account connected",
-    sessionExpired: "Your session expired. Sign in again.", relogin: "Sign in again",
-    networkError: "Network connection failed. Check your connection and retry.", permissionDenied: "Without access to the website the extension cannot reach describethisimage.com.",
-    serviceUnavailable: "The website service is temporarily unavailable. Please try again later.",
-    credits: "{n} credits", proCredits: "Pro · {n} credits", freeImages: "about {n} images",
-    outputType: "Output type", outputLanguage: "Output language",
-    typeAlt: "Alt text", typeShort: "Short caption", typeDetailed: "Detailed description", typeSocial: "Social caption",
-    typePrompt: "Image prompt", typeOcr: "Extract text", typeQa: "Image Q&A", typeTasks: "Separate tasks · billed separately",
-    question: "Question about the image", questionPlaceholder: "What details are visible?", questionRequired: "Enter a question of 1–500 characters.",
-    pickPage: "Pick from page", noImageTitle: "Choose an image", noImageBody: "Right-click an image on the page and choose “{menu}”, or click the toolbar icon and use the buttons below.",
-    pick: "Change image", pickHint: "Hover to outline an image, click to select, press Esc to cancel.",
-    localFile: "Choose local file", scan: "Scan page images", rescan: "Rescan", scanning: "Scanning…",
-    pageReadFailed: "Could not read this page. Reload it, click the extension icon in the toolbar and try again.",
-    restrictedTitle: "Images on this page cannot be read", restrictedBody: "Browser internals, the Web Store and extension pages do not allow content access. Open a regular web page.",
-    fileAccessBody: "Reading local files needs “Allow access to file URLs” enabled in chrome://extensions.",
-    scanAccess: "Right-click an empty area of the page and choose “{menu}”, or click Describe This Image in the Chrome toolbar to retry the scan.",
-    noAccessTitle: "No access to this page yet", noAccessBody: "Click the extension icon in the toolbar, or right-click an image and choose “{menu}”, then try again.",
-    imageFetchFailed: "This image could not be read (cross-origin restriction or expired image). Choose the local file instead.",
-    imageTooLarge: "The image is larger than 10 MB and cannot be processed.", imageType: "Only JPG, PNG, WebP and GIF are supported.",
-    missingAlt: "Missing alt", emptyAlt: "Empty alt", hasAlt: "Has alt", occurrences: "{n} places",
-    emptyAltNote: "An empty alt may mean the image is decorative. Check its purpose.", onlyMissing: "Only missing alt",
-    selectAll: "Select all", unselectAll: "Deselect all", host: "{host} · scanning is local and free", scanned: "Scan complete · {n} images",
-    skipped: "Skipped {n} (not loaded {a} · hidden {b} · zero size {c})", noImages: "No processable images on this page.",
-    tooMany: "Up to {max} images per batch; {n} selected. Deselect some images.", tooManyAuto: "More than {max} images are missing alt; the first {max} were selected.",
-    needPro: "Batch generation requires an active Pro plan.", viewPlans: "View plans", insufficient: "Insufficient credits",
-    generate: "Generate {type}", generateOne: "Generate 1 image", generateBatch: "Generate {n} images", viewResults: "View results", submitQuestion: "Ask question",
-    creditsSuffix: "{n} credits", reuseNote: "Reuses {n} results from this session; no extra charge.", reuseHintSingle: "One generation returns all four texts; switching types is free.",
-    separateTask: "A separate task; each generation costs {n} credits.", chars: "{n} characters", editLabel: "Edit text",
-    generating: "Generating…", copying: "Copy result", copied: "Copied", copyFailed: "Copy failed. Select the text and copy it.",
-    privacy: "Images are processed by describethisimage.com. Page HTML, cookies and browsing history are never uploaded.",
-    running: "Generating · {done} / {total}", stop: "Stop remaining", waitingStop: "Waiting for the current image…",
-    stopped: "Stopped: {done} done, {n} cancelled.", continueRun: "Continue with the remaining {n}",
-    done: "{n} completed", back: "Back to selection", partial: "Partially complete: {done} succeeded, {failed} failed.",
-    csvNote: "{lang} · CSV includes file name, original alt, language and the four texts", copyAll: "Copy all", exportCsv: "Export CSV",
-    copyRow: "Copy", retry: "Retry", retrySame: "Retry (same request, no double charge)", chooseFile: "Choose file",
-    failed: "Failed", blocked: "Blocked", cancelled: "Cancelled", pending: "Pending", processing: "Processing",
-    inProgress: "The earlier request is still processing. Check again shortly.", unknownResult: "Result unknown. Retry the same request.",
-    expanded: "Expand", collapsed: "Collapse", toggleUi: "中文",
-    stale: "The page changed. Select an image again.", nothingSelected: "Select at least one image.",
-    uploadFailed: "Image upload failed. Please retry.", rateLimited: "Too many requests. Please wait and try again.",
-    storagePermission: "Upload permission needed: the extension uploads images directly to the website's storage host {host} (this one host only, nothing else).",
-    grantStorage: "Allow uploads", storageDenied: "Upload permission was declined, so images cannot be uploaded.",
-    blockedRow: "The image failed the content safety check; credits were returned.", refunded: "Credits returned",
-  },
-};
+// Interface languages: the website's 11 locales (src/lib/i18n/routes.ts). The panel ships all of them and renders
+// entirely offline. The interface language (the language of these strings) and the output language (the language of
+// generated results, see lib/languages.js) are two different choices and never affect each other.
+import en from "./locales/en.js";
+import zh from "./locales/zh.js";
+import zhTw from "./locales/zh-tw.js";
+import es from "./locales/es.js";
+import fr from "./locales/fr.js";
+import de from "./locales/de.js";
+import ja from "./locales/ja.js";
+import ko from "./locales/ko.js";
+import pt from "./locales/pt.js";
+import it from "./locales/it.js";
+import ru from "./locales/ru.js";
 
-export function detectUiLanguage() {
+export const MESSAGES = Object.freeze({ en, zh, "zh-tw": zhTw, es, fr, de, ja, ko, pt, it, ru });
+
+/** Every interface language with its native name and BCP 47 tag (`tag` goes into lang="" attributes). */
+export const UI_LANGUAGES = Object.freeze([
+  { code: "en", name: "English", tag: "en" },
+  { code: "zh", name: "简体中文", tag: "zh-Hans" },
+  { code: "zh-tw", name: "繁體中文", tag: "zh-Hant" },
+  { code: "es", name: "Español", tag: "es" },
+  { code: "fr", name: "Français", tag: "fr" },
+  { code: "de", name: "Deutsch", tag: "de" },
+  { code: "ja", name: "日本語", tag: "ja" },
+  { code: "ko", name: "한국어", tag: "ko" },
+  { code: "pt", name: "Português", tag: "pt" },
+  { code: "it", name: "Italiano", tag: "it" },
+  { code: "ru", name: "Русский", tag: "ru" },
+]);
+const byCode = new Map(UI_LANGUAGES.map(language => [language.code, language]));
+const TRADITIONAL_CHINESE = new Set(["tw", "hk", "mo", "hant"]);
+
+export const isUiLanguage = code => byCode.has(code);
+export const uiLanguageTag = code => byCode.get(code)?.tag ?? "en";
+
+/** The browser's interface language (what Chrome's own menus are shown in). */
+export function browserLanguage() {
   try {
-    const language = typeof chrome !== "undefined" && chrome.i18n ? chrome.i18n.getUILanguage() : navigator.language;
-    return /^zh\b/i.test(language || "") ? "zh" : "en";
-  } catch { return "en"; }
+    if (typeof chrome !== "undefined" && chrome.i18n?.getUILanguage) return chrome.i18n.getUILanguage();
+  } catch { /* fall through */ }
+  return typeof navigator === "undefined" ? "" : navigator.language;
 }
 
+/**
+ * First-use detection from a BCP 47 tag (normally the browser UI language):
+ * zh-CN / zh-Hans → zh; zh-TW / zh-HK / zh-Hant → zh-tw; pt-BR / pt-PT → pt; otherwise an exact match, then the
+ * primary language alone, then English.
+ */
+export function detectUiLanguage(tag) {
+  const raw = String(tag ?? "").trim().toLowerCase().replace(/_/g, "-");
+  if (!raw) return "en";
+  const [primary, ...subtags] = raw.split("-");
+  if (primary === "zh") return subtags.some(subtag => TRADITIONAL_CHINESE.has(subtag)) ? "zh-tw" : "zh";
+  if (byCode.has(raw)) return raw;
+  return byCode.has(primary) ? primary : "en";
+}
+
+/**
+ * A stored interface-language preference: a valid language code, or a tag that maps to one (legacy values such as
+ * "zh-CN" or "pt-BR" keep working). Anything else is null so the caller falls back to detection.
+ */
+export function normalizeUiLanguage(value) {
+  if (byCode.has(value)) return value;
+  if (typeof value !== "string" || !value.trim()) return null;
+  const primary = value.trim().toLowerCase().replace(/_/g, "-").split("-")[0];
+  return primary === "zh" || byCode.has(primary) ? detectUiLanguage(value) : null;
+}
+
+/** CLDR-style plural form for a count: Russian needs one/few/many, the other languages one/other. */
+export function pluralForm(language, count) {
+  const n = typeof count === "number" ? count : Number(String(count ?? "").trim());
+  if (language !== "ru") return n === 1 ? "one" : "other";
+  if (!Number.isFinite(n) || n !== Math.floor(n)) return "other";
+  const abs = Math.abs(n), mod10 = abs % 10, mod100 = abs % 100;
+  if (mod10 === 1 && mod100 !== 11) return "one";
+  if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) return "few";
+  return "many";
+}
+
+/** Base key of a plural variant ("credits_one" → "credits"); keys without a plural suffix are returned unchanged. */
+export const baseKey = key => key.replace(/_(one|few|many|other)$/, "");
+
+/** `t(key, params)`: params replace `{name}` placeholders; `n` also selects the plural form. Falls back to English, then to the key. */
 export function translate(language) {
   const table = MESSAGES[language] ?? MESSAGES.en;
-  return (key, params = {}) => (table[key] ?? MESSAGES.en[key] ?? key).replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? ""));
+  return (key, params = {}) => {
+    const form = pluralForm(language, params.n);
+    const text = table[`${key}_${form}`] ?? table[key] ?? MESSAGES.en[`${key}_${form}`] ?? MESSAGES.en[key] ?? key;
+    return text.replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? ""));
+  };
+}
+
+/** The two context-menu titles in an interface language (used by the service worker, which has no panel). */
+export function contextMenuTitles(language) {
+  const t = translate(language);
+  return { image: t("contextMenuTitle"), scan: t("contextMenuScan") };
+}
+
+/**
+ * Text for a failure as the UI shows it. Failures the extension knows (by kind or code) are worded in the current
+ * interface language at display time, so an error stored in one language reads correctly after a switch; a message
+ * from the server is shown as sent.
+ */
+export function errorText(error, t) {
+  if (!error) return t("serviceUnavailable");
+  if (error.fetch) return t(error.fetch === "too-large" ? "imageTooLarge" : error.fetch === "type" ? "imageType" : "imageFetchFailed");
+  if (error.kind === "aborted") return t("cancelled");
+  if (error.kind === "auth") return t("sessionExpired");
+  if (error.kind === "permission") return t("permissionDenied");
+  if (error.kind === "pro") return t("needPro");
+  if (error.kind === "balance") return t("insufficient");
+  if (error.kind === "blocked") return t("blockedRow");
+  if (error.kind === "rate") return t("rateLimited");
+  if (error.kind === "in-progress") return t("inProgress");
+  switch (error.code) {
+    case "NETWORK": case "TIMEOUT": return t("networkError");
+    case "RATE_LIMITED": return t("rateLimited");
+    case "REQUEST_IN_PROGRESS": return t("inProgress");
+    case "IMAGE_UPLOAD_FAILED": case "STORAGE_URL_REJECTED": return t("uploadFailed");
+    case "INVALID_CODE": return t("invalidCode");
+    case "EXTENSION_NOT_CONFIGURED": return t("serviceUnavailable");
+  }
+  if (error.kind === "ambiguous") return t("unknownResult");
+  // A 5xx from the website (the server refunds before answering) or a failed request: the same retry advice in every language.
+  if (error.status >= 500 || error.code === "REQUEST_FAILED") return t("serviceUnavailable");
+  return error.message || t("serviceUnavailable");
 }

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,15 +11,22 @@
     <h1><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M14.3 8 20 17.8 M9.7 8H21 M7.4 12 13 2.2 M9.7 16 4 6.2 M14.3 16H3 M16.6 12 11 21.8"/></svg><span>Describe<br>this image.</span></h1>
     <div class="account" id="account"></div>
   </header>
-  <nav class="tabs" role="tablist" aria-label="Modes">
+  <nav class="tabs" role="tablist" aria-label="Modes" id="tabs">
     <button type="button" role="tab" id="tab-single" data-action="mode-single"></button>
     <button type="button" role="tab" id="tab-batch" data-action="mode-batch"></button>
   </nav>
   <div id="banner" class="banner" hidden></div>
   <section id="content" aria-live="polite"></section>
-  <footer class="footer">
+  <footer class="footer" id="footer">
     <div class="action" id="action"></div>
     <small id="hint"></small>
+    <!-- Interface language. Static markup (never rebuilt by render()), so an async re-render cannot replace or blur it;
+         sidepanel.js keeps its name, lang and accessible label in sync with the chosen language. -->
+    <div class="footer-bar" id="footer-bar">
+      <button type="button" class="ui-language" id="ui-language" data-dropdown="ui" data-align="start" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-label="Interface language" title="Interface language">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20 M2 12h20 M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span lang="en">English</span>
+      </button>
+    </div>
   </footer>
   <div id="menu-layer" class="menu-layer"></div>
   <div id="toast" role="status" aria-live="polite"></div>
