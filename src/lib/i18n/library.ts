@@ -3,7 +3,11 @@ import type { LocalPath, Translation } from "./routes";
 /** The Chrome extension section of the privacy page. Only "/privacy" carries it. */
 export type PrivacyExtension = {
   heading: string;
-  /** Full text where `translated` is true; otherwise the short note pointing to the English and Simplified Chinese versions. */
+  /**
+   * The paragraphs under the heading: the full section where `translated` is true, otherwise a
+   * single short note pointing to the English and Simplified Chinese versions. All current
+   * languages carry the full text.
+   */
   paragraphs: string[];
   translated: boolean;
 };
