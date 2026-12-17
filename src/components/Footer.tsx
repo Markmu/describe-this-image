@@ -170,6 +170,22 @@ const directoryListings: { name: string; href: string; rel?: string; badge?: { s
     rel: "nofollow noopener",
     badge: { src: "https://toolindex.net/badges/listed-on-toolindex.svg", width: 200, height: 54 },
   },
+  {
+    name: "Featured on Starter Best",
+    href: "https://starterbest.com",
+    badge: { src: "https://starterbest.com/badages-awards.svg", width: 184, height: 54 },
+  },
+  {
+    name: "Listed on ToolRain",
+    href: "https://toolrain.com/item/describe-this-image",
+    badge: { src: "https://toolrain.com/badges/badge-listed-light.svg", width: 150, height: 44 },
+  },
+  {
+    name: "Featured on NewTool.site",
+    href: "https://newtool.site/item/describe-this-image?utm_source=describethisimage.com",
+    rel: "noopener",
+    badge: { src: "https://newtool.site/badges/newtool-light.svg", width: 210, height: 54 },
+  },
 ];
 
 function advanceDirectoryTrack(track: HTMLUListElement) {
