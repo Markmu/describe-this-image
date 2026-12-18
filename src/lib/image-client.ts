@@ -1,5 +1,5 @@
 import { trackToolEvent } from "./tool-events";
-import { LANGUAGES, MAX_IMAGE_BYTES, publicImageUrl, taskProblem, validateImageFile, type ImageOutputs, type ImageTaskOptions } from "./image-input";
+import { IMAGE_SIZE_ERROR, LANGUAGES, MAX_IMAGE_BYTES, publicImageUrl, taskProblem, validateImageFile, type ImageOutputs, type ImageTaskOptions } from "./image-input";
 
 export class ImageRequestError extends Error {
   constructor(message: string, public code?: string, public requestId?: string) { super(requestId ? `${message} Reference: ${requestId}` : message); }
@@ -21,7 +21,7 @@ export async function remoteImage(input: string, signal?: AbortSignal): Promise<
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > MAX_IMAGE_BYTES) { await reader.cancel(); throw new Error("Images must be 10 MB or smaller."); }
+      if (size > MAX_IMAGE_BYTES) { await reader.cancel(); throw new Error(IMAGE_SIZE_ERROR); }
       parts.push(new Uint8Array(value));
     }
   } finally { reader.releaseLock(); }

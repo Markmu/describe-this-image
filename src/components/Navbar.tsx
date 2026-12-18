@@ -1,7 +1,8 @@
-'use client';
+"use client";
 
 import { CreditBalance } from "@/components/AuthProvider";
-import { resolvePage } from "@/lib/i18n/routes";
+import type { LayoutCopy } from "@/lib/i18n/layout";
+import { localizedPath, tools, resolvePage } from "@/lib/i18n/routes";
 import { SiteLanguage } from "./SiteLanguage";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -12,13 +13,20 @@ import { UserAuthButton } from "./UserAuthButton";
 import { toolLinks } from "@/lib/tool-links";
 
 const links = [
-  ["/image-description-generator", "Batch descriptions"],
-  ["/how-to-use", "Guide"],
-  ["/blog", "Blog"],
-  ["/pricing", "Pricing"],
-];
+  ["/image-description-generator", "Batch descriptions", "batch"],
+  ["/how-to-use", "Guide", "guide"],
+  ["/blog", "Blog", "blog"],
+  ["/pricing", "Pricing", "pricing"],
+] as const;
 
-export function Navbar() {
+export function Navbar({ copy }: { copy?: LayoutCopy }) {
+  const lang = copy?.lang ?? "en";
+  const home = localizedPath(lang, "/");
+  const menuTools = toolLinks.map(([path, label]) => [
+    localizedPath(lang, path),
+    copy?.titles[tools[path]] ?? label,
+  ]);
+  const menuLinks = links.map(([path, label, key]) => [localizedPath(lang, path), copy?.t[key] ?? label]);
   const pathname = usePathname();
   const page = resolvePage(pathname);
   const [menu, setMenu] = useState<{ path: string; mobile: boolean } | null>(null);
@@ -44,7 +52,12 @@ export function Navbar() {
 
   function renderLink([href, label]: string[]) {
     return (
-      <Link href={href} key={href} onClick={() => setMenu(null)} aria-current={pathname === href ? "page" : undefined}>
+      <Link
+        href={href}
+        key={href}
+        onClick={() => setMenu(null)}
+        aria-current={pathname === href ? "page" : undefined}
+      >
         {label}
       </Link>
     );
@@ -52,40 +65,73 @@ export function Navbar() {
 
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return null;
   return (
-    <header ref={header} className="site-masthead" onKeyDown={event => {
-      if (event.key === "Escape" && expanded) {
-        setMenu(null);
-        (mobileOpen ? trigger : toolsTrigger).current?.focus();
-      }
-    }}>
-      <Link href="/" className="site-wordmark" aria-label="DescribeThisImage home" onClick={() => setMenu(null)}>
-        <Aperture aria-hidden="true" size={25}/><span>Describe<br/>this image.</span>
+    <header
+      ref={header}
+      className="site-masthead"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && expanded) {
+          setMenu(null);
+          (mobileOpen ? trigger : toolsTrigger).current?.focus();
+        }
+      }}
+    >
+      <Link
+        href={home}
+        className="site-wordmark"
+        aria-label="DescribeThisImage home"
+        onClick={() => setMenu(null)}
+      >
+        <Aperture aria-hidden="true" size={25} />
+        <span>
+          Describe
+          <br />
+          this image.
+        </span>
       </Link>
-      <nav aria-label="Main navigation" className="site-navigation">
-        <div className="nav-tools" onBlur={event => {
-          if (toolsOpen && !event.currentTarget.contains(event.relatedTarget)) setMenu(null);
-        }}>
-          <button ref={toolsTrigger} aria-controls="tool-links" aria-expanded={toolsOpen}
-            onClick={() => setMenu(toolsOpen ? null : { path: pathname, mobile: false })}>
-            Tools <ChevronDown size={16} aria-hidden="true"/>
+      <nav aria-label={copy?.text.menu ?? "Main navigation"} className="site-navigation">
+        <div
+          className="nav-tools"
+          onBlur={(event) => {
+            if (toolsOpen && !event.currentTarget.contains(event.relatedTarget)) setMenu(null);
+          }}
+        >
+          <button
+            ref={toolsTrigger}
+            aria-controls="tool-links"
+            aria-expanded={toolsOpen}
+            onClick={() => setMenu(toolsOpen ? null : { path: pathname, mobile: false })}
+          >
+            {copy?.ui.tools ?? "Tools"} <ChevronDown size={16} aria-hidden="true" />
           </button>
-          <div id="tool-links" hidden={!toolsOpen}>{toolLinks.map(renderLink)}</div>
+          <div id="tool-links" hidden={!toolsOpen}>
+            {menuTools.map(renderLink)}
+          </div>
         </div>
-        {links.map(renderLink)}
+        {menuLinks.map(renderLink)}
       </nav>
-      {page && <SiteLanguage {...page} />}
-      <CreditBalance />
+      {page && <SiteLanguage label={copy?.ui.site} {...page} />}
+      <CreditBalance label={copy?.ui.credits} />
       <div className="site-account">
-        <UserAuthButton/>
-        <Link href="/#describer" className="site-start">Start creating <ArrowUpRight size={18}/></Link>
+        <UserAuthButton loginLabel={copy?.ui.login} />
+        <Link href={home + "#describer"} className="site-start">
+          {copy?.text.start ?? "Start creating"} <ArrowUpRight size={18} />
+        </Link>
       </div>
-      <button ref={trigger} className="site-menu-trigger" aria-controls="mobile-navigation" aria-expanded={mobileOpen}
-        onClick={() => setMenu(mobileOpen ? null : { path: pathname, mobile: true })}>
-        {mobileOpen ? "Close" : "Menu"}<span aria-hidden="true">{mobileOpen ? "−" : "+"}</span>
+      <button
+        ref={trigger}
+        className="site-menu-trigger"
+        aria-controls="mobile-navigation"
+        aria-expanded={mobileOpen}
+        onClick={() => setMenu(mobileOpen ? null : { path: pathname, mobile: true })}
+      >
+        {mobileOpen ? (copy?.text.close ?? "Close") : (copy?.text.menu ?? "Menu")}
+        <span aria-hidden="true">{mobileOpen ? "−" : "+"}</span>
       </button>
       <div id="mobile-navigation" className="site-mobile-menu" hidden={!mobileOpen}>
-        <nav aria-label="Mobile navigation">{[...toolLinks, ...links].map(renderLink)}</nav>
-        <UserAuthButton/>
+        <nav aria-label={copy?.text.menu ?? "Mobile navigation"}>
+          {[...menuTools, ...menuLinks].map(renderLink)}
+        </nav>
+        <UserAuthButton loginLabel={copy?.ui.login} />
       </div>
     </header>
   );

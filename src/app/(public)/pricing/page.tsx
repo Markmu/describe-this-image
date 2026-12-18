@@ -10,7 +10,7 @@ import {
   PRO_MONTH_PRICE, PRO_MONTH_CREDITS, PRO_MONTH_IMAGES,
   PRO_YEAR_PRICE, PRO_YEAR_MONTHLY_CREDITS, PRO_YEAR_MONTHLY_IMAGES,
 } from "@/lib/plans";
-import { PricingCheckoutButton } from "@/components/PricingCheckoutButton";
+import { PlanOptions } from "@/components/PlanOptions";
 import { billingEnabled } from "@/lib/billing/configuration";
 
 import { publicPageMetadata } from "@/lib/public-pages";
@@ -78,18 +78,7 @@ export default function PricingPage() {
 
     <section className="pricing-plans" aria-label="Image description plans">
       {!canPurchase && <p className="page-notice">Paid plans are coming soon. Start with the Free plan.</p>}
-      <div className="plan-options">
-        {plans.map(plan => <article className="plan-option" data-featured={plan.id === "pro-year"} key={plan.id} aria-labelledby={"plan-" + plan.id}>
-          <h2 id={"plan-" + plan.id}>{plan.name}</h2>
-          <p className="plan-description">{plan.description}</p>
-          <div className="plan-payment"><p className="plan-card-price">{plan.price}</p><p className="plan-period">{plan.period}</p></div>
-          <div className="plan-allowance"><p><strong>{plan.allowance}</strong><span>{plan.allowancePeriod}</span></p><p className="plan-credits">{plan.credits}</p></div>
-          {(plan.id === "free" || canPurchase) && <div className="plan-card-action">{plan.id === "free"
-            ? <Link className="quiet-button" href="/#describer">{plan.label}</Link>
-            : <PricingCheckoutButton offerId={plan.id} label={plan.label} featured={plan.id === "pro-year"} />}</div>}
-          <ul className="plan-features">{plan.features.map(feature => <li key={feature}>{feature}</li>)}</ul>
-        </article>)}
-      </div>
+      <PlanOptions plans={plans} canPurchase={canPurchase} />
       <p className="pricing-terms">All prices in USD. One image description uses {CREDITS_PER_IMAGE} credits and includes all four text formats. An image prompt, text extraction or answer costs {CREDITS_PER_IMAGE} credits per request and returns one result. Sample previews use no credits.</p>
       <p className="pricing-terms">
         Before checkout, review the <Link className="underline" href="/terms">Terms of Service</Link> and{" "}

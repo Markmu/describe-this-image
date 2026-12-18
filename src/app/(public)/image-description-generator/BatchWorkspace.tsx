@@ -1,5 +1,6 @@
 'use client';
 
+import { ImageSizeAlert } from "@/components/ImageSizeAlert";
 import { useUsage } from "@/components/AuthProvider";
 import { useEffect, useRef, useState } from "react";
 import {labels} from "@/lib/i18n/labels";
@@ -7,7 +8,7 @@ import {locales, type Translation} from "@/lib/i18n/routes";
 import type {Labels} from "@/lib/i18n/messages";
 import Link from "next/link";
 import { Upload, Download, Trash2, LoaderCircle } from "lucide-react";
-import { descriptionCsv, validateImageFile, type ImageOutputs } from "@/lib/image-input";
+import { descriptionCsv, IMAGE_SIZE_ERROR, validateImageFile, type ImageOutputs } from "@/lib/image-input";
 import { CREDITS_PER_IMAGE } from "@/lib/plans";
 import { LanguageSelect } from "@/components/LanguageSelect";
 import { UserAuthButton } from "@/components/UserAuthButton";
@@ -112,6 +113,7 @@ export function BatchWorkspace({lang,ui}:{lang?:Translation;ui?:Labels}) {
           <input aria-label={ui?.upload ?? "Upload batch images"} aria-describedby="batch-file-limits" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple disabled={busy}
             onChange={event => { if (event.target.files) addFiles(event.target.files); event.target.value = ""; }} />
         </label>
+        {error.includes(IMAGE_SIZE_ERROR) && <ImageSizeAlert details={error} />}
         <div><h2>{(t?.limit) ?? "A few things to know."}</h2><p id="batch-file-limits" className="page-note">{(t?"JPG · PNG · WebP · GIF":undefined) ?? "Up to 50 images. JPG, PNG, WebP or GIF. 10 MB per image. GIF uses its first frame."}</p></div>
         <p className="page-note">{(t?.safety) ?? "Generation includes an image safety check. Blocked images cost no credits."} <Link href={root+"/privacy"}>{(ui?.privacy) ?? "Image privacy"}</Link></p>
       </section>
@@ -123,7 +125,7 @@ export function BatchWorkspace({lang,ui}:{lang?:Translation;ui?:Labels}) {
           <button type="button" onClick={processQueue} disabled={busy || !queued || !canGenerate} className="design-button">{busy && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />}{busy ? ui?.busy ?? "Processing queue…" : ui?.generate ?? "Generate descriptions"}</button>
           <button type="button" onClick={exportCsv} disabled={!completed || busy} className="quiet-button"><Download size={16} aria-hidden="true" />{(t?.csv) ?? "Export CSV"} ({completed})</button>
         </div>
-        {error && <p role="alert" className="batch-error">{error}</p>}
+        {error && !error.includes(IMAGE_SIZE_ERROR) && <p role="alert" className="batch-error">{error}</p>}
         {!items.length && <div className="batch-empty"><h3>{(t?.queue) ?? "Your images, in order."}</h3><p>{(ui?[ui.alt,ui.short,ui.detailed,ui.social].join(" · "):undefined) ?? "Add your images to build a queue. Each result will include alt text, a caption, a detailed description and social copy."}</p></div>}
         <ul className="batch-items">{items.map(item => <li key={item.id} className="batch-item">
           <div className="batch-item-source">

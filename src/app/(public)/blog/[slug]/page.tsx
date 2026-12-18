@@ -1,6 +1,6 @@
 import { languageUrls } from "@/lib/i18n/routes";
 import type { Metadata } from "next";
-import Image from "next/image";
+import { BlogArticle } from "@/components/BlogArticle";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicBreadcrumbs } from "@/components/PublicBreadcrumbs";
@@ -50,17 +50,8 @@ export default async function ArticlePage({ params }: Props) {
         mainEntityOfPage: publicPageUrl(`/blog/${article.slug}`),
         image: image && publicPageUrl(image.fullUrl),
       }} />
-      <article className="mx-auto grid max-w-3xl gap-9">
-        <PublicBreadcrumbs
-          trail={["/", "/blog"]}
-          current={{ path: `/blog/${article.slug}`, name: article.title }}
-        />
-        <h1 className="text-4xl text-balance md:text-6xl">{article.title}</h1>
-        <p className="font-serif text-2xl">{article.description}</p>
-        {image && (
-          <Image src={image.fullUrl} width={image.width} height={image.height} alt={image.outputs.alt}
-            sizes="(min-width: 850px) 768px, 95vw" loading="eager" fetchPriority="high" />
-        )}
+      <BlogArticle title={article.title} description={article.description} image={image}
+        breadcrumbs={<PublicBreadcrumbs trail={["/", "/blog"]} current={{ path: `/blog/${article.slug}`, name: article.title }} />}>
         {article.sections.map(({ heading, body, paragraphs, example }) => (
           <section key={heading} className="grid gap-4">
             <h2 className="text-3xl text-balance">{heading}</h2>
@@ -76,7 +67,7 @@ export default async function ArticlePage({ params }: Props) {
         <Link className="design-button w-fit" href={article.tool}>{article.action}</Link>
         {article.slug === "alt-text-vs-caption" && <Link className="underline underline-offset-4" href="/alt-text-generator">Draft alt text for the same image</Link>}
         <p>Read next: <Link className="underline underline-offset-4" href={article.related}>{related.title}</Link></p>
-      </article>
+      </BlogArticle>
     </main>
   );
 }

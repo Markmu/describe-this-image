@@ -1,4 +1,5 @@
 import { locales } from "./i18n/routes";
+export const IMAGE_SIZE_ERROR = "Images must be 10 MB or smaller.";
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 export const LANGUAGES: string[] = Object.values(locales).map(locale => locale.output);
@@ -22,7 +23,7 @@ export function taskProblem(task: unknown, question: unknown, batch: boolean) {
 export function validateImageFile(file: Pick<File, "type" | "size">): string | null {
   if (!IMAGE_TYPES.includes(file.type)) return "Choose a JPG, PNG, WebP, or GIF image.";
   if (file.size === 0) return "This file is empty. Choose another image.";
-  if (file.size > MAX_IMAGE_BYTES) return "Images must be 10 MB or smaller.";
+  if (file.size > MAX_IMAGE_BYTES) return IMAGE_SIZE_ERROR;
   return null;
 }
 

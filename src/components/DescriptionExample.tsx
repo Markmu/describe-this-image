@@ -1,7 +1,13 @@
 import Image from "next/image";
 import type { SampleImage } from "@/data/samples";
 
-export function DescriptionExample({ sample }: { sample: SampleImage }) {
+export function DescriptionExample({
+  sample,
+  labels,
+}: {
+  sample: SampleImage;
+  labels?: Record<keyof SampleImage["outputs"], string>;
+}) {
   return (
     <div className="description-example">
       <figure>
@@ -15,10 +21,22 @@ export function DescriptionExample({ sample }: { sample: SampleImage }) {
         <figcaption>{sample.title}</figcaption>
       </figure>
       <dl>
-        <div><dt>Alt text</dt><dd>{sample.outputs.alt}</dd></div>
-        <div><dt>Caption</dt><dd>{sample.outputs.short}</dd></div>
-        <div><dt>Detailed description</dt><dd>{sample.outputs.detailed}</dd></div>
-        <div><dt>Social caption</dt><dd>{sample.outputs.social}</dd></div>
+        <div>
+          <dt>{labels?.alt ?? "Alt text"}</dt>
+          <dd>{sample.outputs.alt}</dd>
+        </div>
+        <div>
+          <dt>{labels?.short ?? "Caption"}</dt>
+          <dd>{sample.outputs.short}</dd>
+        </div>
+        <div>
+          <dt>{labels?.detailed ?? "Detailed description"}</dt>
+          <dd>{sample.outputs.detailed}</dd>
+        </div>
+        <div>
+          <dt>{labels?.social ?? "Social caption"}</dt>
+          <dd>{sample.outputs.social}</dd>
+        </div>
       </dl>
     </div>
   );

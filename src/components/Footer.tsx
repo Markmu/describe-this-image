@@ -1,6 +1,8 @@
 'use client';
 
 import { FooterTools, hasFooterTools, showBatchInFooterNav } from "./FooterTools";
+import type { LayoutCopy } from "@/lib/i18n/layout";
+import { localizedPath, resolvePage, type LocalPath } from "@/lib/i18n/routes";
 import Image from "next/image";
 import Link from "next/link";
 import { SupportEmail } from "@/components/SupportEmail";
@@ -279,38 +281,40 @@ function FooterDirectories() {
   );
 }
 
-export function Footer() {
+export function Footer({ copy }: { copy?: LayoutCopy }) {
   const pathname = usePathname();
+  const path = resolvePage(pathname)?.path ?? pathname;
+  const href = (p: LocalPath) => localizedPath(copy?.lang ?? "en", p);
   const compact = pathname.startsWith("/account/");
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return null;
 
   return (
     <footer className={compact ? "reading-footer reading-footer-compact" : "reading-footer"}>
       <div className="footer-top">
-        <p>There’s more to<br />every image.</p>
-        <Link href="/#describer" className="design-button">
-          Find the words <ArrowUpRight size={20} />
+        <p>{copy?.text.story ?? <>There’s more to<br />every image.</>}</p>
+        <Link href={href("/")+"#describer"} className="design-button">
+          {copy?.text.start ?? "Find the words"} <ArrowUpRight size={20} />
         </Link>
       </div>
       <div className="footer-name" aria-hidden="true">Describe this image.</div>
-      <FooterTools path={pathname} />
+      <FooterTools path={path} lang={copy?.lang} titles={copy?.titles} heading={copy?.ui.tools} batchLabel={copy?.t.batch} />
       <div className="footer-bottom">
         <p>© 2026 DescribeThisImage</p>
         <nav aria-label="Footer navigation">
-          {showBatchInFooterNav(pathname) && <Link href="/image-description-generator">Batch AI image description generator</Link>}
-          <Link href="/ai-image-description">AI image description formats</Link>
-          {!hasFooterTools(pathname) && <Link href="/describe-this-image-in-detail">Describe this image in detail</Link>}
-          <Link href="/pricing">Pricing</Link>
-          <Link href="/blog">Blog</Link>
-          <Link href="/terms">Terms</Link>
-          <Link href="/refund-policy">Refund policy</Link>
-          <Link href="/privacy">Privacy</Link>
+          {showBatchInFooterNav(path) && <Link href={href("/image-description-generator")}>{copy?.t.batch ?? "Batch AI image description generator"}</Link>}
+          <Link href={href("/ai-image-description")}>{copy?.t.formats ?? "AI image description formats"}</Link>
+          {!hasFooterTools(path) && <Link href={href("/describe-this-image-in-detail")}>{copy?.titles.detailed ?? "Describe this image in detail"}</Link>}
+          <Link href={href("/pricing")}>{copy?.t.pricing ?? "Pricing"}</Link>
+          <Link href={href("/blog")}>{copy?.t.blog ?? "Blog"}</Link>
+          <Link href={href("/terms")}>{copy?.t.terms ?? "Terms"}</Link>
+          <Link href={href("/refund-policy")}>{copy?.t.refund ?? "Refund policy"}</Link>
+          <Link href={href("/privacy")}>{copy?.t.privacy ?? "Privacy"}</Link>
         </nav>
-        <p>Support<br /><SupportEmail /></p>
+        <p>{copy?.text.support ?? "Support"}<br /><SupportEmail /></p>
       </div>
       <div className="footer-credits">
         <p className="photo-credit">
-          Sample photography from <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a>. Descriptions are drafts; review before use.
+          {!copy && "Sample photography from "}<a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a> · {copy?.ui.check ?? "Descriptions are drafts; review before use."}
         </p>
         {pathname === "/" && <FooterDirectories />}
       </div>
