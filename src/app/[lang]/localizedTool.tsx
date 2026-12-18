@@ -23,6 +23,7 @@ import { SupportEmail } from "@/components/SupportEmail";
 import { LocalWorkspace } from "@/components/image-tools/LocalWorkspace";
 import { LocalPlans } from "./LocalPlans";
 import { BatchWorkspace } from "../(public)/image-description-generator/BatchWorkspace";
+import { FooterTools, showBatchInFooterNav } from "@/components/FooterTools";
 import { articles } from "../(public)/blog/articles";
 import { JsonLd } from "@/components/JsonLd";
 import { SAMPLE_IMAGES } from "@/data/samples";
@@ -358,23 +359,26 @@ export function localizedTool(path: LocalPath) {
             )}
           </article>
         </main>
-        <footer className="local-tools">
-          <span>© Describe This Image</span>
-          <SupportEmail />
-          {(
-            [
-              "/pricing",
-              "/blog",
-              "/image-description-generator",
-              "/privacy",
-              "/terms",
-              "/refund-policy",
-            ] as const
-          ).map((p) => (
-            <Link key={p} href={href(p)}>
-              {name(p)}
-            </Link>
-          ))}
+        <footer>
+          <FooterTools path={path} lang={lang} heading={ui.tools} batchLabel={t.batch} titles={titles} />
+          <div className="local-tools">
+            <span>© Describe This Image</span>
+            <SupportEmail />
+            {(
+              [
+                "/pricing",
+                "/blog",
+                "/image-description-generator",
+                "/privacy",
+                "/terms",
+                "/refund-policy",
+              ] as const
+            ).filter(p => p !== "/image-description-generator" || showBatchInFooterNav(path)).map((p) => (
+              <Link key={p} href={href(p)}>
+                {name(p)}
+              </Link>
+            ))}
+          </div>
         </footer>
       </>
     );

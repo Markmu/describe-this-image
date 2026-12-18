@@ -2,11 +2,17 @@ import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { publicPages, publicPageUrl } from "@/lib/public-pages";
 
-export function PublicBreadcrumbs({ trail }: { trail: (keyof typeof publicPages)[] }) {
-  const items = trail.map(path => ({
+type BreadcrumbItem = { path: string; name: string };
+
+export function PublicBreadcrumbs({ trail, current }: {
+  trail: (keyof typeof publicPages)[];
+  current?: BreadcrumbItem;
+}) {
+  const items: BreadcrumbItem[] = trail.map(path => ({
     path,
     name: path === "/" ? "Home" : publicPages[path].title,
   }));
+  if (current) items.push(current);
 
   return (
     <nav aria-label="Breadcrumb" className="text-sm text-stone-700">

@@ -1,5 +1,6 @@
 'use client';
 
+import { FooterTools, hasFooterTools, showBatchInFooterNav } from "./FooterTools";
 import Image from "next/image";
 import Link from "next/link";
 import { SupportEmail } from "@/components/SupportEmail";
@@ -292,12 +293,13 @@ export function Footer() {
         </Link>
       </div>
       <div className="footer-name" aria-hidden="true">Describe this image.</div>
+      <FooterTools path={pathname} />
       <div className="footer-bottom">
         <p>© 2026 DescribeThisImage</p>
         <nav aria-label="Footer navigation">
-          <Link href="/image-description-generator">Batch AI image description generator</Link>
+          {showBatchInFooterNav(pathname) && <Link href="/image-description-generator">Batch AI image description generator</Link>}
           <Link href="/ai-image-description">AI image description formats</Link>
-          <Link href="/describe-this-image-in-detail">Describe this image in detail</Link>
+          {!hasFooterTools(pathname) && <Link href="/describe-this-image-in-detail">Describe this image in detail</Link>}
           <Link href="/pricing">Pricing</Link>
           <Link href="/blog">Blog</Link>
           <Link href="/terms">Terms</Link>

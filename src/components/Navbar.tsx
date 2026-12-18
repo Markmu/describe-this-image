@@ -9,15 +9,8 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Aperture, ChevronDown } from "lucide-react";
 import { UserAuthButton } from "./UserAuthButton";
 
-const tools = [
-  ["/", "AI image describer"],
-  ["/alt-text-generator", "Alt text generator"],
-  ["/image-caption-generator", "Image caption generator"],
-  ["/image-to-prompt", "Image to prompt"],
-  ["/extract-text-from-image", "Extract text from image"],
-  ["/chat-with-image", "Chat with image"],
-  ["/describe-this-image-in-detail", "Detailed description"],
-];
+import { toolLinks } from "@/lib/tool-links";
+
 const links = [
   ["/image-description-generator", "Batch descriptions"],
   ["/how-to-use", "Guide"],
@@ -76,7 +69,7 @@ export function Navbar() {
             onClick={() => setMenu(toolsOpen ? null : { path: pathname, mobile: false })}>
             Tools <ChevronDown size={16} aria-hidden="true"/>
           </button>
-          <div id="tool-links" hidden={!toolsOpen}>{tools.map(renderLink)}</div>
+          <div id="tool-links" hidden={!toolsOpen}>{toolLinks.map(renderLink)}</div>
         </div>
         {links.map(renderLink)}
       </nav>
@@ -91,7 +84,7 @@ export function Navbar() {
         {mobileOpen ? "Close" : "Menu"}<span aria-hidden="true">{mobileOpen ? "−" : "+"}</span>
       </button>
       <div id="mobile-navigation" className="site-mobile-menu" hidden={!mobileOpen}>
-        <nav aria-label="Mobile navigation">{[...tools, ...links].map(renderLink)}</nav>
+        <nav aria-label="Mobile navigation">{[...toolLinks, ...links].map(renderLink)}</nav>
         <UserAuthButton/>
       </div>
     </header>

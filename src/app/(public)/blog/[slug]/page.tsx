@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PublicBreadcrumbs } from "@/components/PublicBreadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { SAMPLE_IMAGES } from "@/data/samples";
 import { publicPageUrl, SITE_NAME, SITE_ORIGIN } from "@/lib/public-pages";
@@ -50,7 +51,10 @@ export default async function ArticlePage({ params }: Props) {
         image: image && publicPageUrl(image.fullUrl),
       }} />
       <article className="mx-auto grid max-w-3xl gap-9">
-        <Link className="w-fit underline underline-offset-4" href="/blog">All image writing guides</Link>
+        <PublicBreadcrumbs
+          trail={["/", "/blog"]}
+          current={{ path: `/blog/${article.slug}`, name: article.title }}
+        />
         <h1 className="text-4xl text-balance md:text-6xl">{article.title}</h1>
         <p className="font-serif text-2xl">{article.description}</p>
         {image && (
