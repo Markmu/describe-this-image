@@ -109,14 +109,9 @@ export function localizedTool(path: LocalPath) {
     );
     const first = blocks.findIndex((b) => b.kind === "h2");
     const action = (post?.tool ?? "/") as LocalPath;
-    const related: LocalPath[] =
-      path === "/"
-        ? [
-            "/blog/alt-text-vs-caption",
-            "/blog/shopify-product-image-alt-text",
-            "/blog/etsy-listing-photo-descriptions",
-          ]
-        : [];
+    const related: LocalPath[] = path === "/"
+      ? articles.map(article => `/blog/${article.slug}` as LocalPath)
+      : post ? [post.related] : [];
     const legal = ["/privacy", "/refund-policy", "/terms"].includes(path);
     // The privacy page's Chrome extension section sits right before its last heading ("Privacy questions"),
     // so the contact section stays last. The blocks themselves are not edited, which keeps every
@@ -345,6 +340,9 @@ export function localizedTool(path: LocalPath) {
               <Link className="design-button" href={href(action)}>
                 {action === "/" ? titles.home : name(action)}
               </Link>
+            )}
+            {path === "/blog/alt-text-vs-caption" && (
+              <Link className="underline" href={href("/alt-text-generator")}>{name("/alt-text-generator")}</Link>
             )}
             {related.length > 0 && (
               <aside>

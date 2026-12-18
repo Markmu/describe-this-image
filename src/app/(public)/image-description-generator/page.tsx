@@ -78,7 +78,7 @@ export default function BatchGeneratorPage() {
             <div>
               <p>Use the alt text column for the image field in a content management system and the caption column for visible text under the photo. A product page can give the photo a short alt description and use the longer output as a draft for its media notes. A gallery can use a caption that tells visitors what the image shows at a glance.</p>
               <p>The detailed description records visible details such as the arrangement, lighting and colors. Compare it with the file and use your product records for facts such as dimensions or materials. The social caption gives you a draft for a post. Add the context of your campaign and check names, claims and tags against your publishing guidelines.</p>
-              <p>Review the <Link href="/ai-image-description">AI image description formats</Link> to decide which column suits each destination. Exporting a column gives you a draft that can be edited for the page where it appears.</p>
+              <p>Review the <Link href="/ai-image-description">AI image description formats</Link> to decide which column suits each destination. Follow the <Link href="/blog/batch-image-descriptions-csv">CSV review guide</Link> to match rows to files. For product galleries, compare the drafts with these <Link href="/blog/shopify-product-image-alt-text">Shopify alt text examples</Link>.</p>
             </div>
           </div>
 

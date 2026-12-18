@@ -98,8 +98,8 @@ export default function HowToUsePage() {
         <section id="alt-text">
           <h2>Write alt text in context.</h2>
           <p>Describe what the image contributes to the page. A product image, a linked icon and a decorative image serve different purposes. An empty alt attribute may be appropriate for a decorative image that adds no information.</p>
-          <p>There is no universal 125-character requirement. Keep the description concise and include the information readers need. Charts may need a longer explanation alongside the image. Generated alt text does not establish accessibility compliance.</p>
-          <p>Read the page around the image before you write. When the heading gives the product name, use the alt text to distinguish front and rear views. A photo in a lighting guide calls for details about light and shadow. If a linked image is the link’s only label, use alt text that explains where it goes.</p>
+          <p>There is no universal 125-character requirement. Keep the description concise and include the information readers need. Charts may need a longer explanation alongside the image. A draft from the <Link href="/alt-text-generator">alt text generator</Link> does not establish accessibility compliance.</p>
+          <p>Read the page around the image before you write. When the heading gives the product name, use the alt text to distinguish front and rear views. See the <Link href="/blog/shopify-product-image-alt-text">Shopify product photo examples</Link> for a gallery with multiple angles. A photo in a lighting guide calls for details about light and shadow. If a linked image is the link’s only label, use alt text that explains where it goes.</p>
           <p>For charts, identify the kind of data and the main comparison readers need. Put verified values in the surrounding text or a table when readers need to consult them. This gives the photo or chart a short description and gives the data a place where readers can work with it.</p>
         </section>
 

@@ -1,3 +1,5 @@
+import type { LocalPath } from "@/lib/i18n/routes";
+
 type Article = {
   slug: string;
   sample?: "product" | "landscape";
@@ -5,7 +7,8 @@ type Article = {
   keyword: string;
   description: string;
   summary: string;
-  tool: string;
+  tool: LocalPath;
+  related: Extract<LocalPath, `/blog/${string}`>;
   action: string;
   sections: { heading: string; body: string; paragraphs?: string[]; example?: string }[];
 };
@@ -13,6 +16,7 @@ type Article = {
 export const articles: Article[] = [
   {
     slug: "shopify-product-image-alt-text",
+    related: "/blog/etsy-listing-photo-descriptions",
     sample: "product",
     title: "Shopify Alt Text for Product Images and Variants",
     keyword: "Shopify alt text",
@@ -95,6 +99,7 @@ export const articles: Article[] = [
   },
   {
     slug: "etsy-listing-photo-descriptions",
+    related: "/blog/shopify-product-image-alt-text",
     title: "Etsy Listing Photo Descriptions for Handmade Goods",
     keyword: "Etsy listing photo descriptions",
     description: "Write Etsy listing photo descriptions for a handmade mug. Show buyers the size, finish and variation across a set with examples for each view in a gallery.",
@@ -176,6 +181,7 @@ export const articles: Article[] = [
   },
   {
     slug: "pte-describe-image-practice",
+    related: "/blog/questions-to-ask-about-an-image",
     title: "PTE Describe Image Practice With a Bar Chart",
     keyword: "PTE Describe Image",
     description: "Practice PTE Describe Image with a three-bar chart, sample answers, recording drills and a second chart that tests how you compare numbers under pressure.",
@@ -257,6 +263,7 @@ export const articles: Article[] = [
   },
   {
     slug: "image-to-prompt-examples",
+    related: "/blog/questions-to-ask-about-an-image",
     sample: "landscape",
     title: "Image to Prompt Examples Using One River Photo",
     keyword: "image to prompt examples",
@@ -338,6 +345,7 @@ export const articles: Article[] = [
   },
   {
     slug: "alt-text-vs-caption",
+    related: "/blog/shopify-product-image-alt-text",
     title: "Alt Text vs Caption: One Photo, Four Editorial Uses",
     keyword: "alt text vs caption",
     description: "Compare alt text vs caption with a repair photo used in a news story, sewing lesson, event invitation and gallery. Learn what each reader needs to know.",
@@ -420,6 +428,7 @@ export const articles: Article[] = [
   },
   {
     slug: "extract-text-from-receipts",
+    related: "/blog/batch-image-descriptions-csv",
     title: "How to Extract Text From Receipts and Check OCR Errors",
     keyword: "extract text from receipts",
     description: "Learn how to extract text from receipts, match items to prices, check discounts and totals, and keep uncertain dates visible in a spreadsheet for review.",
@@ -501,6 +510,7 @@ export const articles: Article[] = [
   },
   {
     slug: "batch-image-descriptions-csv",
+    related: "/blog/shopify-product-image-alt-text",
     title: "Review Batch Image Descriptions in a CSV File",
     keyword: "batch image descriptions",
     description: "Review batch image descriptions in a CSV file, match photos to variants, find missing rows and merge retries while keeping the edits your team approved.",
@@ -583,6 +593,7 @@ export const articles: Article[] = [
   },
   {
     slug: "questions-to-ask-about-an-image",
+    related: "/blog/image-to-prompt-examples",
     title: "Questions to Ask About an Image Before Writing a Caption",
     keyword: "questions to ask about an image",
     description: "Find questions to ask about an image before writing a caption. Use a bicycle photo to check positions, read signs and separate visible details from guesses.",

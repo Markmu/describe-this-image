@@ -110,6 +110,7 @@ export default function DescribeInDetailPage() {
           <h2 id="detail-review-title">Review the draft next to the photo</h2>
           <p>Read each sentence with the image open. Find the detail it describes, check any external fact against its source, and remove guesses that add no value to the reader’s task. If the description repeats the same object in several sentences, bring those observations together and keep the strongest detail.</p>
           <p>Consider where the reader will encounter the text. Put a long description near an image when it helps someone understand the scene or work with the information. On a page with limited space, use a concise alt description or caption and link to an expanded description where the reader can find it.</p>
+          <p>For a chart, try the <Link href="/blog/pte-describe-image-practice">PTE speaking exercises</Link>. For a product photo, use the <Link href="/blog/etsy-listing-photo-descriptions">Etsy listing examples</Link> to choose which details to describe.</p>
           <p>Compare <Link href="/ai-image-description">AI image description formats</Link> for a shorter output, or <Link href="#describer">describe your own image in detail</Link> with the tool on this page.</p>
         </section>
       </div>

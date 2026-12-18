@@ -1,3 +1,4 @@
+import { locales, localizedPath, translations } from "@/lib/i18n/routes";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { HomeReadingWorkspace } from "@/components/HomeReadingWorkspace";
@@ -44,15 +45,15 @@ return <main id="main-content" className="editorial-home">
         <h3>Choose the version you need</h3>
         <div>
           <p>For a travel article, a caption can identify the river and cliffs while the surrounding copy explains the location. For a web page about framing a landscape, alt text can point out the trees and cliffs that frame the river. Add a place name when you have confirmation from the photographer or the article. Compare <Link href="/blog/alt-text-vs-caption">alt text vs. caption</Link> to decide which details belong under the photo.</p>
-          <p>A detailed description helps a reader picture the scene without opening a larger version. For a social post, use the photo as a starting point and add the context readers need to understand why you shared it. See the <Link href="/ai-image-description">AI image description formats</Link> guide for a comparison with a product photo.</p>
+          <p>A detailed description helps a reader picture the scene without opening a larger version. For speaking practice, try the <Link href="/blog/pte-describe-image-practice">PTE Describe Image exercises</Link> with a timer. For a social post, use the photo as a starting point and add the context readers need to understand why you shared it. See the <Link href="/ai-image-description">AI image description formats</Link> guide for a comparison with a product photo.</p>
         </div>
       </div>
       <div className="description-topic">
         <h3>Try one of your own photos</h3>
         <div>
           <p>Choose a picture you know well, such as a product you sell or a scene you photographed. Upload the file in the <Link href="/#describer">AI image describer</Link>, then select the output language. For an image hosted online, use its direct public HTTPS address when the host permits the browser to load it.</p>
-          <p>For a photo of a shop sign, use <Link href="/extract-text-from-image">Extract Text from Image</Link> to copy the opening hours. To check a detail such as which entrance has a ramp, use <Link href="/chat-with-image">Chat with Image</Link> and compare the answer with the photo.</p>
-          <p>After generation, switch formats to compare the drafts for the same picture. Copy the version that fits the page you are writing and compare it with the photo. Check numbers, proper names, and small text at full size. Use the words a reader needs to understand the image in that setting.</p>
+          <p>For a photo of a shop sign, use <Link href="/extract-text-from-image">Extract Text from Image</Link> to copy the opening hours. To check a detail such as which entrance has a ramp, use <Link href="/chat-with-image">Chat with Image</Link> and compare the answer with the photo. See <Link href="/blog/questions-to-ask-about-an-image">questions to ask about an image</Link> for ways to narrow the search.</p>
+          <p>After generation, switch formats to compare the drafts for the same picture. Copy the version that fits the page you are writing and compare it with the photo. Check numbers, proper names, and small text at full size. The <Link href="/blog/extract-text-from-receipts">receipt transcription guide</Link> shows how to check line items against the total. Use the words a reader needs to understand the image in that setting.</p>
         </div>
       </div>
       <div className="description-topic">
@@ -60,7 +61,7 @@ return <main id="main-content" className="editorial-home">
         <div>
           <p>Imagine the river photo opening a story about evening light. The pink sky and darker foreground may be the details your reader needs. If the same photo accompanies a guide to valley landforms, the river’s position between the cliffs matters more. Keep a draft specific to the page where you will use it.</p>
           <p>Try reading the caption after the paragraph that introduces the image. If the paragraph already identifies the setting, use the caption to draw attention to a feature readers can look for. If an image communicates a step in a guide, name the visible feature that helps readers complete that step. The <Link href="/how-to-use">picture description guide</Link> walks through subject, setting, lighting and detail with the landscape and other examples.</p>
-          <p>For a portfolio or collection, use a consistent description pattern across the images but include a detail that distinguishes each one. For two portraits from the same session, the turn of the subject’s head or a change in lighting may help readers tell them apart.</p>
+          <p>For a portfolio or collection, use a consistent description pattern across the images but include a detail that distinguishes each one. For two portraits from the same session, the turn of the subject’s head or a change in lighting may help readers tell them apart. For a creative brief, see how these details translate into <Link href="/blog/image-to-prompt-examples">image prompts</Link>.</p>
           <p>In a product gallery, each view can answer a different question. The <Link href="/blog/shopify-product-image-alt-text">Shopify alt text guide</Link> shows how to describe a watch from several angles. The <Link href="/blog/etsy-listing-photo-descriptions">Etsy listing photo guide</Link> covers details a shopper might look for before buying.</p>
         </div>
       </div>
@@ -68,7 +69,7 @@ return <main id="main-content" className="editorial-home">
         <h3>What the free trial includes</h3>
         <div>
           <p>The guest allowance covers three images. Each description includes alt text, a short caption, a detailed description, and social copy. You can switch among those outputs without submitting the image again. The built-in examples are available for comparison without using your image allowance.</p>
-          <p>A Google account sign-in includes {ACCOUNT_WELCOME_CREDITS} welcome credits per account and one free image per day. Each completed image description uses {CREDITS_PER_IMAGE} credits. When you need to prepare a set of images, the <Link href="/image-description-generator">batch AI image description generator</Link> offers a queue and CSV export for every signed-in account, paid from the same credits.</p>
+          <p>A Google account sign-in includes {ACCOUNT_WELCOME_CREDITS} welcome credits per account and one free image per day. Each completed image description uses {CREDITS_PER_IMAGE} credits. When you need to prepare a set of images, the <Link href="/image-description-generator">batch AI image description generator</Link> offers a queue and CSV export for every signed-in account, paid from the same credits. See <Link href="/blog/batch-image-descriptions-csv">how to review the exported CSV</Link> before importing it into your catalog.</p>
         </div>
       </div>
     </section>
@@ -81,5 +82,8 @@ return <main id="main-content" className="editorial-home">
     </div>
   </section>
   <section className="reading-faq" aria-labelledby="faq-title"><h2 id="faq-title" data-enter>A few things<br/>to know.</h2><div>{questions.map(([question,answer])=><details key={question} data-enter><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}</p></details>)}<Link href="/privacy" className="design-text-link">Image handling & privacy <ArrowUpRight size={20}/></Link></div></section>
+  <nav aria-label="Languages" className="flex flex-wrap justify-center gap-x-6 gap-y-3 px-5 py-8 text-sm underline underline-offset-4">
+    {translations.map(lang => <a key={lang} lang={locales[lang].tag} hrefLang={locales[lang].tag} href={localizedPath(lang, "/")}>{locales[lang].name}</a>)}
+  </nav>
 </main>;
 }

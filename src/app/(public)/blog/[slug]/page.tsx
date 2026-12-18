@@ -37,6 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ArticlePage({ params }: Props) {
   const article = await getArticle(params);
+  const related = articles.find(item => "/blog/" + item.slug === article.related)!;
   const image = SAMPLE_IMAGES.find(item => item.id === article.sample);
   return (
     <main id="main-content" className="reading-page">
@@ -69,6 +70,8 @@ export default async function ArticlePage({ params }: Props) {
           </section>
         ))}
         <Link className="design-button w-fit" href={article.tool}>{article.action}</Link>
+        {article.slug === "alt-text-vs-caption" && <Link className="underline underline-offset-4" href="/alt-text-generator">Draft alt text for the same image</Link>}
+        <p>Read next: <Link className="underline underline-offset-4" href={article.related}>{related.title}</Link></p>
       </article>
     </main>
   );
