@@ -35,7 +35,10 @@ export function requestSource(request: Request) {
   if (!header || !/^[!#$%&'*+.^_`|~0-9a-z-]+$/i.test(header)) {
     throw new HttpError(503, "Guest access is unavailable. Sign in with Google to continue.", "CLIENT_IDENTITY_UNAVAILABLE");
   }
-  const address = request.headers.get(header)?.trim();
+  // Local Next dev has no trusted ingress. Share one development quota per loopback host.
+  const local = process.env.NODE_ENV === "development" && process.env.VERCEL !== "1"
+    && ["localhost", "127.0.0.1", "[::1]"].includes(new URL(request.url).hostname);
+  const address = request.headers.get(header)?.trim() || (local ? "127.0.0.1" : undefined);
   if (!address) throw new HttpError(503, "Guest access is unavailable. Sign in with Google to continue.", "CLIENT_IDENTITY_UNAVAILABLE");
   const network = networkAddress(address);
   if (!network) throw new HttpError(400, "The client address is invalid.", "INVALID_CLIENT_ADDRESS");

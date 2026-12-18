@@ -1,5 +1,6 @@
 "use client";
 
+import { useUsage } from "@/components/AuthProvider";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Copy, Upload } from "lucide-react";
@@ -17,7 +18,6 @@ const hints = {
 };
 
 type Answer = { text: string; language: string; question?: string };
-type Usage = { remaining?: number; generationAvailable: boolean; error?: string };
 
 function Result({ answer, task }: { answer: Answer; task: ImageTask }) {
   const [message, setMessage] = useState("Copy text");
@@ -48,19 +48,13 @@ export function ImageWorkspace({ task }: { task: ImageTask }) {
   const [language, setLanguage] = useState("English");
   const [question, setQuestion] = useState("");
   const [answers, setAnswers] = useState<Answer[]>([]);
-  const [usage, setUsage] = useState<Usage>();
+  const { usage, updateBalance } = useUsage();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const pending = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/usage", { cache: "no-store", signal: controller.signal })
-      .then(response => response.json())
-      .then(data => { if (!controller.signal.aborted) setUsage(data); })
-      .catch(() => { if (!controller.signal.aborted) setUsage({ generationAvailable: false }); });
     return () => {
-      controller.abort();
       pending.current?.abort();
     };
   }, []);
@@ -93,7 +87,7 @@ export function ImageWorkspace({ task }: { task: ImageTask }) {
       if (controller.signal.aborted) return;
       const answer = { text: result.text, language: result.language, question: options.question };
       setAnswers(previous => task === "qa" ? [answer, ...previous] : [answer]);
-      setUsage({ generationAvailable: true, remaining: result.remaining });
+      updateBalance(result.remaining);
       setQuestion("");
     } catch (reason) {
       if (reason instanceof ImageRequestError && reason.code === "CONTENT_BLOCKED") {

@@ -1,5 +1,6 @@
 'use client';
 
+import { useUsage } from "@/components/AuthProvider";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -38,7 +39,7 @@ export function DescriberTool({
   const [blocked, setBlocked] = useState(false);
   const [copied, setCopied] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [usage, setUsage] = useState<{ remaining?: number; generationAvailable: boolean } | null>(null);
+  const { usage, updateBalance } = useUsage();
   const busyRef = useRef(false);
   const controller = useRef<AbortController | null>(null);
   const previewUrl = useRef<string | null>(null);
@@ -49,11 +50,7 @@ export function DescriberTool({
   useImperativeHandle(ref, () => ({ selectSample }));
 
   useEffect(() => {
-    const cancel = new AbortController();
-    fetch("/api/usage", { signal: cancel.signal, cache: "no-store" })
-      .then(res => res.json()).then(data => setUsage(data)).catch(() => { if (!cancel.signal.aborted) setUsage({generationAvailable:false}); });
     return () => {
-      cancel.abort();
       controller.current?.abort();
       if (copyTimer.current) clearTimeout(copyTimer.current);
       if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
@@ -122,7 +119,7 @@ export function DescriberTool({
       resultVersion.current += 1;
       setOutputs(result.outputs); setOutputLanguage(result.language);
       setSource(current => ({ ...current, file }));
-      setUsage({ remaining: result.remaining, generationAvailable: true });
+      updateBalance(result.remaining);
     } catch (err) {
       if (err instanceof ImageRequestError && err.code === "CONTENT_BLOCKED") {
         resultVersion.current += 1;
@@ -149,7 +146,7 @@ export function DescriberTool({
   const showPreviewError = () => setError("The image preview could not be loaded. Choose another image.");
 
   return <section id="describer" aria-label="Image description workspace" className="reading-desk">
-    <div className="desk-status"><p>{typeof usage?.remaining==="number" ? usage.remaining+" credits · "+Math.floor(usage.remaining/CREDITS_PER_IMAGE)+" image descriptions available" : "Three images to begin. No login needed."}</p><span>{ACCOUNT_WELCOME_CREDITS} welcome credits with Google · 1 free image daily, subject to capacity · resets at 00:00 UTC</span></div>
+    <div className="desk-status"><span>{ACCOUNT_WELCOME_CREDITS} welcome credits with Google · 1 free image daily, subject to capacity · resets at 00:00 UTC</span></div>
     <div className="desk-grid">
       <div className="desk-source">
         <label className={"desk-upload"+(dragging?" is-dragging":"")} onDragOver={event=>{event.preventDefault();if(!busy)setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={event=>{event.preventDefault();setDragging(false);const file=event.dataTransfer.files[0];if(file)void loadFile(file);}}>
@@ -186,7 +183,7 @@ export function DescriberTool({
         </div>
         <button type="button" onClick={generate} disabled={busy||blocked||!usage?.generationAvailable} className="design-button desk-generate">{busy?<LoaderCircle className="animate-spin" size={19}/>:<ArrowRight size={19}/>} {busy?"Finding the words…":"Generate description"}<span>{CREDITS_PER_IMAGE} credits</span></button>
         {!usage&&<p role="status" className="desk-note">Checking generation availability…</p>}
-        {usage?.generationAvailable===false&&<p role="status" className="desk-note">Generation is unavailable. Explore the samples while the service is offline.</p>}
+        {usage?.generationAvailable===false&&<p role="status" className="desk-note">{usage.error || "Generation is unavailable. Explore the samples while the service is offline."}</p>}
         {error&&<p role="alert" className="desk-error">{error} {/credit|quota|Pro/.test(error)&&<Link href="/pricing">View plans</Link>}</p>}
         <p className="desk-note">JPG, PNG, WebP & GIF. Review every draft before use.<br/>Generation includes an image safety check. <Link href="/privacy">Image privacy</Link></p>
       </div>

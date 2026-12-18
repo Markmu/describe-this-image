@@ -1,5 +1,6 @@
 'use client';
 
+import { CreditBalance } from "@/components/AuthProvider";
 import { resolvePage } from "@/lib/i18n/routes";
 import { SiteLanguage } from "./SiteLanguage";
 import Link from "next/link";
@@ -80,6 +81,7 @@ export function Navbar() {
         {links.map(renderLink)}
       </nav>
       {page && <SiteLanguage {...page} />}
+      <CreditBalance />
       <div className="site-account">
         <UserAuthButton/>
         <Link href="/#describer" className="site-start">Start creating <ArrowUpRight size={18}/></Link>

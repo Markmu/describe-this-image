@@ -1,5 +1,6 @@
 "use client";
 
+import { useUsage } from "@/components/AuthProvider";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Upload, Copy, ArrowRight } from "lucide-react";
@@ -44,10 +45,7 @@ export function LocalWorkspace({
   const [answers, setAnswers] = useState<{ question: string; text: string }[]>(
     [],
   );
-  const [usage, setUsage] = useState<{
-    generationAvailable: boolean;
-    remaining?: number;
-  }>();
+  const { usage, updateBalance } = useUsage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const pending = useRef<AbortController | null>(null);
@@ -57,13 +55,7 @@ export function LocalWorkspace({
   const depleted = usage?.remaining !== undefined && usage.remaining < cost;
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/usage", { cache: "no-store", signal: controller.signal })
-      .then((r) => r.json())
-      .then(setUsage)
-      .catch(() => setUsage({ generationAvailable: false }));
     return () => {
-      controller.abort();
       pending.current?.abort();
     };
   }, []);
@@ -113,7 +105,7 @@ export function LocalWorkspace({
           ...(action === "qa" ? old : []),
         ]);
         setQuestion("");
-        setUsage({ generationAvailable: true, remaining: answer.remaining });
+        updateBalance(answer.remaining);
       } else {
         const response = await generateDescription(
           source,
@@ -122,7 +114,7 @@ export function LocalWorkspace({
           controller.signal,
         );
         setResult(response.outputs);
-        setUsage({ generationAvailable: true, remaining: response.remaining });
+        updateBalance(response.remaining);
       }
     } catch (err) {
       if (err instanceof ImageRequestError && err.code === "CONTENT_BLOCKED") {

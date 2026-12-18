@@ -1,5 +1,6 @@
 'use client';
 
+import { useUsage } from "@/components/AuthProvider";
 import { useEffect, useRef, useState } from "react";
 import {labels} from "@/lib/i18n/labels";
 import {locales, type Translation} from "@/lib/i18n/routes";
@@ -23,15 +24,13 @@ export function BatchWorkspace({lang,ui}:{lang?:Translation;ui?:Labels}) {
   const [error, setError] = useState("");
   // Access comes from /api/usage. Batches need a signed-in account (canBatch) and an available image service;
   //  the plan plays no part. `remaining` is the credit balance, kept current from each generation response.
-  const [access, setAccess] = useState<{ canBatch: boolean; generationAvailable: boolean; remaining: number } | null>(null);
+  const { usage: access, updateBalance } = useUsage();
   const busyRef = useRef(false);
   const urls = useRef(new Set<string>());
   const controller = useRef<AbortController | null>(null);
   useEffect(() => {
-    const cancel = new AbortController();
     const ownedUrls = urls.current;
-    fetch("/api/usage", { cache: "no-store", signal: cancel.signal }).then(res => res.json()).then(setAccess).catch(() => {});
-    return () => { cancel.abort(); controller.current?.abort(); ownedUrls.forEach(url => URL.revokeObjectURL(url)); };
+    return () => { controller.current?.abort(); ownedUrls.forEach(url => URL.revokeObjectURL(url)); };
   }, []);
 
   function addFiles(files: FileList | File[]) {
@@ -68,7 +67,7 @@ export function BatchWorkspace({lang,ui}:{lang?:Translation;ui?:Labels}) {
         try {
           const result = await generateDescription(item.file, language, true, cancel.signal);
           setItems(current => current.map(entry => entry.id === item.id ? { ...entry, status: "completed", outputs: result.outputs, language: result.language } : entry));
-          if (typeof result.remaining === "number") setAccess(current => current ? { ...current, remaining: result.remaining } : current);
+          updateBalance(result.remaining);
         } catch (err) {
           const message = err instanceof Error ? err.message : "Generation failed.";
           const blocked = err instanceof ImageRequestError && err.code === "CONTENT_BLOCKED";
@@ -95,8 +94,8 @@ export function BatchWorkspace({lang,ui}:{lang?:Translation;ui?:Labels}) {
   // Signed-out visitors must sign in; signed-in accounts can generate while the balance covers an image.
   const signedOut = access !== null && !access.canBatch;
   const unavailable = access !== null && access.canBatch && !access.generationAvailable;
-  const shortOfCredits = access !== null && access.canBatch && access.generationAvailable && access.remaining < CREDITS_PER_IMAGE;
-  const canGenerate = access !== null && access.canBatch && access.generationAvailable && access.remaining >= CREDITS_PER_IMAGE;
+  const shortOfCredits = access !== null && access.canBatch && access.generationAvailable && (access.remaining ?? 0) < CREDITS_PER_IMAGE;
+  const canGenerate = access !== null && access.canBatch && access.generationAvailable && (access.remaining ?? 0) >= CREDITS_PER_IMAGE;
   return <>
     {signedOut && <div role="status" className="page-notice">{(t?.signIn) ?? "Sign in with Google to process your queue."} <UserAuthButton loginLabel={ui?.login} /></div>}
     {unavailable && <div role="status" className="page-notice">{ui?.error ?? "Generation is unavailable. You can prepare a queue; processing requires an available image service."}</div>}

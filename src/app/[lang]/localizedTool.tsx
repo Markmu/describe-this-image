@@ -1,3 +1,4 @@
+import { CreditBalance } from "@/components/AuthProvider";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Image from "next/image";
@@ -144,6 +145,7 @@ export function localizedTool(path: LocalPath) {
           </Link>
           <SiteLanguage lang={lang} path={path} label={ui.site} />
           <div className="local-login">
+            <CreditBalance label={ui.credits} />
             <UserAuthButton loginLabel={ui.login} />
           </div>
         </header>
