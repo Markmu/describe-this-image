@@ -7,7 +7,7 @@ import { SiteLanguage } from "./SiteLanguage";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Aperture, ChevronDown } from "lucide-react";
+import { Aperture, ChevronDown } from "lucide-react";
 import { UserAuthButton } from "./UserAuthButton";
 
 import { toolLinks } from "@/lib/tool-links";
@@ -113,9 +113,6 @@ export function Navbar({ copy }: { copy?: LayoutCopy }) {
       <CreditBalance label={copy?.ui.credits} />
       <div className="site-account">
         <UserAuthButton loginLabel={copy?.ui.login} />
-        <Link href={home + "#describer"} className="site-start">
-          {copy?.text.start ?? "Start creating"} <ArrowUpRight size={18} />
-        </Link>
       </div>
       <button
         ref={trigger}
