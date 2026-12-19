@@ -3,6 +3,7 @@ import { Download } from "lucide-react";
 import { DescriptionExample } from "@/components/DescriptionExample";
 import { JsonLd } from "@/components/JsonLd";
 import { PageIntro } from "@/components/PageIntro";
+import { AddToChromeButton } from "@/components/ChromeExtensionButton";
 import { SAMPLE_IMAGES } from "@/data/samples";
 import { descriptionCsv } from "@/lib/image-input";
 import { CREDITS_PER_IMAGE, PRO_MONTH_PRICE_CENTS, PRO_YEAR_PRICE_CENTS, STARTER_PRICE_CENTS } from "@/lib/plans";
@@ -33,6 +34,7 @@ export default function BatchGeneratorPage() {
     <main id="main-content" className="reading-page batch-page">
       <PageIntro title="Batch AI image description generator" compact>
         <p>Sign in with Google to describe up to 50 images per batch with any account. Choose a language and export all four formats to CSV. {CREDITS_PER_IMAGE} credits per completed image, paid from your credits.</p>
+        <AddToChromeButton />
       </PageIntro>
 
       <BatchWorkspace />

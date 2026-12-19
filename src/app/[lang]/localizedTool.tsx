@@ -27,6 +27,7 @@ import {
 } from "@/lib/i18n/routes";
 import { pageMetadata, publicPageUrl } from "@/lib/public-pages";
 import { PageIntro } from "@/components/PageIntro";
+import { AddToChromeButton } from "@/components/ChromeExtensionButton";
 import { LocalPlans } from "./LocalPlans";
 import { BatchWorkspace } from "../(public)/image-description-generator/BatchWorkspace";
 import { articles } from "../(public)/blog/articles";
@@ -162,6 +163,7 @@ export function localizedTool(path: LocalPath) {
               <PageIntro compact={!!task} title={title}>
                 <p>{description}</p>
                 {task && <p>{ui.offer}</p>}
+                {path === "/image-description-generator" && <AddToChromeButton />}
               </PageIntro>
             )
           )}
