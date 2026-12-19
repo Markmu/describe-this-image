@@ -2,7 +2,8 @@
 
 import { ImageSizeAlert } from "@/components/ImageSizeAlert";
 import { useAccountText } from "@/components/account/AccountLocale";
-import { useUsage } from "@/components/AuthProvider";
+import { generationFailure } from "@/lib/image-client";
+import { useGenerationAccess, UsageNotice } from "@/components/AuthProvider";
 import { useEffect, useRef, useState } from "react";
 import { labels } from "@/lib/i18n/labels";
 import { locales, type Translation } from "@/lib/i18n/routes";
@@ -25,7 +26,7 @@ type Item = {
   language?: string;
 };
 export function BatchWorkspace({ lang, ui }: { lang?: Translation; ui?: Labels }) {
-  const { language: displayLanguage } = useAccountText();
+  const { t: translate, language: displayLanguage } = useAccountText();
   const t = lang ? labels(lang) : undefined;
   const root = lang ? "/" + lang : "";
   const [items, setItems] = useState<Item[]>([]);
@@ -35,7 +36,7 @@ export function BatchWorkspace({ lang, ui }: { lang?: Translation; ui?: Labels }
   const [error, setError] = useState("");
   // Access comes from /api/usage. Batches need a signed-in account (canBatch) and an available image service;
   //  the plan plays no part. `remaining` is the credit balance, kept current from each generation response.
-  const { usage: access, updateBalance } = useUsage();
+  const { usage: access, enabled: canGenerate, confirm, updateBalance } = useGenerationAccess(true);
   const busyRef = useRef(false);
   const urls = useRef(new Set<string>());
   const controller = useRef<AbortController | null>(null);
@@ -88,6 +89,7 @@ export function BatchWorkspace({ lang, ui }: { lang?: Translation; ui?: Labels }
     const cancel = new AbortController();
     controller.current = cancel;
     try {
+      if (!(await confirm()) || cancel.signal.aborted) return;
       for (const item of items.filter((entry) => entry.status === "pending" || entry.status === "error")) {
         if (cancel.signal.aborted) break;
         setItems((current) =>
@@ -106,7 +108,10 @@ export function BatchWorkspace({ lang, ui }: { lang?: Translation; ui?: Labels }
           );
           updateBalance(result.remaining);
         } catch (err) {
-          const message = err instanceof Error ? err.message : "Generation failed.";
+          const message =
+            generationFailure(err, translate) ??
+            ui?.error ??
+            (err instanceof Error ? err.message : "Generation failed.");
           const blocked = err instanceof ImageRequestError && err.code === "CONTENT_BLOCKED";
           setItems((current) =>
             current.map((entry) =>
@@ -117,7 +122,7 @@ export function BatchWorkspace({ lang, ui }: { lang?: Translation; ui?: Labels }
           );
           if (blocked) continue;
           setError(
-            ui?.error ?? message + " Processing stopped; other queued images have not been submitted.",
+            ui ? message : message + " Processing stopped; other queued images have not been submitted.",
           );
           break;
         }
@@ -146,17 +151,11 @@ export function BatchWorkspace({ lang, ui }: { lang?: Translation; ui?: Labels }
   const queued = items.filter((item) => item.status === "pending" || item.status === "error").length;
   // Signed-out visitors must sign in; signed-in accounts can generate while the balance covers an image.
   const signedOut = access !== null && !access.canBatch;
-  const unavailable = access !== null && access.canBatch && !access.generationAvailable;
   const shortOfCredits =
     access !== null &&
     access.canBatch &&
     access.generationAvailable &&
     (access.remaining ?? 0) < CREDITS_PER_IMAGE;
-  const canGenerate =
-    access !== null &&
-    access.canBatch &&
-    access.generationAvailable &&
-    (access.remaining ?? 0) >= CREDITS_PER_IMAGE;
   return (
     <>
       {signedOut && (
@@ -165,12 +164,7 @@ export function BatchWorkspace({ lang, ui }: { lang?: Translation; ui?: Labels }
           <UserAuthButton loginLabel={ui?.login} />
         </div>
       )}
-      {unavailable && (
-        <div role="status" className="page-notice">
-          {ui?.error ??
-            "Generation is unavailable. You can prepare a queue; processing requires an available image service."}
-        </div>
-      )}
+      <UsageNotice />
       {shortOfCredits && queued > 0 && (
         <div role="status" className="page-notice">
           {t?.insufficient ?? "Not enough credits for another image. Each completed image uses 10 credits."}

@@ -37,7 +37,7 @@ async function postJson(path: string, body: Record<string, unknown>, signal: Abo
     body: JSON.stringify(body), signal,
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new ImageRequestError(data.error || "Generation failed. Please try again.", data.code, typeof data.requestId === "string" ? data.requestId : undefined);
+  if (!response.ok) throw new ImageRequestError(data.error || "Generation failed. Please try again.", data.code ?? (path === "/api/describe" && response.status === 503 ? "GENERATION_UNAVAILABLE" : undefined), typeof data.requestId === "string" ? data.requestId : undefined);
   return data;
 }
 
@@ -88,4 +88,12 @@ export async function generateDescription(file: File, language: string, batch = 
   const data = await submitImage(file, language, batch, signal);
   if (!data.outputs || ["detailed", "short", "alt", "social"].some(key => typeof data.outputs[key] !== "string")) throw new Error("The response was incomplete. Please try again.");
   return data;
+}
+
+export function generationFailure(error: unknown, translate: (key:string)=>string) {
+  if (!(error instanceof ImageRequestError)) return;
+  const reference = error.requestId ? " · " + error.requestId : "";
+  if (error.code === "MODERATION_UNAVAILABLE") return translate("Image safety checks are temporarily unavailable. Please try again later.") + reference;
+  if (error.code === "GENERATION_NOT_CONFIGURED" || error.code === "GENERATION_UNAVAILABLE")
+    return translate("Image generation is temporarily unavailable. Please try again later.") + reference;
 }

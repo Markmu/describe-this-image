@@ -4,7 +4,8 @@ import type { WorkspaceCopy } from "@/lib/i18n/layout";
 import { locales, localizedPath } from "@/lib/i18n/routes";
 import { useAccountText } from "@/components/account/AccountLocale";
 import { ImageSizeAlert } from "@/components/ImageSizeAlert";
-import { useUsage } from "@/components/AuthProvider";
+import { generationFailure } from "@/lib/image-client";
+import { useGenerationAccess, UsageNotice } from "@/components/AuthProvider";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -74,7 +75,7 @@ export function DescriberTool({
   const [blocked, setBlocked] = useState(false);
   const [copied, setCopied] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const { usage, updateBalance } = useUsage();
+  const { usage, failed, enabled, confirm, updateBalance } = useGenerationAccess();
   const busyRef = useRef(false);
   const controller = useRef<AbortController | null>(null);
   const previewUrl = useRef<string | null>(null);
@@ -155,12 +156,14 @@ export function DescriberTool({
   async function generate() {
     if (busyRef.current || blocked) return;
     busyRef.current = true;
-    setActivity("generating");
+    setActivity(failed ? "loading" : "generating");
     setError("");
     setCopied(false);
     controller.current = new AbortController();
     try {
       const signal = controller.current.signal;
+      if (!(await confirm()) || signal.aborted) return;
+      setActivity("generating");
       let file = source.file;
       if (!file) {
         const response = await fetch(source.image, { signal });
@@ -180,13 +183,14 @@ export function DescriberTool({
         setBlocked(true);
       }
       setError(
-        ui
-          ? err instanceof ImageRequestError && err.code === "CONTENT_BLOCKED"
-            ? ui.blocked
-            : ui.error
-          : err instanceof Error
-            ? err.message
-            : "Generation failed. Please try again.",
+        generationFailure(err, t) ??
+          (ui
+            ? err instanceof ImageRequestError && err.code === "CONTENT_BLOCKED"
+              ? ui.blocked
+              : ui.error
+            : err instanceof Error
+              ? err.message
+              : "Generation failed. Please try again."),
       );
     } finally {
       finishRequest();
@@ -425,7 +429,7 @@ export function DescriberTool({
           <button
             type="button"
             onClick={generate}
-            disabled={busy || blocked || !usage?.generationAvailable}
+            disabled={busy || blocked || !enabled}
             className="design-button desk-generate"
           >
             {busy ? <LoaderCircle className="animate-spin" size={19} /> : <ArrowRight size={19} />}{" "}
@@ -434,16 +438,18 @@ export function DescriberTool({
               {CREDITS_PER_IMAGE} {ui?.credits ?? "credits"}
             </span>
           </button>
-          {!usage && (
+          {!usage && !failed && (
             <p role="status" className="desk-note">
               {ui?.busy ?? "Checking generation availability…"}
             </p>
           )}
-          {usage?.generationAvailable === false && (
-            <p role="status" className="desk-note">
-              {ui?.error ||
-                usage.error ||
-                "Generation is unavailable. Explore the samples while the service is offline."}
+          <UsageNotice />
+          {usage?.generationAvailable && usage.remaining < CREDITS_PER_IMAGE && (
+            <p className="desk-note">
+              {ui?.empty ?? "Not enough credits."}{" "}
+              <Link className="underline" href={localizedPath(lang, "/pricing")}>
+                {ui?.price ?? "View plans"}
+              </Link>
             </p>
           )}
           {error && error !== IMAGE_SIZE_ERROR && (

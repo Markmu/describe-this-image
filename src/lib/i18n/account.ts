@@ -17,6 +17,12 @@ export async function accountCopy(lang: Translation): Promise<AccountCopy> {
 export async function publicCopy(lang: Translation): Promise<AccountCopy> {
   const { strings } = await accountCopy(lang);
   const keys = [
+    "Couldn’t check your credits. We’ll check again before uploading.",
+    "Image generation is temporarily unavailable. Please try again later.",
+    "Checking…",
+    "Image safety checks are temporarily unavailable. Please try again later.",
+    "Retry",
+
     "Description history",
     "Plans and credits",
     "Manage billing",

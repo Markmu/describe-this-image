@@ -5,7 +5,8 @@ import type { Labels } from "@/lib/i18n/messages";
 import { locales, localizedPath } from "@/lib/i18n/routes";
 import { useAccountText } from "@/components/account/AccountLocale";
 import { ImageSizeAlert } from "@/components/ImageSizeAlert";
-import { useUsage } from "@/components/AuthProvider";
+import { generationFailure } from "@/lib/image-client";
+import { useGenerationAccess, UsageNotice } from "@/components/AuthProvider";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Copy, Upload } from "lucide-react";
@@ -61,7 +62,8 @@ export function ImageWorkspace({ task, copy }: { task: ImageTask; copy?: Workspa
   const [language, setLanguage] = useState<string>(locales[lang].output);
   const [question, setQuestion] = useState("");
   const [answers, setAnswers] = useState<Answer[]>([]);
-  const { usage, updateBalance } = useUsage();
+  const { t } = useAccountText();
+  const { usage, failed, enabled, confirm, updateBalance } = useGenerationAccess();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const pending = useRef<AbortController | null>(null);
@@ -112,8 +114,7 @@ export function ImageWorkspace({ task, copy }: { task: ImageTask; copy?: Workspa
   }
 
   const depleted = usage?.remaining !== undefined && usage.remaining < CREDITS_PER_IMAGE;
-  const ready =
-    source && usage?.generationAvailable && !depleted && !busy && (task !== "qa" || question.trim());
+  const ready = source && enabled && !busy && (task !== "qa" || question.trim());
 
   async function generate() {
     if (!ready || !source || pending.current) return;
@@ -123,6 +124,7 @@ export function ImageWorkspace({ task, copy }: { task: ImageTask; copy?: Workspa
     setError("");
     const options = { task, language, question: task === "qa" ? question.trim() : undefined };
     try {
+      if (!(await confirm()) || controller.signal.aborted) return;
       const result = await generateImageTask(source.file, options, controller.signal);
       if (controller.signal.aborted) return;
       const answer = { text: result.text, language: result.language, question: options.question };
@@ -135,13 +137,14 @@ export function ImageWorkspace({ task, copy }: { task: ImageTask; copy?: Workspa
         setAnswers([]);
       }
       setError(
-        ui
-          ? reason instanceof ImageRequestError && reason.code === "CONTENT_BLOCKED"
-            ? ui.blocked
-            : ui.error
-          : reason instanceof Error
-            ? reason.message
-            : "Generation failed. Please try again.",
+        generationFailure(reason, t) ??
+          (ui
+            ? reason instanceof ImageRequestError && reason.code === "CONTENT_BLOCKED"
+              ? ui.blocked
+              : ui.error
+            : reason instanceof Error
+              ? reason.message
+              : "Generation failed. Please try again."),
       );
     } finally {
       pending.current = null;
@@ -153,13 +156,13 @@ export function ImageWorkspace({ task, copy }: { task: ImageTask; copy?: Workspa
     <section className="reading-desk" id="describer" aria-label={ui?.[task] ?? actions[task]}>
       <div className="desk-status">
         <p role="status">
-          {ui
-            ? ui.credits + " · " + (usage?.remaining ?? "…")
-            : !usage
-              ? "Checking credits…"
-              : usage.generationAvailable
-                ? usage.remaining + " credits available"
-                : usage.error || "Generation unavailable. Reload to retry."}
+          {usage
+            ? ui
+              ? ui.credits + " · " + usage.remaining
+              : usage.remaining + " credits available"
+            : failed
+              ? "—"
+              : (ui?.busy ?? "Checking credits…")}
         </p>
         <span>
           {ui ? (
@@ -278,6 +281,7 @@ export function ImageWorkspace({ task, copy }: { task: ImageTask; copy?: Workspa
             <ArrowRight size={18} aria-hidden />
             {busy ? (ui?.busy ?? "Reading image…") : (ui?.[task] ?? actions[task])}
           </button>
+          <UsageNotice />
           {depleted && (
             <p className="desk-note">
               {ui?.empty ?? <>You need {CREDITS_PER_IMAGE} credits for another request.</>}{" "}
