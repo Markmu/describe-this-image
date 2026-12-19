@@ -3,6 +3,7 @@
 import type { WorkspaceCopy } from "@/lib/i18n/layout";
 import type { Labels } from "@/lib/i18n/messages";
 import { locales, localizedPath } from "@/lib/i18n/routes";
+import { useAccountText } from "@/components/account/AccountLocale";
 import { ImageSizeAlert } from "@/components/ImageSizeAlert";
 import { useUsage } from "@/components/AuthProvider";
 import { useEffect, useRef, useState } from "react";
@@ -24,6 +25,7 @@ const hints = {
 type Answer = { text: string; language: string; question?: string };
 
 function Result({ answer, task, ui }: { answer: Answer; task: ImageTask; ui?: Labels }) {
+  const { language } = useAccountText();
   const [message, setMessage] = useState(ui?.copy ?? "Copy text");
 
   async function copy() {
@@ -38,7 +40,7 @@ function Result({ answer, task, ui }: { answer: Answer; task: ImageTask; ui?: La
   return (
     <article className={styles.answer}>
       {answer.question && <h3>{answer.question}</h3>}
-      {task !== "ocr" && <p className="desk-sheet-label">{answer.language}</p>}
+      {task !== "ocr" && <p className="desk-sheet-label">{language(answer.language)}</p>}
       <p dir="auto" className={task === "ocr" ? styles.transcript : "desk-result"}>
         {answer.text}
       </p>

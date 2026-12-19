@@ -1,3 +1,4 @@
+import { accountCopy } from "@/lib/i18n/account";
 import { BlogArticle } from "@/components/BlogArticle";
 import { HomeMethod, HomeClosing } from "@/components/HomeSections";
 import { DescriptionExample } from "@/components/DescriptionExample";
@@ -76,6 +77,7 @@ export function localizedTool(path: LocalPath) {
   }
   async function Page({ params }: Props) {
     const { lang, title, description, t, docs, blocks, extension, ui, titles } = await data(params);
+    const { strings } = await accountCopy(lang);
     const href = (p: LocalPath) => localizedPath(lang, p);
     const copy = { lang, ui, t, titles, text: layoutText(lang) };
     const home = docs["/"].blocks;
@@ -177,7 +179,7 @@ export function localizedTool(path: LocalPath) {
               />
             )
           )}
-          {path === "/pricing" && <LocalPlans lang={lang} ui={ui} />}
+          {path === "/pricing" && <LocalPlans starter={strings["Starter Pack"]} lang={lang} ui={ui} />}
           {path === "/image-description-generator" && <BatchWorkspace lang={lang} ui={ui} />}
           {post && (
             <JsonLd
@@ -236,6 +238,7 @@ export function localizedTool(path: LocalPath) {
                 </section>
               </div>
               <HomeClosing
+                starter={strings["Starter Pack"]}
                 copy={copy}
                 faqTitle={blocks[35].text}
                 questions={blocks.flatMap((b, i) =>
@@ -300,7 +303,7 @@ export function localizedTool(path: LocalPath) {
             <article className="local-copy">
               {legal && (
                 <Link className="underline" href={path}>
-                  {t.original} (English)
+                  {t.original} ({new Intl.DisplayNames([locales[lang].tag], { type: "language" }).of("en")})
                 </Link>
               )}
               {extension && (
@@ -314,7 +317,7 @@ export function localizedTool(path: LocalPath) {
                 <p className="flex gap-4 underline">
                   <a href="https://www.creem.io/buyer-terms">Creem · {t.terms}</a>
                   <a href="https://www.creem.io/contact">Creem</a>
-                  <Link href="/account/billing">Manage billing (EN)</Link>
+                  <Link href={`/account/${lang}/billing`}>{strings["Manage billing"]}</Link>
                 </p>
               )}
               {withExtension(

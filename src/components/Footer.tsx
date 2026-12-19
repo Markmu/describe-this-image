@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { FooterTools, hasFooterTools, showBatchInFooterNav } from "./FooterTools";
 import type { LayoutCopy } from "@/lib/i18n/layout";
@@ -10,11 +10,21 @@ import { usePathname } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef } from "react";
 
-const directoryListings: { name: string; href: string; rel?: string; badge?: { src: string; width: number; height: number; displayWidth?: number; darkSrc?: string } }[] = [
+const directoryListings: {
+  name: string;
+  href: string;
+  rel?: string;
+  badge?: { src: string; width: number; height: number; displayWidth?: number; darkSrc?: string };
+}[] = [
   {
     name: "aat.ee Top 1 Daily Winner",
     href: "https://www.aat.ee/projects/describe-this-image",
-    badge: { src: "https://open-launch.com/images/badges/top1-dark.svg", width: 195, height: 44, displayWidth: 195 },
+    badge: {
+      src: "https://open-launch.com/images/badges/top1-dark.svg",
+      width: 195,
+      height: 44,
+      displayWidth: 195,
+    },
   },
   {
     name: "AIFinderPlus",
@@ -76,7 +86,11 @@ const directoryListings: { name: string; href: string; rel?: string; badge?: { s
   {
     name: "Huzzler Embed Badge",
     href: "https://huzzler.so/products/JkQjcREOmf/describethisimage-com?utm_source=huzzler_product_website&utm_medium=badge&utm_campaign=free_listing",
-    badge: { src: "https://huzzler.so/assets/images/embeddable-badges/featured-light.png", width: 560, height: 194 },
+    badge: {
+      src: "https://huzzler.so/assets/images/embeddable-badges/featured-light.png",
+      width: 560,
+      height: 194,
+    },
   },
   {
     name: "OpenHunts Club Member",
@@ -106,7 +120,11 @@ const directoryListings: { name: string; href: string; rel?: string; badge?: { s
   {
     name: "Launch List Badge",
     href: "https://launch-list.org/product/describe-this-image",
-    badge: { src: "https://launch-list.org/badges/svg/launch_list_badge_launching_soon.svg", width: 260, height: 85 },
+    badge: {
+      src: "https://launch-list.org/badges/svg/launch_list_badge_launching_soon.svg",
+      width: 260,
+      height: 85,
+    },
   },
   {
     name: "Listed on PostLaunchKit",
@@ -115,7 +133,11 @@ const directoryListings: { name: string; href: string; rel?: string; badge?: { s
   {
     name: "Listed on IndieTools",
     href: "https://www.indietools.app/products/describe-this-image",
-    badge: { src: "https://www.indietools.app/badges/listed-on-indietools-light.png", width: 470, height: 150 },
+    badge: {
+      src: "https://www.indietools.app/badges/listed-on-indietools-light.png",
+      width: 470,
+      height: 150,
+    },
   },
   {
     name: "ShowMySites Badge",
@@ -125,7 +147,11 @@ const directoryListings: { name: string; href: string; rel?: string; badge?: { s
   {
     name: "ListYourProject Badge",
     href: "https://www.listyourproject.com",
-    badge: { src: "https://www.listyourproject.com/static/backlink/listyourproject_name_logo.webp", width: 200, height: 40 },
+    badge: {
+      src: "https://www.listyourproject.com/static/backlink/listyourproject_name_logo.webp",
+      width: 200,
+      height: 40,
+    },
   },
   {
     name: "Describe This Image, Featured on StartupAccelerator",
@@ -159,7 +185,11 @@ const directoryListings: { name: string; href: string; rel?: string; badge?: { s
   {
     name: "BuiltByIndies",
     href: "https://builtbyindies.com/products/describe-this-image?utm_source=badge&utm_medium=embed&utm_campaign=live",
-    badge: { src: "https://builtbyindies.com/badge/80373a49-afba-4a22-a857-420d4848a278.svg", width: 250, height: 60 },
+    badge: {
+      src: "https://builtbyindies.com/badge/80373a49-afba-4a22-a857-420d4848a278.svg",
+      width: 250,
+      height: 60,
+    },
   },
   {
     name: "Featured on ListBulb",
@@ -216,17 +246,21 @@ function FooterDirectories() {
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const hoverPreference = window.matchMedia("(hover: hover)");
     let timer: number | undefined;
-    const visibility = new IntersectionObserver(([entry]) => {
-      window.clearInterval(timer);
-      if (entry.intersectionRatio < 0.5) return;
+    const visibility = new IntersectionObserver(
+      ([entry]) => {
+        window.clearInterval(timer);
+        if (entry.intersectionRatio < 0.5) return;
 
-      timer = window.setInterval(() => {
-        const interacting = track.matches(":focus-within") || (hoverPreference.matches && track.matches(":hover"));
-        if (!document.hidden && !motionPreference.matches && !interacting) {
-          advanceDirectoryTrack(track);
-        }
-      }, 5000);
-    }, { threshold: 0.5 });
+        timer = window.setInterval(() => {
+          const interacting =
+            track.matches(":focus-within") || (hoverPreference.matches && track.matches(":hover"));
+          if (!document.hidden && !motionPreference.matches && !interacting) {
+            advanceDirectoryTrack(track);
+          }
+        }, 5000);
+      },
+      { threshold: 0.5 },
+    );
     visibility.observe(track);
 
     return () => {
@@ -247,12 +281,19 @@ function FooterDirectories() {
               width={badge.width}
               height={badge.height}
               unoptimized
-              style={badge.displayWidth ? { width: badge.displayWidth, height: "auto", maxWidth: "100%" } : undefined}
+              style={
+                badge.displayWidth
+                  ? { width: badge.displayWidth, height: "auto", maxWidth: "100%" }
+                  : undefined
+              }
             />
           );
 
           return (
-            <li key={href} style={badge?.displayWidth ? { flexBasis: `min(${badge.displayWidth}px, 100%)` } : undefined}>
+            <li
+              key={href}
+              style={badge?.displayWidth ? { flexBasis: `min(${badge.displayWidth}px, 100%)` } : undefined}
+            >
               <a
                 className={badge ? "footer-directory-link" : "footer-directory-link footer-directory-text"}
                 href={href}
@@ -291,30 +332,64 @@ export function Footer({ copy }: { copy?: LayoutCopy }) {
   return (
     <footer className={compact ? "reading-footer reading-footer-compact" : "reading-footer"}>
       <div className="footer-top">
-        <p>{copy?.text.story ?? <>There’s more to<br />every image.</>}</p>
-        <Link href={href("/")+"#describer"} className="design-button">
+        <p>
+          {copy?.text.story ?? (
+            <>
+              There’s more to
+              <br />
+              every image.
+            </>
+          )}
+        </p>
+        <Link href={href("/") + "#describer"} className="design-button">
           {copy?.text.start ?? "Find the words"} <ArrowUpRight size={20} />
         </Link>
       </div>
-      <div className="footer-name" aria-hidden="true">Describe this image.</div>
-      <FooterTools path={path} lang={copy?.lang} titles={copy?.titles} heading={copy?.ui.tools} batchLabel={copy?.t.batch} />
+      <div className="footer-name" aria-hidden="true">
+        Describe this image.
+      </div>
+      <FooterTools
+        path={path}
+        lang={copy?.lang}
+        titles={copy?.titles}
+        heading={copy?.ui.tools}
+        batchLabel={copy?.t.batch}
+      />
       <div className="footer-bottom">
         <p>© 2026 DescribeThisImage</p>
-        <nav aria-label="Footer navigation">
-          {showBatchInFooterNav(path) && <Link href={href("/image-description-generator")}>{copy?.t.batch ?? "Batch AI image description generator"}</Link>}
-          <Link href={href("/ai-image-description")}>{copy?.t.formats ?? "AI image description formats"}</Link>
-          {!hasFooterTools(path) && <Link href={href("/describe-this-image-in-detail")}>{copy?.titles.detailed ?? "Describe this image in detail"}</Link>}
+        <nav aria-label={copy?.text.menu ?? "Footer navigation"}>
+          {showBatchInFooterNav(path) && (
+            <Link href={href("/image-description-generator")}>
+              {copy?.t.batch ?? "Batch AI image description generator"}
+            </Link>
+          )}
+          <Link href={href("/ai-image-description")}>
+            {copy?.t.formats ?? "AI image description formats"}
+          </Link>
+          {!hasFooterTools(path) && (
+            <Link href={href("/describe-this-image-in-detail")}>
+              {copy?.titles.detailed ?? "Describe this image in detail"}
+            </Link>
+          )}
           <Link href={href("/pricing")}>{copy?.t.pricing ?? "Pricing"}</Link>
           <Link href={href("/blog")}>{copy?.t.blog ?? "Blog"}</Link>
           <Link href={href("/terms")}>{copy?.t.terms ?? "Terms"}</Link>
           <Link href={href("/refund-policy")}>{copy?.t.refund ?? "Refund policy"}</Link>
           <Link href={href("/privacy")}>{copy?.t.privacy ?? "Privacy"}</Link>
         </nav>
-        <p>{copy?.text.support ?? "Support"}<br /><SupportEmail /></p>
+        <p>
+          {copy?.text.support ?? "Support"}
+          <br />
+          <SupportEmail />
+        </p>
       </div>
       <div className="footer-credits">
         <p className="photo-credit">
-          {!copy && "Sample photography from "}<a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a> · {copy?.ui.check ?? "Descriptions are drafts; review before use."}
+          {!copy && "Sample photography from "}
+          <a href="https://unsplash.com" target="_blank" rel="noreferrer">
+            Unsplash
+          </a>{" "}
+          · {copy?.ui.check ?? "Descriptions are drafts; review before use."}
         </p>
         {pathname === "/" && <FooterDirectories />}
       </div>

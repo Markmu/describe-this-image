@@ -1,21 +1,30 @@
 "use client";
 
+import { useAccountText } from "@/components/account/AccountLocale";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Check, ChevronDown, Languages } from "lucide-react";
 import { LANGUAGES } from "@/lib/image-input";
 
 import { locales } from "@/lib/i18n/routes";
 
-const names = Object.fromEntries(Object.values(locales).map(({output, name, tag}) =>
-  [output, {native: name, code: tag}]));
+const names = Object.fromEntries(
+  Object.values(locales).map(({ output, name, tag }) => [output, { native: name, code: tag }]),
+);
 
-export function LanguageSelect({ id, value, onChange, disabled = false, align = "end" }: {
+export function LanguageSelect({
+  id,
+  value,
+  onChange,
+  disabled = false,
+  align = "end",
+}: {
   id: string;
   value: string;
   onChange: (language: string) => void;
   disabled?: boolean;
   align?: "start" | "end";
 }) {
+  const { t, lang } = useAccountText();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [placement, setPlacement] = useState({ above: false, height: 440 });
@@ -49,7 +58,9 @@ export function LanguageSelect({ id, value, onChange, disabled = false, align = 
     function dismiss(event: PointerEvent) {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     }
-    function close() { setOpen(false); }
+    function close() {
+      setOpen(false);
+    }
     document.addEventListener("pointerdown", dismiss);
     window.addEventListener("resize", close);
     return () => {
@@ -70,53 +81,122 @@ export function LanguageSelect({ id, value, onChange, disabled = false, align = 
 
   function handleKey(event: KeyboardEvent<HTMLButtonElement>) {
     if (event.key === "Escape") {
-      if (expanded) { event.preventDefault(); event.stopPropagation(); setOpen(false); }
+      if (expanded) {
+        event.preventDefault();
+        event.stopPropagation();
+        setOpen(false);
+      }
       return;
     }
-    if (event.key === "Tab") { setOpen(false); return; }
+    if (event.key === "Tab") {
+      setOpen(false);
+      return;
+    }
     if (["ArrowDown", "ArrowUp", "Home", "End", "Enter", " "].includes(event.key)) {
       event.preventDefault();
-      if (!expanded) { show(); return; }
+      if (!expanded) {
+        show();
+        return;
+      }
       if (event.key === "Enter" || event.key === " ") choose(active);
       else if (event.key === "Home") setActive(0);
       else if (event.key === "End") setActive(LANGUAGES.length - 1);
-      else setActive(index => (index + (event.key === "ArrowDown" ? 1 : -1) + LANGUAGES.length) % LANGUAGES.length);
+      else
+        setActive(
+          (index) => (index + (event.key === "ArrowDown" ? 1 : -1) + LANGUAGES.length) % LANGUAGES.length,
+        );
       return;
     }
     if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
       if (!expanded) show();
       const now = Date.now();
-      const text = (now - search.current.time < 700 ? search.current.text : "") + event.key.toLocaleLowerCase();
+      const text =
+        (now - search.current.time < 700 ? search.current.text : "") + event.key.toLocaleLowerCase();
       search.current = { text, time: now };
-      const match = LANGUAGES.findIndex(language =>
-        language.toLowerCase().startsWith(text) || names[language].native.toLocaleLowerCase().startsWith(text));
+      const match = LANGUAGES.findIndex(
+        (language) =>
+          language.toLowerCase().startsWith(text) ||
+          names[language].native.toLocaleLowerCase().startsWith(text),
+      );
       if (match >= 0) setActive(match);
     }
   }
 
-  return <div ref={root} data-ui className="language-select" data-align={align}
-    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
-    <button ref={trigger} id={id} type="button" role="combobox" className="language-trigger"
-      disabled={disabled} aria-expanded={expanded} aria-haspopup="listbox" aria-controls={`${id}-list`}
-      aria-activedescendant={expanded ? `${id}-option-${active}` : undefined}
-      onKeyDown={handleKey} onClick={() => expanded ? setOpen(false) : show()}>
-      <Languages size={17} strokeWidth={1.5} aria-hidden="true" />
-      <span lang={selected.code}>{selected.native}</span>
-      <ChevronDown size={15} strokeWidth={1.5} aria-hidden="true" className="language-chevron" />
-    </button>
-    {expanded && <div className="language-menu" data-above={placement.above} style={{ maxHeight: placement.height }}>
-      <p className="language-menu-heading">Output language <span>{LANGUAGES.length} languages</span></p>
-      <div ref={options} id={`${id}-list`} role="listbox" aria-label="Output language" className="language-options">
-        {LANGUAGES.map((language, index) => <div key={language} id={`${id}-option-${index}`} role="option"
-          aria-selected={value === language} className="language-option" data-active={active === index}
-          onPointerMove={() => setActive(index)} onMouseDown={event => event.preventDefault()} onClick={() => choose(index)}>
-          <span className="language-option-name"><span lang={names[language].code}>{names[language].native}</span>
-            {names[language].native !== language && <span className="language-option-translation">{language}</span>}
-          </span>
-          {value === language ? <Check size={16} strokeWidth={2} aria-hidden="true" /> : <span className="language-code" aria-hidden="true">{names[language].code}</span>}
-        </div>)}
-      </div>
-    </div>}
-  </div>;
+  return (
+    <div
+      ref={root}
+      data-ui
+      className="language-select"
+      data-align={align}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
+      <button
+        ref={trigger}
+        id={id}
+        type="button"
+        role="combobox"
+        className="language-trigger"
+        disabled={disabled}
+        aria-expanded={expanded}
+        aria-haspopup="listbox"
+        aria-controls={`${id}-list`}
+        aria-activedescendant={expanded ? `${id}-option-${active}` : undefined}
+        onKeyDown={handleKey}
+        onClick={() => (expanded ? setOpen(false) : show())}
+      >
+        <Languages size={17} strokeWidth={1.5} aria-hidden="true" />
+        <span lang={selected.code}>{selected.native}</span>
+        <ChevronDown size={15} strokeWidth={1.5} aria-hidden="true" className="language-chevron" />
+      </button>
+      {expanded && (
+        <div className="language-menu" data-above={placement.above} style={{ maxHeight: placement.height }}>
+          <p className="language-menu-heading">
+            {t("Output language")}{" "}
+            <span>
+              {LANGUAGES.length}
+              {lang === "en" && " languages"}
+            </span>
+          </p>
+          <div
+            ref={options}
+            id={`${id}-list`}
+            role="listbox"
+            aria-label={t("Output language")}
+            className="language-options"
+          >
+            {LANGUAGES.map((language, index) => (
+              <div
+                key={language}
+                id={`${id}-option-${index}`}
+                role="option"
+                aria-selected={value === language}
+                className="language-option"
+                data-active={active === index}
+                onPointerMove={() => setActive(index)}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => choose(index)}
+              >
+                <span className="language-option-name">
+                  <span lang={names[language].code}>{names[language].native}</span>
+                  {lang === "en" && names[language].native !== language && (
+                    <span className="language-option-translation">{language}</span>
+                  )}
+                </span>
+                {value === language ? (
+                  <Check size={16} strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <span className="language-code" aria-hidden="true">
+                    {names[language].code}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }

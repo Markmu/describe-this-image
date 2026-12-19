@@ -1,4 +1,5 @@
 "use client";
+import { useAccountText } from "@/components/account/AccountLocale";
 import type { WorkspaceCopy } from "@/lib/i18n/layout";
 import Image from "next/image";
 import { useState } from "react";
@@ -19,6 +20,7 @@ export function ReadingMasthead({
   copy?: WorkspaceCopy;
   onSelectSample: (sample: SampleImage) => void;
 }) {
+  const { t } = useAccountText();
   const [selected, setSelected] = useState(1);
   return (
     <section className="reading-hero" aria-labelledby="home-title">
@@ -94,7 +96,7 @@ export function ReadingMasthead({
       <div className="image-reading" aria-live="polite">
         <p>{copy?.ui.short ?? "One way to read this image"}</p>
         <p key={selected}>
-          {copy && selected === 1 ? copy.landscape.short : SAMPLE_IMAGES[selected].outputs.short}
+          {copy && selected === 1 ? copy.landscape.short : t(SAMPLE_IMAGES[selected].outputs.short)}
         </p>
         <span>{copy?.ui.example ?? "Example text"}</span>
       </div>

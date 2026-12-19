@@ -1,5 +1,6 @@
-'use client';
+"use client";
 
+import { useAccountText } from "@/components/account/AccountLocale";
 import { trackToolEvent } from "@/lib/tool-events";
 import { useRef, useState } from "react";
 import { ArrowUpRight, RefreshCw } from "lucide-react";
@@ -22,6 +23,7 @@ export function PricingCheckoutButton({
   className = "",
   returnTo,
 }: PricingCheckoutButtonProps) {
+  const { t, lang } = useAccountText();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pending = useRef(false);
@@ -41,7 +43,12 @@ export function PricingCheckoutButton({
       });
 
       const data = await res.json();
-      if (res.status === 401) { router.push(returnTo ? accountLoginUrl(returnTo) : "/billing/login"); setLoading(false); pending.current=false; return; }
+      if (res.status === 401) {
+        router.push(returnTo ? accountLoginUrl(returnTo) : "/billing/login");
+        setLoading(false);
+        pending.current = false;
+        return;
+      }
       if (!res.ok || !data.checkoutUrl) {
         throw new Error(data.error || "Failed to initiate Creem checkout");
       }
@@ -49,8 +56,8 @@ export function PricingCheckoutButton({
       trackToolEvent("begin_checkout", offerId);
       window.location.href = data.checkoutUrl;
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Checkout error occurred";
-      setError(message);
+      const message = err instanceof Error ? err.message : t("Checkout error occurred");
+      setError(lang === "en" ? message : t("Failed to initiate Creem checkout"));
       setLoading(false);
       pending.current = false;
     }
@@ -63,21 +70,18 @@ export function PricingCheckoutButton({
         onClick={handleCheckout}
         disabled={loading}
         aria-busy={loading}
-        className={
-          className || (
-            featured
-              ? "design-button checkout-button"
-              : "quiet-button checkout-button"
-          )
-        }
+        className={className || (featured ? "design-button checkout-button" : "quiet-button checkout-button")}
       >
         {loading ? (
           <>
             <RefreshCw size={16} className="animate-spin" aria-hidden="true" />
-            <span>Connecting to Creem...</span>
+            <span>{t("Connecting to Creem...")}</span>
           </>
         ) : (
-          <><span>{label}</span>{featured && <ArrowUpRight size={17} aria-hidden="true" />}</>
+          <>
+            <span>{label}</span>
+            {featured && <ArrowUpRight size={17} aria-hidden="true" />}
+          </>
         )}
       </button>
 

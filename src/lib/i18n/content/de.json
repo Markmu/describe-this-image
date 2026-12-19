@@ -29,7 +29,7 @@
       },
       {
         "kind": "p",
-        "text": "Verwenden Sie den Detailmodus für eine Szene, eine Bildunterschrift für eine Galerie oder Alt-Texte, die auf Ihrer Seite sinnvoll sind. Wählen Sie aus 11 Sprachoptionen. Für eine visuelle Referenz: Verwenden Sie \"Image to Prompt\", um den Rahmen und das Licht festzuhalten. Sehen Sie, wie Sie dieses Bild detailliert beschreiben können."
+        "text": "Verwenden Sie den Detailmodus für eine Szene, eine Bildunterschrift für eine Galerie oder Alt-Texte, die auf Ihrer Seite sinnvoll sind. Wählen Sie aus 11 Sprachoptionen. Für eine visuelle Referenz: Verwenden Sie \"Bild zu Prompt\", um den Rahmen und das Licht festzuhalten. Sehen Sie, wie Sie dieses Bild detailliert beschreiben können."
       },
       {
         "kind": "h3",
@@ -198,7 +198,7 @@
     ]
   },
   "/alt-text-generator": {
-    "title": "Alt Text Generator",
+    "title": "Alt-Text-Generator",
     "description": "Erstellen Sie Alternativtexte für Produkte, Porträts oder Landschaften. Laden Sie ein Foto hoch, vergleichen Sie Beispiele und passen Sie das Ergebnis an die Seite an, auf der es erscheint.",
     "blocks": [
       {
@@ -1003,7 +1003,7 @@
       },
       {
         "kind": "p",
-        "text": "Um eine ähnliche Szene in einem Bildgenerator zu erstellen, öffnen Sie \"Image to Prompt\". Ein nützlicher Prompt könnte eine Tabelle aus der Augenhöhe, sanftes Licht, das von links hereinkommt, und eine Tafel, die den oberen Teil des Bildes füllt, beschreiben. Ändern Sie die Tasse zu einem Glas mit Eistee und beibehalten Sie die gleiche Komposition."
+        "text": "Um eine ähnliche Szene in einem Bildgenerator zu erstellen, öffnen Sie \"Bild zu Prompt\". Ein nützlicher Prompt könnte eine Tabelle aus der Augenhöhe, sanftes Licht, das von links hereinkommt, und eine Tafel, die den oberen Teil des Bildes füllt, beschreiben. Ändern Sie die Tasse zu einem Glas mit Eistee und beibehalten Sie die gleiche Komposition."
       },
       {
         "kind": "p",

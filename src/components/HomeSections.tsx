@@ -42,10 +42,12 @@ export function HomeMethod({
 export function HomeClosing({
   questions,
   faqTitle,
+  starter = "Starter Pack",
   copy,
 }: {
   questions: string[][];
   faqTitle?: string;
+  starter?: string;
   copy?: LayoutCopy;
 }) {
   const lang = copy?.lang ?? "en";
@@ -105,7 +107,9 @@ export function HomeClosing({
             {copy ? (
               <>
                 <p>
-                  <strong>Starter Pack · {copy.t.once}</strong>
+                  <strong>
+                    {starter} · {copy.t.once}
+                  </strong>
                   <br />
                   {STARTER_IMAGES} {copy.t.images} · {STARTER_CREDITS} {copy.ui.credits} · {STARTER_PRICE}
                 </p>

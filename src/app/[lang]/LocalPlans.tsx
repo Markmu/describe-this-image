@@ -6,11 +6,11 @@ import { billingEnabled } from "@/lib/billing/configuration";
 import * as plan from "@/lib/plans";
 import type { Labels } from "@/lib/i18n/messages";
 
-export function LocalPlans({ lang, ui }: { lang: Translation; ui: Labels }) {
+export function LocalPlans({ lang, ui, starter }: { lang: Translation; ui: Labels; starter: string }) {
   const t = labels(lang);
   const offers = [
     ["free", t.free, "$0", plan.GUEST_FREE_CREDITS, t.free],
-    ["starter", "Starter Pack", plan.STARTER_PRICE, plan.STARTER_CREDITS, t.once],
+    ["starter", starter, plan.STARTER_PRICE, plan.STARTER_CREDITS, t.once],
     ["pro-month", "Pro", plan.PRO_MONTH_PRICE, plan.PRO_MONTH_CREDITS, t.month],
     ["pro-year", "Pro", plan.PRO_YEAR_PRICE, plan.PRO_YEAR_MONTHLY_CREDITS, t.year],
   ] as const;

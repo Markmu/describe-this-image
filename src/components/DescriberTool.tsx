@@ -2,6 +2,7 @@
 
 import type { WorkspaceCopy } from "@/lib/i18n/layout";
 import { locales, localizedPath } from "@/lib/i18n/routes";
+import { useAccountText } from "@/components/account/AccountLocale";
 import { ImageSizeAlert } from "@/components/ImageSizeAlert";
 import { useUsage } from "@/components/AuthProvider";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
@@ -41,12 +42,20 @@ export function DescriberTool({
   localeCopy?: WorkspaceCopy;
   ref?: Ref<DescriberToolHandle>;
 }) {
+  const { t, language: displayLanguage } = useAccountText();
   const ui = c?.ui;
   const lang = c?.lang ?? "en";
   const output = locales[lang].output;
   const sampleOutputs = (sample: SampleImage) =>
-    c && sample.id === "landscape" ? c.landscape : sample.outputs;
-  const sampleLanguage = (sample: SampleImage) => (c && sample.id === "landscape" ? output : "English");
+    c && sample.id === "landscape"
+      ? c.landscape
+      : {
+          alt: t(sample.outputs.alt),
+          short: t(sample.outputs.short),
+          social: t(sample.outputs.social),
+          detailed: t(sample.outputs.detailed),
+        };
+
   const initialSample = SAMPLE_IMAGES.find((sample) => sample.id === initialSampleId) ?? SAMPLE_IMAGES[0];
   const [mode, setMode] = useState(initialMode);
   const [language, setLanguage] = useState<string>(output);
@@ -56,7 +65,7 @@ export function DescriberTool({
     file: null,
   });
   const [outputs, setOutputs] = useState<ImageOutputs | null>(sampleOutputs(initialSample));
-  const [outputLanguage, setOutputLanguage] = useState<string>(sampleLanguage(initialSample));
+  const [outputLanguage, setOutputLanguage] = useState<string>(output);
   const [url, setUrl] = useState("");
   const [activity, setActivity] = useState<"loading" | "generating" | null>(null);
   const busy = activity !== null;
@@ -94,7 +103,7 @@ export function DescriberTool({
     setSource({ image: sample.fullUrl, name: sample.title, file: null });
     setBlocked(false);
     setOutputs(sampleOutputs(sample));
-    setOutputLanguage(sampleLanguage(sample));
+    setOutputLanguage(output);
     setError("");
     setCopied(false);
   }
@@ -273,7 +282,7 @@ export function DescriberTool({
               <Image
                 key={source.image}
                 src={source.image}
-                alt={previewSample.outputs.alt}
+                alt={sampleOutputs(previewSample).alt}
                 width={previewSample.width}
                 height={previewSample.height}
                 sizes="(max-width: 760px) calc(100vw - 80px), (max-width: 1920px) 38vw, 730px"
@@ -291,7 +300,9 @@ export function DescriberTool({
             <figcaption>
               {c
                 ? source.file
-                  ? source.name
+                  ? source.name === "Linked image"
+                    ? c.text.url
+                    : source.name
                   : ui?.example
                 : (source.file ? "Selected · " : "Sample · ") + source.name}
             </figcaption>
@@ -372,12 +383,12 @@ export function DescriberTool({
                   : source.file
                     ? "Your description"
                     : "Sample reading"}{" "}
-              · {outputs && !generating ? outputLanguage : language}
+              · {displayLanguage(outputs && !generating ? outputLanguage : language)}
             </p>
             {!generating && outputs && outputLanguage !== language && (
               <p className="desk-notice">
                 {ui ? (
-                  ui.output + " · " + language + " → " + ui.generate
+                  ui.output + " · " + displayLanguage(language) + " → " + ui.generate
                 ) : (
                   <>
                     This result is in {outputLanguage}. Generate again to write in {language}.

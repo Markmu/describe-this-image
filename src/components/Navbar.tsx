@@ -1,5 +1,6 @@
 "use client";
 
+import { resolveAccount } from "@/lib/account/navigation";
 import { CreditBalance } from "@/components/AuthProvider";
 import type { LayoutCopy } from "@/lib/i18n/layout";
 import { localizedPath, tools, resolvePage } from "@/lib/i18n/routes";
@@ -29,6 +30,7 @@ export function Navbar({ copy }: { copy?: LayoutCopy }) {
   const menuLinks = links.map(([path, label, key]) => [localizedPath(lang, path), copy?.t[key] ?? label]);
   const pathname = usePathname();
   const page = resolvePage(pathname);
+  const account = resolveAccount(pathname);
   const [menu, setMenu] = useState<{ path: string; mobile: boolean } | null>(null);
   const expanded = menu?.path === pathname;
   const mobileOpen = expanded && menu.mobile;
@@ -78,7 +80,7 @@ export function Navbar({ copy }: { copy?: LayoutCopy }) {
       <Link
         href={home}
         className="site-wordmark"
-        aria-label="DescribeThisImage home"
+        aria-label={copy?.t.home ?? "DescribeThisImage home"}
         onClick={() => setMenu(null)}
       >
         <Aperture aria-hidden="true" size={25} />
@@ -110,6 +112,7 @@ export function Navbar({ copy }: { copy?: LayoutCopy }) {
         {menuLinks.map(renderLink)}
       </nav>
       {page && <SiteLanguage label={copy?.ui.site} {...page} />}
+      {account && <SiteLanguage lang={lang} path="/" section={account.section} label={copy?.ui.site} />}
       <CreditBalance label={copy?.ui.credits} />
       <div className="site-account">
         <UserAuthButton loginLabel={copy?.ui.login} />
