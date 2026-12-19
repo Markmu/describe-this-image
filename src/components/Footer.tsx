@@ -219,6 +219,27 @@ const directoryListings: {
     rel: "noopener",
     badge: { src: "https://newtool.site/badges/newtool-light.svg", width: 210, height: 54 },
   },
+  {
+    name: "Featured on 新趣集",
+    href: "https://xinquji.com",
+    badge: { src: "https://xinquji.com/badge", width: 200, height: 54 },
+  },
+  {
+    name: "Fazier badge",
+    href: "https://fazier.com",
+    badge: {
+      src: "https://fazier.com/api/v1//public/badges/launch_badges.svg?badge_type=launched&theme=dark",
+      width: 103,
+      height: 44,
+      // Narrower than the 3:1 cell: keep it at its native 103x44 instead of scaling to the cell width.
+      displayWidth: 103,
+    },
+  },
+  {
+    name: "We Are Founders",
+    href: "https://www.wearefounders.uk/",
+    rel: "noopener",
+  },
 ];
 
 function advanceDirectoryTrack(track: HTMLUListElement) {
