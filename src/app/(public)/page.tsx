@@ -13,18 +13,18 @@ const example = SAMPLE_IMAGES.find(image => image.id === "landscape")!;
 
 const questions=[
   ["What can I upload?","JPEG, PNG, WebP or GIF images up to 10 MB and 40 megapixels. GIF descriptions use the first frame. You can also load a public HTTPS image link when its host allows browser access."],
-  ["Can I try it for free?",`Yes. Describe three images without an account. Sign in with Google for ${ACCOUNT_WELCOME_CREDITS} welcome credits per account, enough for five images. Each image description uses ${CREDITS_PER_IMAGE} credits and returns four formats. Welcome credits never expire. Signed-in users get one free image per day, subject to capacity. Daily credits reset at 00:00 UTC and are used first. Sample previews do not use credits.`],
-  ["Where are the examples?","The sample photos in the tool have four prepared outputs. Select a sample and switch between Detailed, Caption, Alt text and Social to compare the writing. The landscape example on this page puts all four side by side."],
+  ["Can I try it for free?",`Describe three images without an account. Google sign-in gives each account ${ACCOUNT_WELCOME_CREDITS} welcome credits (five images) that never expire. Each completed description costs ${CREDITS_PER_IMAGE} credits, including batch items. Signed-in users get one free image daily, subject to capacity. Daily credits reset at 00:00 UTC and are used first. Samples are free.`],
+  ["Where are the examples?","Select a sample in the tool to compare Detailed, Caption, Alt text and Social. The landscape example shows all four together."],
   ["What happens to my image?","Previews stay in your browser until you generate. Generation uploads the image to temporary private storage. SeeAPI checks it for content safety, and Google Gemini describes images that pass the check. The service saves generated text as description history. See the privacy notice for retention periods."],
   ["Which languages?","English, Spanish, French, German, Simplified Chinese, Traditional Chinese, Japanese, Korean, Russian, Portuguese and Italian. Choose the language before generating. Sample text is in English."],
-  ["Can I describe a batch?",`Yes. Sign in with Google and open the batch AI image description generator: any signed-in account can queue up to 50 images and export CSV, as long as its credits cover the run. Each completed generation uses ${CREDITS_PER_IMAGE} credits. Review the generated descriptions before importing them into your website.`],
+  ["Can I describe a batch?","Any signed-in account with enough credits can queue up to 50 images and export a CSV. Review the descriptions before importing them into your website."],
 ];
 export default function HomePage(){
 return <main id="main-content" className="editorial-home">
   <ReadingMotion/>
   <JsonLd data={{"@context":"https://schema.org","@type":"WebSite",name:SITE_NAME,url:publicPageUrl("/")}}/>
   <HomeReadingWorkspace>
-    <div className="editorial-heading"><h2 id="workspace-title" data-enter>Your image.<br/>Your words.</h2><p data-enter data-delay="90">A longer description. A line of alt text. A caption that fits.<br/>{" "}Upload an image and choose what you need.</p></div>
+    <div className="editorial-heading"><h2 id="workspace-title" data-enter>Your image.<br/>Your words.</h2><p data-enter data-delay="90">How would you describe this image to someone who can’t see it?<br/>{" "}A longer description. A line of alt text. A caption that fits.<br/>{" "}Upload an image and choose what you need.</p></div>
   </HomeReadingWorkspace>
   <HomeMethod title={<>Give the image<br/>a little context.</>} guide="A guide to better descriptions">
       <p className="reading-statement" data-enter>Good words start with a closer look.</p>
@@ -64,12 +64,12 @@ return <main id="main-content" className="editorial-home">
       <div className="description-topic">
         <h3>What the free trial includes</h3>
         <div>
-          <p>The guest allowance covers three images. Each description includes alt text, a short caption, a detailed description, and social copy. You can switch among those outputs without submitting the image again. The built-in examples are available for comparison without using your image allowance.</p>
-          <p>A Google account sign-in includes {ACCOUNT_WELCOME_CREDITS} welcome credits per account and one free image per day. Each completed image description uses {CREDITS_PER_IMAGE} credits. When you need to prepare a set of images, the <Link href="/image-description-generator">batch AI image description generator</Link> offers a queue and CSV export for every signed-in account, paid from the same credits. See <Link href="/blog/batch-image-descriptions-csv">how to review the exported CSV</Link> before importing it into your catalog.</p>
+          <p>Try three images without an account. Each generation gives you alt text, a caption, a detailed description and social copy. Switch formats without uploading again.</p>
+          <p>For multiple images, use the <Link href="/image-description-generator">batch AI image description generator</Link> and learn <Link href="/blog/batch-image-descriptions-csv">how to review the exported CSV</Link> before importing it into your catalog.</p>
         </div>
       </div>
     </section>
   </div>
-  <HomeClosing questions={questions} />
+  <HomeClosing questions={questions} faqTitle="AI image describer: a few things to know" />
 </main>;
 }

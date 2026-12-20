@@ -9,7 +9,7 @@ export const SITE_ORIGIN = "https://describethisimage.com";
 export const publicPages = {
   "/": {
     title: "Free AI Image Describer",
-    description: "Generate detailed descriptions, captions, alt text and social copy in 11 languages with our AI image describer. Try three images free without an account.",
+    description: "Describe this image with AI: get alt text, captions and detailed descriptions in 11 languages. Try three images free without an account.",
     llmsSummary: "Upload a picture or load a public image URL to generate four formats, with a three-image trial without an account.",
     lastModified: "2026-12-16",
   },

@@ -24,7 +24,7 @@ export function FooterTools({ path, lang = "en", heading = "Tools", batchLabel =
   if (!hasFooterTools(path)) return null;
   return (
     <nav className="footer-tools" aria-labelledby="footer-tools-title">
-      <h2 id="footer-tools-title">{heading}</h2>
+      <strong id="footer-tools-title">{heading}</strong>
       {toolLinks.filter(([href]) => href !== "/" && href !== path).map(([href, label]) => (
         <Link key={href} href={localizedPath(lang, href)}>
           {titles?.[tools[href]] ?? label}
