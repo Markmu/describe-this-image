@@ -11,11 +11,14 @@ import { useEffect, useRef, useState } from "react";
 import { Aperture, ChevronDown } from "lucide-react";
 import { UserAuthButton } from "./UserAuthButton";
 
+import { AddToChromeButton } from "./ChromeExtensionButton";
 import { toolLinks } from "@/lib/tool-links";
 
-const resources = {
-  en: "Resources", zh: "资源", "zh-tw": "資源", ja: "リソース", ko: "자료",
-  es: "Recursos", fr: "Ressources", de: "Ressourcen", it: "Risorse", pt: "Recursos", ru: "Ресурсы",
+const chromeLabels = {
+  en: "Add to Chrome", zh: "添加至 Chrome", "zh-tw": "加到 Chrome",
+  ja: "Chrome に追加", ko: "Chrome에 추가", es: "Añadir a Chrome",
+  fr: "Ajouter à Chrome", de: "Zu Chrome hinzufügen", it: "Aggiungi a Chrome",
+  pt: "Adicionar ao Chrome", ru: "Добавить в Chrome",
 };
 
 const links = [
@@ -33,14 +36,14 @@ export function Navbar({ copy }: { copy?: LayoutCopy }) {
     copy?.titles[tools[path]] ?? label,
   ]);
   const menuLinks = links.map(([path, label, key]) => [localizedPath(lang, path), copy?.t[key] ?? label]);
-  const [batch, guide, blog, pricing] = menuLinks;
+  const chromeLabel = chromeLabels[lang];
   const pathname = usePathname();
   const page = resolvePage(pathname);
   const account = resolveAccount(pathname);
-  const [menu, setMenu] = useState<{ path: string; kind: "mobile" | "tools" | "resources" } | null>(null);
+  const [menu, setMenu] = useState<{ path: string; kind: "mobile" | "tools" } | null>(null);
   const expanded = menu?.path === pathname;
   const mobileOpen = expanded && menu.kind === "mobile";
-  const resourcesTrigger = useRef<HTMLButtonElement>(null);
+  const toolsOpen = expanded && menu.kind === "tools";
   const trigger = useRef<HTMLButtonElement>(null);
   const toolsTrigger = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLElement>(null);
@@ -71,6 +74,8 @@ export function Navbar({ copy }: { copy?: LayoutCopy }) {
     );
   }
 
+  const chromeLink = <AddToChromeButton label={chromeLabel} onClick={() => setMenu(null)} />;
+
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return null;
   return (
     <header
@@ -79,7 +84,7 @@ export function Navbar({ copy }: { copy?: LayoutCopy }) {
       onKeyDown={(event) => {
         if (event.key === "Escape" && expanded) {
           setMenu(null);
-          (mobileOpen ? trigger : menu.kind === "tools" ? toolsTrigger : resourcesTrigger).current?.focus();
+          (mobileOpen ? trigger : toolsTrigger).current?.focus();
         }
       }}
     >
@@ -97,30 +102,28 @@ export function Navbar({ copy }: { copy?: LayoutCopy }) {
         </span>
       </Link>
       <nav aria-label={copy?.text.menu ?? "Main navigation"} className="site-navigation">
-        {(["tools", "resources"] as const).map((kind) => {
-          const open = expanded && menu.kind === kind;
-          const isTools = kind === "tools";
-          return (
-            <div key={kind} className="nav-tools" onBlur={(event) => {
-              if (open && !event.currentTarget.contains(event.relatedTarget)) setMenu(null);
-            }}>
-              <button
-                ref={isTools ? toolsTrigger : resourcesTrigger}
-                aria-controls={kind + "-links"}
-                aria-expanded={open}
-                onClick={() => setMenu(open ? null : { path: pathname, kind })}
-              >
-                {isTools ? (copy?.ui.tools ?? "Tools") : resources[lang]}
-                <ChevronDown size={16} aria-hidden="true" />
-              </button>
-              <div id={kind + "-links"} hidden={!open}>
-                {(isTools ? [batch, ...menuTools] : [guide, blog]).map(renderLink)}
-              </div>
-            </div>
-          );
-        })}
-        {renderLink(pricing)}
+        <div
+          className="nav-tools"
+          onBlur={(event) => {
+            if (toolsOpen && !event.currentTarget.contains(event.relatedTarget)) setMenu(null);
+          }}
+        >
+          <button
+            ref={toolsTrigger}
+            aria-controls="tools-links"
+            aria-expanded={toolsOpen}
+            onClick={() => setMenu(toolsOpen ? null : { path: pathname, kind: "tools" })}
+          >
+            {copy?.ui.tools ?? "Tools"}
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
+          <div id="tools-links" hidden={!toolsOpen}>
+            {menuTools.map(renderLink)}
+          </div>
+        </div>
+        {menuLinks.map(renderLink)}
       </nav>
+      {chromeLink}
       {page && <SiteLanguage label={copy?.ui.site} {...page} />}
       {account && <SiteLanguage lang={lang} path="/" section={account.section} label={copy?.ui.site} />}
       <CreditBalance label={copy?.ui.credits} membersOnly={page?.path === "/"} />
@@ -139,7 +142,9 @@ export function Navbar({ copy }: { copy?: LayoutCopy }) {
       </button>
       <div id="mobile-navigation" className="site-mobile-menu" hidden={!mobileOpen}>
         <nav aria-label={copy?.text.menu ?? "Mobile navigation"}>
-          {[...menuTools, ...menuLinks].map(renderLink)}
+          {menuLinks.map(renderLink)}
+          {chromeLink}
+          {menuTools.map(renderLink)}
         </nav>
         <UserAuthButton loginLabel={copy?.ui.login} />
       </div>

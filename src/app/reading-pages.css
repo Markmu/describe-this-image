@@ -9,7 +9,6 @@
 .page-intro-copy>p{font-family:var(--reading-serif);font-size:clamp(20px,1.85vw,27px);line-height:1.4;}
 .page-intro-copy .design-text-link{margin-top:15px;}
 .page-intro-copy .design-button{margin-top:22px;}
-.add-to-chrome{justify-content:flex-start;gap:10px;}
 .page-intro-compact h1{font-size:clamp(38px,3.5vw,56px);}
 .page-intro-compact .page-intro-copy>p{font-size:18px;font-family:var(--reading-display);line-height:1.6;}
 .page-section{margin-top:100px;}
