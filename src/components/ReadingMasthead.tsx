@@ -1,104 +1,132 @@
 "use client";
+
 import { useAccountText } from "@/components/account/AccountLocale";
 import type { WorkspaceCopy } from "@/lib/i18n/layout";
 import Image from "next/image";
 import { useState } from "react";
-import { ArrowUpRight, ArrowDown } from "lucide-react";
-import { SAMPLE_IMAGES, type SampleImage } from "@/data/samples";
+import { ArrowUpRight, Check, Copy } from "lucide-react";
+import { SAMPLE_IMAGES } from "@/data/samples";
 
-const contactPhotoSizes = [
-  "(max-width: 760px) 29vw, 21vw",
-  "(max-width: 760px) 71vw, 30vw",
-  "(max-width: 760px) 42vw, 16vw",
-  "(max-width: 760px) 29vw, 13vw",
-];
+const formats = { alt: "Alt text", short: "Caption", detailed: "Detailed" };
+type Format = keyof typeof formats;
+const formatKeys = Object.keys(formats) as Format[];
 
 export function ReadingMasthead({
-  onSelectSample,
+  onUpload,
+  onFile,
   copy,
 }: {
   copy?: WorkspaceCopy;
-  onSelectSample: (sample: SampleImage) => void;
+  onUpload: () => void;
+  onFile: (file: File) => void;
 }) {
   const { t } = useAccountText();
   const [selected, setSelected] = useState(1);
+  const [format, setFormat] = useState<Format>("alt");
+  const [copied, setCopied] = useState("");
+  const [failed, setFailed] = useState(false);
+  const sample = SAMPLE_IMAGES[selected];
+  const examples = SAMPLE_IMAGES.map((item) =>
+    copy && item.id === "landscape" ? copy.landscape : item.outputs,
+  );
+  const text = t(examples[selected][format]);
+  const copyLabel = copied === text ? (copy?.ui.copied ?? "Copied") : (copy?.ui.copy ?? "Copy text");
+
+  async function copyText() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(text);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  }
+
   return (
-    <section className="reading-hero" aria-labelledby="home-title">
-      <div className="contact-sheet">
-        {SAMPLE_IMAGES.map((sample, index) => (
-          <a
-            key={sample.id}
-            href="#describer-preview"
-            className={"contact-photo contact-photo-" + index + (selected === index ? " is-selected" : "")}
-            onClick={(event) => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-              setSelected(index);
-              onSelectSample(sample);
-            }}
-          >
-            <Image
-              src={sample.fullUrl}
-              width={sample.width}
-              height={sample.height}
-              alt=""
-              sizes={contactPhotoSizes[index]}
-              loading="eager"
-              fetchPriority={index === 1 ? "high" : undefined}
-            />
-            <span>
-              {copy?.text.photos[index] ?? ["Portrait", "Landscape", "Product", "Charts"][index]}
-              <ArrowUpRight size={18} aria-hidden="true" />
-            </span>
-          </a>
-        ))}
-        <a href="#describer" className="contact-word">
-          <span>{copy?.text.look ?? "Look closer."}</span>
-          <p>
-            {copy?.text.story ?? (
-              <>
-                There’s a story
-                <br />
-                in what you see.
-              </>
-            )}
-          </p>
-          <ArrowDown size={30} aria-hidden="true" />
-        </a>
-      </div>
+    <section
+      data-home-hero
+      className="reading-hero"
+      aria-labelledby="home-title"
+      onDragOver={(event) => event.preventDefault()}
+      onDrop={(event) => {
+        event.preventDefault();
+        const file = event.dataTransfer.files[0];
+        if (file) onFile(file);
+      }}
+    >
       <div className="hero-copy">
-        <div className="hero-note">
-          <p>
-            {copy?.description ?? "An AI image describer for alt text, captions, and detailed descriptions."}
-          </p>
-          <a href="#describer" className="design-button">
-            {copy?.ui.generate ?? "Describe an image"} <ArrowUpRight size={20} aria-hidden="true" />
-          </a>
-          <span>
-            {copy?.ui.offer ??
-              "3 free images without login. Sign in for 50 welcome credits and 1 free image daily."}
-          </span>
-        </div>
         <h1 id="home-title">
-          {copy ? (
-            copy.title
-          ) : (
+          {copy ? copy.title : (
             <>
-              <span>
-                <span>Describe </span>
-              </span>
-              <span>
-                <span>this image</span>
-              </span>
+              <span>Describe </span>
+              <span>this image</span>
             </>
           )}
         </h1>
+        <p>{copy?.description ?? "Upload an image and get AI-generated alt text, captions, and detailed descriptions you can copy and use."}</p>
+        <button type="button" className="design-button" onClick={onUpload}>
+          {copy?.ui.upload ?? "Upload an image"} <ArrowUpRight size={20} aria-hidden="true" />
+        </button>
+        <small>{copy?.text.trial ?? "3 free images. No sign-up required."}</small>
       </div>
-      <div className="image-reading" aria-live="polite">
-        <p>{copy?.ui.short ?? "One way to read this image"}</p>
-        <p key={selected}>
-          {copy && selected === 1 ? copy.landscape.short : t(SAMPLE_IMAGES[selected].outputs.short)}
+      <div className="hero-demo">
+        <Image
+          src={sample.fullUrl}
+          width={sample.width}
+          height={sample.height}
+          alt={t(examples[selected].alt)}
+          sizes="(max-width: 760px) 95vw, 47vw"
+          loading="eager"
+          fetchPriority="high"
+        />
+        <div className="hero-options">
+          {SAMPLE_IMAGES.map((item, index) => (
+            <button
+              type="button"
+              key={item.id}
+              aria-pressed={selected === index}
+              onClick={() => {
+                setSelected(index);
+                setCopied("");
+                setFailed(false);
+              }}
+            >
+              {copy?.text.photos[index] ?? ["Portrait", "Landscape", "Product", "Charts"][index]}
+            </button>
+          ))}
+        </div>
+        <div className="hero-formats">
+          {formatKeys.map((key) => (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={format === key}
+              onClick={() => {
+                setFormat(key);
+                setCopied("");
+                setFailed(false);
+              }}
+            >
+              {copy?.ui[key] ?? formats[key]}
+            </button>
+          ))}
+          <button type="button" onClick={copyText} aria-label={copyLabel} title={copyLabel}>
+            {copied === text ? <Check size={18} /> : <Copy size={18} />}
+          </button>
+        </div>
+        <p className="hero-result" aria-live="polite" aria-atomic="true">
+          {examples.map((outputs, index) =>
+            formatKeys.map((key) => (
+              <span
+                key={SAMPLE_IMAGES[index].id + "-" + key}
+                aria-hidden={selected !== index || format !== key}
+              >
+                {t(outputs[key])}
+              </span>
+            )),
+          )}
         </p>
-        <span>{copy?.ui.example ?? "Example text"}</span>
+        {failed && <small role="alert">{copy?.ui.error ?? "Select the text to copy it manually."}</small>}
       </div>
     </section>
   );

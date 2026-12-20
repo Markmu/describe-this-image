@@ -101,9 +101,11 @@ export function UsageNotice() {
   );
 }
 
-export function CreditBalance({ label = "credits" }: { label?: string }) {
+export function CreditBalance({ label = "credits", membersOnly = false }: { label?: string; membersOnly?: boolean }) {
   const { usage, failed, retry } = useUsage();
   const { t } = useAccountText();
+  const { status } = useSession();
+  if (membersOnly && status !== "authenticated") return null;
   if (failed)
     return (
       <button type="button" className="header-balance" onClick={() => void retry()} title={t("Retry")}>

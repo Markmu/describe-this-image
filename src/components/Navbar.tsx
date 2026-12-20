@@ -13,6 +13,11 @@ import { UserAuthButton } from "./UserAuthButton";
 
 import { toolLinks } from "@/lib/tool-links";
 
+const resources = {
+  en: "Resources", zh: "资源", "zh-tw": "資源", ja: "リソース", ko: "자료",
+  es: "Recursos", fr: "Ressources", de: "Ressourcen", it: "Risorse", pt: "Recursos", ru: "Ресурсы",
+};
+
 const links = [
   ["/image-description-generator", "Batch descriptions", "batch"],
   ["/how-to-use", "Guide", "guide"],
@@ -28,13 +33,14 @@ export function Navbar({ copy }: { copy?: LayoutCopy }) {
     copy?.titles[tools[path]] ?? label,
   ]);
   const menuLinks = links.map(([path, label, key]) => [localizedPath(lang, path), copy?.t[key] ?? label]);
+  const [batch, guide, blog, pricing] = menuLinks;
   const pathname = usePathname();
   const page = resolvePage(pathname);
   const account = resolveAccount(pathname);
-  const [menu, setMenu] = useState<{ path: string; mobile: boolean } | null>(null);
+  const [menu, setMenu] = useState<{ path: string; kind: "mobile" | "tools" | "resources" } | null>(null);
   const expanded = menu?.path === pathname;
-  const mobileOpen = expanded && menu.mobile;
-  const toolsOpen = expanded && !menu.mobile;
+  const mobileOpen = expanded && menu.kind === "mobile";
+  const resourcesTrigger = useRef<HTMLButtonElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const toolsTrigger = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLElement>(null);
@@ -73,7 +79,7 @@ export function Navbar({ copy }: { copy?: LayoutCopy }) {
       onKeyDown={(event) => {
         if (event.key === "Escape" && expanded) {
           setMenu(null);
-          (mobileOpen ? trigger : toolsTrigger).current?.focus();
+          (mobileOpen ? trigger : menu.kind === "tools" ? toolsTrigger : resourcesTrigger).current?.focus();
         }
       }}
     >
@@ -91,29 +97,33 @@ export function Navbar({ copy }: { copy?: LayoutCopy }) {
         </span>
       </Link>
       <nav aria-label={copy?.text.menu ?? "Main navigation"} className="site-navigation">
-        <div
-          className="nav-tools"
-          onBlur={(event) => {
-            if (toolsOpen && !event.currentTarget.contains(event.relatedTarget)) setMenu(null);
-          }}
-        >
-          <button
-            ref={toolsTrigger}
-            aria-controls="tool-links"
-            aria-expanded={toolsOpen}
-            onClick={() => setMenu(toolsOpen ? null : { path: pathname, mobile: false })}
-          >
-            {copy?.ui.tools ?? "Tools"} <ChevronDown size={16} aria-hidden="true" />
-          </button>
-          <div id="tool-links" hidden={!toolsOpen}>
-            {menuTools.map(renderLink)}
-          </div>
-        </div>
-        {menuLinks.map(renderLink)}
+        {(["tools", "resources"] as const).map((kind) => {
+          const open = expanded && menu.kind === kind;
+          const isTools = kind === "tools";
+          return (
+            <div key={kind} className="nav-tools" onBlur={(event) => {
+              if (open && !event.currentTarget.contains(event.relatedTarget)) setMenu(null);
+            }}>
+              <button
+                ref={isTools ? toolsTrigger : resourcesTrigger}
+                aria-controls={kind + "-links"}
+                aria-expanded={open}
+                onClick={() => setMenu(open ? null : { path: pathname, kind })}
+              >
+                {isTools ? (copy?.ui.tools ?? "Tools") : resources[lang]}
+                <ChevronDown size={16} aria-hidden="true" />
+              </button>
+              <div id={kind + "-links"} hidden={!open}>
+                {(isTools ? [batch, ...menuTools] : [guide, blog]).map(renderLink)}
+              </div>
+            </div>
+          );
+        })}
+        {renderLink(pricing)}
       </nav>
       {page && <SiteLanguage label={copy?.ui.site} {...page} />}
       {account && <SiteLanguage lang={lang} path="/" section={account.section} label={copy?.ui.site} />}
-      <CreditBalance label={copy?.ui.credits} />
+      <CreditBalance label={copy?.ui.credits} membersOnly={page?.path === "/"} />
       <div className="site-account">
         <UserAuthButton loginLabel={copy?.ui.login} />
       </div>
@@ -122,7 +132,7 @@ export function Navbar({ copy }: { copy?: LayoutCopy }) {
         className="site-menu-trigger"
         aria-controls="mobile-navigation"
         aria-expanded={mobileOpen}
-        onClick={() => setMenu(mobileOpen ? null : { path: pathname, mobile: true })}
+        onClick={() => setMenu(mobileOpen ? null : { path: pathname, kind: "mobile" })}
       >
         {mobileOpen ? (copy?.text.close ?? "Close") : (copy?.text.menu ?? "Menu")}
         <span aria-hidden="true">{mobileOpen ? "−" : "+"}</span>

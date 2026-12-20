@@ -10,10 +10,14 @@ export function HomeReadingWorkspace({ children, copy }: { children: ReactNode; 
 
   return (
     <>
-      <ReadingMasthead copy={copy} onSelectSample={(sample) => tool.current?.selectSample(sample)} />
+      <ReadingMasthead
+        copy={copy}
+        onUpload={() => tool.current?.browse()}
+        onFile={(file) => tool.current?.upload(file)}
+      />
       <section className="reading-workspace" aria-labelledby="workspace-title">
         {children}
-        <DescriberTool localeCopy={copy} initialSampleId={copy ? "landscape" : undefined} ref={tool} />
+        <DescriberTool localeCopy={copy} initialSampleId={null} ref={tool} />
       </section>
     </>
   );

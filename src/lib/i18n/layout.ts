@@ -19,6 +19,7 @@ const copy = {
     "图片描述",
     "每张图片都有故事",
     "查看细节",
+    "免登录，免费试用 3 张。",
   ],
   "zh-tw": [
     "選單",
@@ -35,6 +36,7 @@ const copy = {
     "圖片描述",
     "每張圖片都有故事",
     "查看細節",
+    "免登入，免費試用 3 張。",
   ],
   ja: [
     "メニュー",
@@ -51,6 +53,7 @@ const copy = {
     "画像の説明",
     "一枚の写真に、ひとつの物語。",
     "細部を見る",
+    "登録なしで3枚まで無料。",
   ],
   ko: [
     "메뉴",
@@ -67,6 +70,7 @@ const copy = {
     "이미지 설명",
     "사진마다 이야기가 있습니다",
     "자세히 보기",
+    "가입 없이 이미지 3장 무료.",
   ],
   es: [
     "Menú",
@@ -83,6 +87,7 @@ const copy = {
     "Descripción",
     "Cada imagen cuenta una historia.",
     "Mira de cerca",
+    "3 imágenes gratis sin registrarte.",
   ],
   fr: [
     "Menu",
@@ -99,6 +104,7 @@ const copy = {
     "Description",
     "Chaque image raconte une histoire.",
     "Voir les détails",
+    "3 images gratuites sans inscription.",
   ],
   de: [
     "Menü",
@@ -115,6 +121,7 @@ const copy = {
     "Bildbeschreibung",
     "Jedes Bild erzählt eine Geschichte.",
     "Genau hinsehen",
+    "3 Bilder kostenlos ohne Anmeldung.",
   ],
   it: [
     "Menu",
@@ -131,6 +138,7 @@ const copy = {
     "Descrizione",
     "Ogni immagine racconta una storia.",
     "Guarda i dettagli",
+    "3 immagini gratis senza registrazione.",
   ],
   pt: [
     "Menu",
@@ -147,6 +155,7 @@ const copy = {
     "Descrição",
     "Cada imagem conta uma história.",
     "Veja os detalhes",
+    "3 imagens grátis sem cadastro.",
   ],
   ru: [
     "Меню",
@@ -163,6 +172,7 @@ const copy = {
     "Описание",
     "У каждого снимка своя история.",
     "Рассмотреть детали",
+    "3 изображения бесплатно без регистрации.",
   ],
 } as const;
 
@@ -182,6 +192,7 @@ export function layoutText(lang: Translation) {
     result,
     story,
     look,
+    trial,
   ] = copy[lang];
   return {
     menu,
@@ -195,6 +206,7 @@ export function layoutText(lang: Translation) {
     result,
     story,
     look,
+    trial,
   };
 }
 

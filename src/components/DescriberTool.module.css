@@ -1,0 +1,13 @@
+.empty :global(.desk-upload) {
+  flex: 1;
+  min-height: 150px;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+
+@media (min-width: 761px) {
+  .empty :global(.desk-upload) {
+    min-height: 240px;
+  }
+}

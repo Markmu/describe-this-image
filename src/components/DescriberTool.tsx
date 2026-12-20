@@ -6,6 +6,7 @@ import { useAccountText } from "@/components/account/AccountLocale";
 import { ImageSizeAlert } from "@/components/ImageSizeAlert";
 import { generationFailure } from "@/lib/image-client";
 import { useGenerationAccess, UsageNotice } from "@/components/AuthProvider";
+import styles from "./DescriberTool.module.css";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -28,7 +29,7 @@ const labels: Record<OutputMode, string> = {
   alt: "Alt text",
   social: "Social",
 };
-export type DescriberToolHandle = { selectSample: (sample: SampleImage) => void };
+export type DescriberToolHandle = { browse: () => void; upload: (file: File) => void };
 
 export function DescriberTool({
   initialMode = "detailed",
@@ -39,7 +40,7 @@ export function DescriberTool({
 }: {
   initialMode?: OutputMode;
   fixedMode?: boolean;
-  initialSampleId?: string;
+  initialSampleId?: string | null;
   localeCopy?: WorkspaceCopy;
   ref?: Ref<DescriberToolHandle>;
 }) {
@@ -57,15 +58,16 @@ export function DescriberTool({
           detailed: t(sample.outputs.detailed),
         };
 
-  const initialSample = SAMPLE_IMAGES.find((sample) => sample.id === initialSampleId) ?? SAMPLE_IMAGES[0];
+  const initialSample = initialSampleId === null ? null :
+    SAMPLE_IMAGES.find((sample) => sample.id === initialSampleId) ?? SAMPLE_IMAGES[0];
   const [mode, setMode] = useState(initialMode);
   const [language, setLanguage] = useState<string>(output);
   const [source, setSource] = useState<{ image: string; name: string; file: File | null }>({
-    image: initialSample.fullUrl,
-    name: initialSample.title,
+    image: initialSample?.fullUrl ?? "",
+    name: initialSample?.title ?? "",
     file: null,
   });
-  const [outputs, setOutputs] = useState<ImageOutputs | null>(sampleOutputs(initialSample));
+  const [outputs, setOutputs] = useState<ImageOutputs | null>(initialSample ? sampleOutputs(initialSample) : null);
   const [outputLanguage, setOutputLanguage] = useState<string>(output);
   const [url, setUrl] = useState("");
   const [activity, setActivity] = useState<"loading" | "generating" | null>(null);
@@ -83,7 +85,20 @@ export function DescriberTool({
   const resultVersion = useRef(0);
   const pendingSample = useRef<SampleImage | null>(null);
 
-  useImperativeHandle(ref, () => ({ selectSample }));
+  const picker = useRef<HTMLInputElement>(null);
+  const desk = useRef<HTMLElement>(null);
+  function upload(file: File) {
+    loadFile(file);
+    desk.current?.focus({ preventScroll: true });
+    desk.current?.scrollIntoView({ block: "start" });
+  }
+  useImperativeHandle(ref, () => ({
+    browse() {
+      if (busyRef.current) desk.current?.scrollIntoView();
+      else picker.current?.click();
+    },
+    upload,
+  }));
 
   useEffect(() => {
     return () => {
@@ -154,7 +169,7 @@ export function DescriberTool({
     }
   }
   async function generate() {
-    if (busyRef.current || blocked) return;
+    if (!source.image || busyRef.current || blocked) return;
     busyRef.current = true;
     setActivity(failed ? "loading" : "generating");
     setError("");
@@ -217,6 +232,8 @@ export function DescriberTool({
   return (
     <section
       id="describer"
+      ref={desk}
+      tabIndex={-1}
       aria-label={ui?.generate ?? "Image description workspace"}
       className="reading-desk"
     >
@@ -231,7 +248,7 @@ export function DescriberTool({
         </span>
       </div>
       <div className="desk-grid">
-        <div className="desk-source">
+        <div className={source.image ? "desk-source" : `desk-source ${styles.empty}`}>
           <label
             className={"desk-upload" + (dragging ? " is-dragging" : "")}
             onDragOver={(event) => {
@@ -254,13 +271,16 @@ export function DescriberTool({
             <input
               aria-label={ui?.upload ?? "Upload image"}
               aria-invalid={error === IMAGE_SIZE_ERROR}
+              ref={picker}
               type="file"
               accept="image/jpeg,image/png,image/webp,image/gif"
               disabled={busy}
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 event.target.value = "";
-                if (file) void loadFile(file);
+                if (!file) return;
+                if (ref) upload(file);
+                else loadFile(file);
               }}
             />
           </label>
@@ -281,36 +301,38 @@ export function DescriberTool({
               {c?.text.load ?? "Load"} <ArrowRight size={16} aria-hidden="true" />
             </button>
           </form>
-          <figure id="describer-preview" className="desk-preview" tabIndex={-1}>
-            {previewSample ? (
-              <Image
-                key={source.image}
-                src={source.image}
-                alt={sampleOutputs(previewSample).alt}
-                width={previewSample.width}
-                height={previewSample.height}
-                sizes="(max-width: 760px) calc(100vw - 80px), (max-width: 1920px) 38vw, 730px"
-                onError={showPreviewError}
-              />
-            ) : (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                key={source.image}
-                src={source.image}
-                alt={ui?.upload ?? "Selected image preview"}
-                onError={showPreviewError}
-              />
-            )}
-            <figcaption>
-              {c
-                ? source.file
-                  ? source.name === "Linked image"
-                    ? c.text.url
-                    : source.name
-                  : ui?.example
-                : (source.file ? "Selected · " : "Sample · ") + source.name}
-            </figcaption>
-          </figure>
+          {source.image && (
+            <figure id="describer-preview" className="desk-preview" tabIndex={-1}>
+              {previewSample ? (
+                <Image
+                  key={source.image}
+                  src={source.image}
+                  alt={sampleOutputs(previewSample).alt}
+                  width={previewSample.width}
+                  height={previewSample.height}
+                  sizes="(max-width: 760px) calc(100vw - 80px), (max-width: 1920px) 38vw, 730px"
+                  onError={showPreviewError}
+                />
+              ) : (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  key={source.image}
+                  src={source.image}
+                  alt={ui?.upload ?? "Selected image preview"}
+                  onError={showPreviewError}
+                />
+              )}
+              <figcaption>
+                {c
+                  ? source.file
+                    ? source.name === "Linked image"
+                      ? c.text.url
+                      : source.name
+                    : ui?.example
+                  : (source.file ? "Selected · " : "Sample · ") + source.name}
+              </figcaption>
+            </figure>
+          )}
           <div className="desk-samples">
             <p>{ui?.example ?? "Or start with a sample"}</p>
             <div>
@@ -379,12 +401,12 @@ export function DescriberTool({
               {ui
                 ? generating
                   ? ui.busy
-                  : source.file
+                  : source.file || !source.image
                     ? c?.text.result
                     : ui.example
                 : generating
                   ? "Generating description…"
-                  : source.file
+                  : source.file || !source.image
                     ? "Your description"
                     : "Sample reading"}{" "}
               · {displayLanguage(outputs && !generating ? outputLanguage : language)}
@@ -429,7 +451,7 @@ export function DescriberTool({
           <button
             type="button"
             onClick={generate}
-            disabled={busy || blocked || !enabled}
+            disabled={!source.image || busy || blocked || !enabled}
             className="design-button desk-generate"
           >
             {busy ? <LoaderCircle className="animate-spin" size={19} /> : <ArrowRight size={19} />}{" "}
