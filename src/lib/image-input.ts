@@ -52,3 +52,8 @@ export function descriptionCsv(rows: { fileName: string; language: string; outpu
   ]);
   return "\uFEFF" + [header, ...data].map(row => row.map(csvCell).join(",")).join("\r\n");
 }
+
+export const MAX_DESCRIPTION_CHARS = 12000;
+export function validCharacterLimit(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= MAX_DESCRIPTION_CHARS;
+}

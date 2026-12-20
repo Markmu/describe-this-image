@@ -581,3 +581,14 @@ button:disabled{cursor:not-allowed;}
   .site-masthead:has(.site-language) .site-navigation{gap:8px;padding-inline:8px;font-size:13px;}
   .site-masthead:has(.site-language) .site-wordmark{padding-inline:20px;gap:10px;}
 }
+
+.description-settings { display:flex; align-items:end; flex-wrap:wrap; gap:14px 24px; }
+.description-settings .desk-language { display:grid; gap:10px; }
+.character-limit { display:grid; gap:10px; font-size:14px; min-width:0; }
+.character-limit input { width:100%; min-width:0; height:46px; padding:0 12px; background:var(--paper-soft); border:1px solid #1a1a1a55; }
+.character-limit input[aria-invalid=true] { border-color:#a12b19; }
+.character-limit span { color:#922212; }
+@media(max-width:760px) {
+  .character-limit { grid-column:1/-1; width:100%; }
+  .description-settings .desk-language { display:flex; flex-wrap:wrap; }
+}

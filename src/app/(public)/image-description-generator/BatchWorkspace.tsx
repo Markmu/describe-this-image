@@ -12,6 +12,7 @@ import Link from "next/link";
 import { Upload, Download, Trash2, LoaderCircle } from "lucide-react";
 import { descriptionCsv, IMAGE_SIZE_ERROR, validateImageFile, type ImageOutputs } from "@/lib/image-input";
 import { CREDITS_PER_IMAGE } from "@/lib/plans";
+import { useCharacterLimit } from "@/components/CharacterLimit";
 import { LanguageSelect } from "@/components/LanguageSelect";
 import { UserAuthButton } from "@/components/UserAuthButton";
 import { generateDescription, ImageRequestError } from "@/lib/image-client";
@@ -37,6 +38,7 @@ export function BatchWorkspace({ lang, ui }: { lang?: Translation; ui?: Labels }
   // Access comes from /api/usage. Batches need a signed-in account (canBatch) and an available image service;
   //  the plan plays no part. `remaining` is the credit balance, kept current from each generation response.
   const { usage: access, enabled: canGenerate, confirm, updateBalance } = useGenerationAccess(true);
+  const chars = useCharacterLimit(lang ?? "en", busy);
   const busyRef = useRef(false);
   const urls = useRef(new Set<string>());
   const controller = useRef<AbortController | null>(null);
@@ -82,7 +84,7 @@ export function BatchWorkspace({ lang, ui }: { lang?: Translation; ui?: Labels }
     );
   }
   async function processQueue() {
-    if (busyRef.current) return;
+    if (busyRef.current || chars.invalid) return;
     busyRef.current = true;
     setBusy(true);
     setError("");
@@ -98,7 +100,7 @@ export function BatchWorkspace({ lang, ui }: { lang?: Translation; ui?: Labels }
           ),
         );
         try {
-          const result = await generateDescription(item.file, language, true, cancel.signal);
+          const result = await generateDescription(item.file, language, true, cancel.signal, chars.limit);
           setItems((current) =>
             current.map((entry) =>
               entry.id === item.id
@@ -245,10 +247,11 @@ export function BatchWorkspace({ lang, ui }: { lang?: Translation; ui?: Labels }
                 align="start"
               />
             </div>
+            {chars.field}
             <button
               type="button"
               onClick={processQueue}
-              disabled={busy || !queued || !canGenerate}
+              disabled={chars.invalid || busy || !queued || !canGenerate}
               className="design-button"
             >
               {busy && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />}

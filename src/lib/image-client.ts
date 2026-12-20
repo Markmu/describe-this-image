@@ -55,7 +55,7 @@ async function submitImage(...args: Parameters<typeof uploadAndGenerate>) {
   }
 }
 
-async function uploadAndGenerate(file: File, language: string, batch: boolean, signal?: AbortSignal, options?: ImageTaskOptions) {
+async function uploadAndGenerate(file: File, language: string, batch: boolean, signal?: AbortSignal, options?: ImageTaskOptions, maxCharacters?: number) {
   const problem = validateImageFile(file);
   if (problem) throw new ImageRequestError(problem);
   const uploadTimeout = AbortSignal.timeout(90_000);
@@ -69,7 +69,7 @@ async function uploadAndGenerate(file: File, language: string, batch: boolean, s
     throw new ImageRequestError("Image upload failed. Please try again.", "IMAGE_UPLOAD_FAILED");
   }
   const generationTimeout = AbortSignal.timeout(125_000);
-  return postJson("/api/describe", { uploadToken, language, batch, task: options?.task, question: options?.question }, signal ? AbortSignal.any([signal, generationTimeout]) : generationTimeout);
+  return postJson("/api/describe", { uploadToken, language, batch, maxCharacters, task: options?.task, question: options?.question }, signal ? AbortSignal.any([signal, generationTimeout]) : generationTimeout);
 }
 
 export async function generateImageTask(file: File, options: ImageTaskOptions, signal?: AbortSignal): Promise<{ text: string; language: string; remaining: number }> {
@@ -84,8 +84,8 @@ export async function generateImageTask(file: File, options: ImageTaskOptions, s
   return data;
 }
 
-export async function generateDescription(file: File, language: string, batch = false, signal?: AbortSignal): Promise<{ outputs: ImageOutputs; language: string; remaining: number }> {
-  const data = await submitImage(file, language, batch, signal);
+export async function generateDescription(file: File, language: string, batch = false, signal?: AbortSignal, maxCharacters?: number): Promise<{ outputs: ImageOutputs; language: string; remaining: number }> {
+  const data = await submitImage(file, language, batch, signal, undefined, maxCharacters);
   if (!data.outputs || ["detailed", "short", "alt", "social"].some(key => typeof data.outputs[key] !== "string")) throw new Error("The response was incomplete. Please try again.");
   return data;
 }

@@ -10,6 +10,7 @@ type DescriptionRequest = Parameters<typeof reserveUsage>[0] & {
   image: Parameters<typeof describeImage>[0];
   language: string;
   options?: ImageTaskOptions;
+  maxCharacters?: number;
   signal?: AbortSignal;
   onStage?: (stage: GenerationStage, reservationId?: string) => Promise<void>;
 };
@@ -26,7 +27,7 @@ export async function generateImageDescription(input: DescriptionRequest, depend
     await dependencies.assertImageAllowed(input.image, usage.reservationId, { signal: input.signal });
     await input.onStage?.("moderation_passed");
     await input.onStage?.("generation");
-    const outputs = await dependencies.describeImage(input.image, input.language, undefined, input.options, input.signal);
+    const outputs = await dependencies.describeImage(input.image, input.language, undefined, input.options, input.signal, input.maxCharacters);
     input.signal?.throwIfAborted();
     const language = input.options?.task === "ocr" ? "Original" : input.language;
     await input.onStage?.("settlement");

@@ -4,7 +4,7 @@ import { generateImageDescription, generationReady } from "../image-description"
 import { HttpError } from "../http";
 import { BillingError } from "../billing/errors";
 import { describeImage } from "../vision";
-import { OUTPUT_MODES, taskProblem } from "../image-input";
+import { OUTPUT_MODES, taskProblem, validCharacterLimit } from "../image-input";
 
 const input = { userId: "fixture-user", requestId: "fixture-request", batch: false, image: { mimeType: "image/png", data: "private-image" }, language: "French" };
 const outputs = { detailed: "scene", short: "caption", alt: "alt", social: "social" };
@@ -184,5 +184,36 @@ test("availability requires Gemini, SeeAPI and R2 configuration", () => {
     assert.equal(generationReady(), false);
   } finally {
     for (const key of keys) { if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key]; }
+  }
+});
+
+test("character caps accept positive integers within the service limit", () => {
+  for (const value of [0, -1, 1.5, "10", null, NaN, 12001]) assert.equal(validCharacterLimit(value), false);
+  for (const value of [1, 12000]) assert.equal(validCharacterLimit(value), true);
+});
+
+test("description limits apply per format before history and preserve grapheme clusters", async t => {
+  for (const key of ["VISION_API_KEY", "VISION_MODEL"]) {
+    const previous = process.env[key];
+    t.after(() => {
+      if (previous === undefined) delete process.env[key];
+      else process.env[key] = previous;
+    });
+    process.env[key] = "fixture";
+  }
+  const full = { detailed: "你好世界", short: "e\u0301té", alt: "👩‍💻🌈!", social: "Hi" };
+  for (const maxCharacters of [undefined, 2]) {
+    const expected = maxCharacters ? { detailed: "你好", short: "e\u0301t", alt: "👩‍💻🌈", social: "Hi" } : full;
+    const { dependencies } = harness({
+      describeImage: (image, language, _, options, signal, limit) =>
+        describeImage(image, language, async (_, init) => {
+          const request = JSON.parse(String(init?.body)).contents[0].parts[1].text;
+          assert.equal(request.includes("2 characters"), maxCharacters === 2);
+          return Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(full) }] } }] });
+        }, options, signal, limit),
+      completeUsage: async (_, saved) => { assert.deepEqual(saved?.outputs, expected); },
+    });
+    const result = await generateImageDescription({ ...input, maxCharacters, batch: !!maxCharacters }, dependencies);
+    assert.deepEqual(result.outputs, expected);
   }
 });

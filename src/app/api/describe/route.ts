@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { HttpError, readLimitedJson, requireSameOrigin } from "@/lib/http";
-import { LANGUAGES, taskProblem, type ImageTask } from "@/lib/image-input";
+import { LANGUAGES, validCharacterLimit, taskProblem, type ImageTask } from "@/lib/image-input";
 import { deleteUploadedImage, readUploadedImage, verifyImageUpload } from "@/lib/image-upload";
 import { normalizeImage } from "@/lib/vision";
 import { generateImageDescription, generationReady } from "@/lib/image-description";
@@ -29,7 +29,10 @@ export async function POST(request: NextRequest) {
     await trace.start();
     started = true;
     await trace.identify(userId, guest?.guestId);
-    const { language, batch, uploadToken, task, question } = await readLimitedJson(request, 4096);
+    const { language, batch, uploadToken, task, question, maxCharacters } = await readLimitedJson(request, 4096);
+    if (maxCharacters !== undefined && (task !== undefined || !validCharacterLimit(maxCharacters))) {
+      throw new HttpError(400, "Invalid description character limit.");
+    }
     if (task !== undefined || question !== undefined) {
       const problem = taskProblem(task, question, batch === true);
       if (problem) throw new HttpError(400, problem);
@@ -47,7 +50,7 @@ export async function POST(request: NextRequest) {
     const bytes = await readUploadedImage(upload, request.signal);
     cleanup = deleteUploadedImage(upload.id);
     const image = await normalizeImage(bytes, upload.type);
-    const result = await generateImageDescription({ image, language, options, userId, guestId: guest?.guestId, guestSource, requestId: upload.id, batch, signal: request.signal, onStage: trace.event });
+    const result = await generateImageDescription({ image, language, options, maxCharacters, userId, guestId: guest?.guestId, guestSource, requestId: upload.id, batch, signal: request.signal, onStage: trace.event });
     await trace.finish();
     response = NextResponse.json(result);
   } catch (error) {

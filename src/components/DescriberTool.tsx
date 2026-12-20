@@ -19,6 +19,7 @@ import {
   type OutputMode,
   type ImageOutputs,
 } from "@/lib/image-input";
+import { useCharacterLimit } from "@/components/CharacterLimit";
 import { LanguageSelect } from "@/components/LanguageSelect";
 import { ACCOUNT_WELCOME_CREDITS, CREDITS_PER_IMAGE } from "@/lib/plans";
 import { generateDescription, ImageRequestError, remoteImage } from "@/lib/image-client";
@@ -78,6 +79,7 @@ export function DescriberTool({
   const [copied, setCopied] = useState(false);
   const [dragging, setDragging] = useState(false);
   const { usage, failed, enabled, confirm, updateBalance } = useGenerationAccess();
+  const chars = useCharacterLimit(lang, busy);
   const busyRef = useRef(false);
   const controller = useRef<AbortController | null>(null);
   const previewUrl = useRef<string | null>(null);
@@ -169,7 +171,7 @@ export function DescriberTool({
     }
   }
   async function generate() {
-    if (!source.image || busyRef.current || blocked) return;
+    if (chars.invalid || !source.image || busyRef.current || blocked) return;
     busyRef.current = true;
     setActivity(failed ? "loading" : "generating");
     setError("");
@@ -185,7 +187,7 @@ export function DescriberTool({
         if (!response.ok) throw new Error("The sample image could not be loaded.");
         file = new File([await response.blob()], source.name, { type: "image/jpeg" });
       }
-      const result = await generateDescription(file, language, false, signal);
+      const result = await generateDescription(file, language, false, signal, chars.limit);
       resultVersion.current += 1;
       setOutputs(result.outputs);
       setOutputLanguage(result.language);
@@ -366,17 +368,20 @@ export function DescriberTool({
           </div>
         </div>
         <div className="desk-output">
-          <div className="desk-language">
-            <label htmlFor="output-language">{ui?.output ?? "Write in"}</label>
-            <LanguageSelect
-              id="output-language"
-              value={language}
-              disabled={busy}
-              onChange={(value) => {
-                setLanguage(value);
-                setCopied(false);
-              }}
-            />
+          <div className="description-settings">
+            <div className="desk-language">
+              <label htmlFor="output-language">{ui?.output ?? "Write in"}</label>
+              <LanguageSelect
+                id="output-language"
+                value={language}
+                disabled={busy}
+                onChange={(value) => {
+                  setLanguage(value);
+                  setCopied(false);
+                }}
+              />
+            </div>
+            {chars.field}
           </div>
           {!fixedMode && (
             <div className="desk-formats" aria-label={c?.t.formats ?? "Description format"}>
@@ -451,7 +456,7 @@ export function DescriberTool({
           <button
             type="button"
             onClick={generate}
-            disabled={!source.image || busy || blocked || !enabled}
+            disabled={chars.invalid || !source.image || busy || blocked || !enabled}
             className="design-button desk-generate"
           >
             {busy ? <LoaderCircle className="animate-spin" size={19} /> : <ArrowRight size={19} />}{" "}
